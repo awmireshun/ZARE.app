@@ -1,0 +1,1077 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ZARE گاوداری زارع</title>
+<meta name="theme-color" content="#111315">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ZARE">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: mobile-first RTL app. Sticky title bar, one scrolling view, fixed bottom tab bar, bottom-sheet forms. */
+:root{
+  --bg:#111315; --surface:#1B1D20; --surface2:#25282c; --ink:#F2F0EA; --muted:#A5A5A5; --line:#34373c;
+  --accent:#C6A15B; --accent-ink:#111315; --accent-soft:#2b2618;
+  --ok:#7fcf9d; --ok-bg:#16301f; --warn:#E0C27A; --warn-bg:#3a2f14; --crit:#ff8f87; --crit-bg:#3d1a18;
+  --info:#8fb6f5; --info-bg:#17294a; --heat:#f08cba; --heat-bg:#3f1730; --mute:#b9b9b9; --mute-bg:#2a2d31;
+  --font:'Vazirmatn',Tahoma,system-ui,-apple-system,sans-serif; color-scheme:dark;
+}
+html{background:#111315}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0}
+[hidden]{display:none!important}
+img{max-width:100%}
+.gear{width:44px;height:44px;display:grid;place-items:center;color:var(--muted)}
+.gear svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.brand{width:34px;height:34px;border-radius:50%;flex:none}
+#splash{position:fixed;inset:0;z-index:100;background:#141619;transition:opacity .45s}
+#splash img{width:100%;height:100%;object-fit:cover;display:block;max-width:none}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.7;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 96px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg)}
+.wrap{max-width:720px;margin:0 auto;min-width:0}
+h1,h2,h3{margin:0;line-height:1.4;text-wrap:balance}
+a{color:inherit;text-decoration:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);padding:14px 0 10px;display:flex;align-items:center;gap:12px;justify-content:space-between}
+.top h1{font-size:1.35rem}
+.top .date{color:var(--muted);font-size:.9rem}
+.view{display:flex;flex-direction:column;gap:18px;padding-bottom:12px}
+.sec{display:flex;flex-direction:column;gap:10px;min-width:0}
+.sec>h2{font-size:1rem;color:var(--muted);font-weight:500;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.panel-box{background:var(--surface);border:1px solid var(--line);border-radius:10px;min-width:0}
+.pad{padding:14px}
+.row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line);min-width:0}
+.row:last-child{border-bottom:0}
+a.row:hover,button.row:hover{background:var(--surface2)}
+button.row{width:100%;text-align:start;background:none;border:0;border-bottom:1px solid var(--line)}
+.grow{flex:1;min-width:0}
+.small{font-size:.85rem;color:var(--muted)}
+.num{font-variant-numeric:tabular-nums}
+.ltr{direction:ltr;unicode-bidi:isolate}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--surface);font-weight:500}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.danger{color:var(--crit);border-color:var(--crit)}
+.btn.sm{min-height:38px;padding:0 12px;font-size:.92rem}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:1px 9px;border-radius:999px;font-size:.8rem;line-height:1.6;white-space:nowrap;font-weight:500;background:var(--mute-bg);color:var(--mute)}
+.chip.ok{background:var(--ok-bg);color:var(--ok)} .chip.warn{background:var(--warn-bg);color:var(--warn)}
+.chip.crit{background:var(--crit-bg);color:var(--crit)} .chip.info{background:var(--info-bg);color:var(--info)}
+.chip.heat{background:var(--heat-bg);color:var(--heat)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.filters{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.filters::-webkit-scrollbar{display:none}
+.filters button{flex:none;min-height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:.92rem}
+.filters button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+
+.alert{display:flex;gap:10px;align-items:flex-start;padding:11px 14px;border-bottom:1px solid var(--line);border-inline-start:4px solid var(--mute)}
+.alert:last-child{border-bottom:0}
+.alert.crit{border-inline-start-color:var(--crit)} .alert.warn{border-inline-start-color:var(--warn)}
+.alert.info{border-inline-start-color:var(--info)} .alert.heat{border-inline-start-color:var(--heat)}
+.alert b{font-weight:700}
+.tag{min-width:52px;text-align:center;font-weight:700;font-size:1.05rem;background:var(--surface2);border-radius:8px;padding:4px 8px;font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}
+.stat b{display:block;font-size:1.35rem;line-height:1.4;font-variant-numeric:tabular-nums}
+.stat span{font-size:.82rem;color:var(--muted)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:var(--line);border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.fact{background:var(--surface);padding:10px 12px;min-width:0}
+.fact span{display:block;font-size:.8rem;color:var(--muted)}
+.fact b{font-weight:500}
+
+.bars{display:flex;align-items:flex-end;gap:6px;height:130px;padding:6px 14px 0}
+.bar{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:2px}
+.bar i{display:block;width:100%;max-width:34px;background:var(--accent);border-radius:4px 4px 0 0;min-height:2px}
+.bar em{font-style:normal;font-size:.72rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.bar.today i{background:var(--info)}
+.barlabels{display:flex;gap:6px;padding:4px 14px 12px}
+.barlabels span{flex:1;min-width:0;text-align:center;font-size:.7rem;color:var(--muted)}
+.hbar{height:8px;border-radius:4px;background:var(--surface2);overflow:hidden}
+.hbar i{display:block;height:100%;background:var(--accent)}
+
+input[type=text],input[type=search],input[type=time],select,textarea{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+textarea{min-height:76px;resize:vertical}
+.field{display:flex;flex-direction:column;gap:4px}
+.field>label{font-size:.88rem;color:var(--muted)}
+.form{display:flex;flex-direction:column;gap:14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.check{display:flex;gap:10px;align-items:center;min-height:44px}
+.check input{width:22px;height:22px;accent-color:var(--accent)}
+.df{display:grid;grid-template-columns:.8fr 1.3fr 1fr;gap:6px}
+.df.nod{grid-template-columns:1.3fr 1fr}.df.nod [data-p=d]{display:none}
+.datebar{display:flex;gap:8px;align-items:center}
+.datebar .df{flex:1}
+.mrow{display:grid;grid-template-columns:minmax(0,1.2fr) repeat(3,minmax(0,.8fr)) 48px;gap:6px;align-items:end;padding:10px 12px;border-bottom:1px solid var(--line)}
+.mrow:last-child{border-bottom:0}
+.mrow label{display:flex;flex-direction:column;font-size:.72rem;color:var(--muted);gap:2px}
+.mrow input{width:100%;min-height:42px;text-align:center;padding:4px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-variant-numeric:tabular-nums}
+.mrow .sum{text-align:center;font-weight:700;padding-bottom:8px;font-variant-numeric:tabular-nums}
+.mrow .who{display:flex;flex-direction:column;min-width:0;padding-bottom:6px}
+.mrow .who b{line-height:1.3}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg button{min-height:40px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--surface);font-size:.9rem}
+.seg button[aria-pressed="true"].p{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.seg button[aria-pressed="true"].a{background:var(--crit-bg);border-color:var(--crit);color:var(--crit)}
+.seg button[aria-pressed="true"].l{background:var(--info-bg);border-color:var(--info);color:var(--info)}
+.seg button[aria-pressed="true"].h{background:var(--warn-bg);border-color:var(--warn);color:var(--warn)}
+.otin{width:72px!important;min-height:40px!important}
+.rrow{display:grid;grid-template-columns:minmax(0,1.5fr) 66px minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--line);font-size:.88rem}
+.rrow input{width:100%;min-height:40px;text-align:center;padding:2px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-variant-numeric:tabular-nums}
+.rrow>span.num{text-align:end}
+.sec>h2 .btn{margin-inline-start:auto}
+.gal{display:flex;gap:8px;overflow-x:auto;padding:12px;min-height:60px;align-items:center}
+.ph-b{flex:none;border:0;padding:0;background:none;border-radius:8px}
+.ph-b img{height:140px;width:auto;max-width:70vw;border-radius:8px;object-fit:cover;display:block}
+.av{width:46px;height:46px;border-radius:50%;object-fit:cover;flex:none}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:480px}
+th,td{padding:9px 12px;text-align:start;border-bottom:1px solid var(--line);font-size:.92rem}
+th{color:var(--muted);font-weight:500;font-size:.8rem}
+td.n,th.n{text-align:end;font-variant-numeric:tabular-nums}
+
+.empty{padding:26px 16px;text-align:center;color:var(--muted)}
+.empty b{display:block;color:var(--ink);font-size:1.05rem;margin-bottom:4px}
+.banner{padding:10px 14px;border-radius:10px;background:var(--warn-bg);color:var(--warn);font-size:.92rem}
+
+nav.tabs{position:fixed;inset:auto 0 0 0;z-index:25;background:var(--surface);border-top:1px solid var(--line);display:flex;justify-content:center;
+  padding:0 max(8px,env(safe-area-inset-left,0px)) env(safe-area-inset-bottom,0px) max(8px,env(safe-area-inset-right,0px))}
+nav.tabs .in{display:flex;width:100%;max-width:720px}
+nav.tabs a{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 2px 6px;font-size:.74rem;color:var(--muted)}
+nav.tabs a svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav.tabs a[aria-current="page"]{color:var(--accent);font-weight:700}
+
+#sheet{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end}
+.scrim{position:absolute;inset:0;background:rgba(5,12,8,.55)}
+.panel{position:relative;background:var(--surface);border-radius:16px 16px 0 0;max-height:92%;display:flex;flex-direction:column;width:100%;max-width:720px;margin:0 auto;border:1px solid var(--line)}
+.ph{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 8px}
+.ph h2{font-size:1.1rem}
+.x{width:44px;height:44px;border:0;background:none;font-size:1.8rem;line-height:1;color:var(--muted)}
+.pb{padding:4px 16px 12px;overflow-y:auto}
+.pf{display:flex;gap:8px;padding:10px 16px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}
+.pf .btn.primary{flex:1}
+#toast{position:fixed;inset-inline:0;bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:50;display:flex;justify-content:center;pointer-events:none}
+#toast span{background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:.92rem;max-width:90%}
+@media (max-width:380px){.mrow{grid-template-columns:minmax(0,1fr) repeat(3,minmax(0,.9fr))}.mrow .sum{grid-column:1/-1;text-align:start;padding:0}}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="wrap" dir="rtl" lang="fa">
+  <header class="top"><div style="display:flex;align-items:center;gap:10px;min-width:0"><img class="brand" src="icon-192.png" alt="ZARE"><div style="min-width:0"><h1 id="ttl">گاوداری</h1><div class="date" id="tdate"></div></div></div><a class="gear" href="#more" aria-label="بیشتر"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg></a></header>
+  <main class="view" id="view"><div class="empty"><b>در حال بارگذاری…</b></div></main>
+</div>
+<nav class="tabs" dir="rtl" aria-label="بخش‌ها"><div class="in" id="tabs"></div></nav>
+<div id="sheet" dir="rtl" lang="fa" hidden></div>
+<div id="toast" dir="rtl"></div>
+<div id="splash"><img src="splash.jpg" alt="ZARE"></div>
+
+<script>
+'use strict';
+/* ---------- helpers ---------- */
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PD='۰۱۲۳۴۵۶۷۸۹';
+const pd=x=>String(x).replace(/\d/g,d=>PD[d]).replace('.','٫');
+const fa=n=>Number(n||0).toLocaleString('fa-IR',{maximumFractionDigits:1});
+const faD=n=>Number(n).toLocaleString('fa-IR',{useGrouping:false});
+const money=n=>fa(Math.round(n||0))+' تومان';
+const toNum=(s,m)=>{let t=String(s??'').replace(/[۰-۹]/g,d=>PD.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+  t=m?t.replace(/[,٬،\s]/g,''):t.replace(/[٫,\/]/g,'.');const v=parseFloat(t);return isFinite(v)?v:0};
+const pad=n=>String(n).padStart(2,'0');
+const isoOf=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today=()=>isoOf(new Date());
+const ts=iso=>{const[y,m,d]=iso.split('-').map(Number);return Date.UTC(y,m-1,d,12)};
+const addDays=(iso,n)=>{const d=new Date(ts(iso)+n*864e5);return `${d.getUTCFullYear()}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())}`};
+const diff=(a,b)=>Math.round((ts(a)-ts(b))/864e5);
+const MN=['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
+const JF=new Intl.DateTimeFormat('fa-IR-u-ca-persian-nu-latn',{year:'numeric',month:'numeric',day:'numeric',timeZone:'UTC'});
+const WF=new Intl.DateTimeFormat('fa-IR-u-ca-persian',{weekday:'long',timeZone:'UTC'});
+function jparts(iso){const o={};JF.formatToParts(new Date(ts(iso))).forEach(p=>o[p.type]=p.value);return{y:+o.year,m:+o.month,d:+o.day}}
+const YT={};
+function ytable(jy){if(YT[jy])return YT[jy];const map={},lens=Array(12).fill(0);let iso=`${jy+621}-03-15`;
+  for(let i=0;i<390;i++){const p=jparts(iso);if(p.y===jy){map[p.m*100+p.d]=iso;lens[p.m-1]=Math.max(lens[p.m-1],p.d)}else if(p.y>jy)break;iso=addDays(iso,1)}
+  return YT[jy]={map,lens}}
+function fdate(iso,withYear){if(!iso)return'—';const j=jparts(iso);const cy=jparts(today()).y;return `${faD(j.d)} ${MN[j.m-1]}`+((withYear||j.y!==cy)?` ${faD(j.y)}`:'')}
+const wday=iso=>WF.format(new Date(ts(iso)));
+function monthRange(iso){const j=jparts(iso),T=ytable(j.y);return{start:T.map[j.m*100+1],end:T.map[j.m*100+T.lens[j.m-1]],y:j.y,m:j.m}}
+const monthName=iso=>{const j=jparts(iso);return `${MN[j.m-1]} ${faD(j.y)}`};
+const ago=n=>n===0?'امروز':n===1?'دیروز':`${fa(n)} روز پیش`;
+
+/* date picker: Jalali day / month / year selects */
+function dfInner(iso){const j=jparts(iso),T=ytable(j.y),cy=jparts(today()).y;let d='',m='',y='';
+  for(let i=1;i<=T.lens[j.m-1];i++)d+=`<option value="${i}"${i===j.d?' selected':''}>${faD(i)}</option>`;
+  m=MN.map((n,i)=>`<option value="${i+1}"${i+1===j.m?' selected':''}>${n}</option>`).join('');
+  for(let k=Math.min(cy-4,j.y);k<=Math.max(cy+2,j.y);k++)y+=`<option value="${k}"${k===j.y?' selected':''}>${faD(k)}</option>`;
+  return `<select data-p="d" aria-label="روز">${d}</select><select data-p="m" aria-label="ماه">${m}</select><select data-p="y" aria-label="سال">${y}</select>`}
+const dateField=(id,iso,nod)=>`<div class="df${nod?' nod':''}" id="${id}" data-v="${iso}">${dfInner(iso)}</div>`;
+document.addEventListener('change',e=>{const df=e.target.closest('.df');if(!df)return;const g=p=>+df.querySelector(`[data-p=${p}]`).value;
+  const y=g('y'),m=g('m'),T=ytable(y);const d=Math.min(g('d'),T.lens[m-1]);const iso=T.map[m*100+d];df.dataset.v=iso;df.innerHTML=dfInner(iso);
+  df.dispatchEvent(new CustomEvent('datechange',{bubbles:true,detail:iso}))});
+
+/* ---------- state ---------- */
+const S={cows:[],events:[],rem:[],feeds:[],pay:[],rat:{},set:{},staff:[],exp:[],milk:{},att:{},evBy:{},info:{},ready:{},db:null,user:null,nodb:false,canWrite:true,err:null,slow:false,
+  ui:{filter:'all',q:'',showAll:false,evFilter:'all'}};
+S.ui.milkDate=today();S.ui.staffDate=today();
+{const j=jparts(today());S.ui.month=ytable(j.y).map[j.m*100+1];S.ui.expMonth=S.ui.month}
+const ET={heat:{n:'فحلی',c:'heat'},gnrh:{n:'گناد (GnRH)',c:'heat'},pgf:{n:'پیجی (PGF)',c:'heat'},insem:{n:'تلقیح',c:'info'},preg:{n:'تست آبستنی',c:'info'},dry:{n:'خشک‌کردن',c:'mute'},calving:{n:'زایمان',c:'ok'},treatment:{n:'درمان',c:'crit'}};
+const NEED=['cows','events','staff','exp','milk','attendance','rem','feeds','rat','set','pay'];
+const GROUPS={milking:'شیرده',dry:'خشک',heifer:'تلیسه',calf:'گوساله',bull:'گاو نر'};
+const CATS=['خوراک و علوفه','دارو و دامپزشک','حقوق و دستمزد','برق، آب و سوخت','تعمیرات و تجهیزات','تلقیح و اسپرم','سایر'];
+const ATT={p:'حاضر',a:'غایب',l:'مرخصی',h:'نیم‌روز'};
+const ICON={
+ home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+ cows:'<path d="M3.5 6.5L6 4l3 2h6l3-2 2.5 2.5-2 3.5v4.5a4 4 0 0 1-4 4H9.5a4 4 0 0 1-4-4V10z"/><circle cx="9.5" cy="12" r=".6"/><circle cx="14.5" cy="12" r=".6"/>',
+ milk:'<path d="M12 3c3.5 4.5 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 2.5-6.5 6-11z"/>',
+ staff:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.8 0 4.5 2 4.5 5"/>',
+ money:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',
+ feed:'<path d="M12 21V9M12 9c-2-1-3-3-3-5 2 0 3 2 3 5zm0 0c2-1 3-3 3-5-2 0-3 2-3 5zM12 15c-2-1-4-3-4-5 2 0 4 2 4 5zm0 0c2-1 4-3 4-5-2 0-4 2-4 5z"/>'};
+const TABS=[['home','خانه'],['cows','گاوها'],['milk','شیر'],['staff','کارکنان'],['feed','جیره'],['money','مخارج']];
+
+function toast(msg){const t=$('#toast');t.innerHTML=`<span>${esc(msg)}</span>`;clearTimeout(toast.t);toast.t=setTimeout(()=>t.innerHTML='',3200)}
+
+/* ---------- data layer ---------- */
+const col=n=>S.db.collection(n);
+const newId=n=>col(n).doc().id;
+async function put(c,id,data){try{await S.db.doc(`${c}/${id}`).set(data)}catch(e){toast('ذخیره نشد. حافظه گوشی پر است یا مرورگر ذخیره را مسدود کرده.');throw e}}
+async function del(c,id){try{await S.db.doc(`${c}/${id}`).delete()}catch(e){toast('حذف نشد.');throw e}}
+const Q={};
+function qdo(key,fn){Q[key]=(Q[key]||Promise.resolve()).then(fn).catch(()=>toast('ذخیره نشد. حافظه گوشی پر است یا مرورگر ذخیره را مسدود کرده.'));return Q[key]}
+function saveRow(c,date,key,vals){return qdo(c+date,async()=>{const ref=S.db.doc(`${c}/${date}`);const s=await ref.get();
+  if(s.exists)await ref.update({rows:{[key]:vals}});else await ref.set({date,rows:{[key]:vals}})})}
+const sumM=r=>r?(r.m||0)+(r.n||0)+(r.e||0):0;
+const milkOf=(cowId,date)=>sumM(S.milk[date]?.rows?.[cowId]);
+const dayTotal=date=>{const r=S.milk[date]?.rows;return r?Object.values(r).reduce((a,x)=>a+sumM(x),0):0};
+
+/* ---------- cow status engine ---------- */
+function cowInfo(cow){
+  const t=today();
+  const ev=(S.evBy[cow.id]||[]).slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.time||'')<(b.time||'')?-1:(a.time||'')>(b.time||'')?1:(a.createdAt||0)-(b.createdAt||0));
+  const last=ty=>{for(let i=ev.length-1;i>=0;i--)if(ev[i].type===ty)return ev[i]};
+  let group=cow.group||'milking';
+  ev.forEach(e=>{if(e.type==='calving'&&group!=='bull')group='milking';else if(e.type==='dry'&&group!=='bull')group='dry'});
+  const lc=last('calving'),ld=last('dry'),lh=last('heat');
+  const female=cow.sex!=='m'&&group!=='bull'&&group!=='calf';
+  const info={cow,ev,group,female,lastCalving:lc,flags:[],dim:null,repro:null,due:null,gest:null,calvings:ev.filter(e=>e.type==='calving'&&e.sex!=='x').length};
+  if(group==='milking'&&lc)info.dim=diff(t,lc.date);
+  if(female){
+    const ins=ev.filter(e=>e.type==='insem'&&(!lc||e.date>=lc.date));const li=ins[ins.length-1];
+    if(li){
+      const pr=ev.filter(e=>e.type==='preg'&&e.date>=li.date);const lp=pr[pr.length-1];
+      const heatAfter=lh&&lh.date>li.date;
+      if(lp&&lp.result==='pos'&&!(heatAfter&&lh.date>lp.date)){info.repro='pregnant';info.gest=diff(t,li.date);info.due=addDays(li.date,283);info.dryDate=addDays(li.date,223)}
+      else if((lp&&lp.result==='neg')||heatAfter)info.repro='open';
+      else{info.repro='inseminated';info.sinceIns=diff(t,li.date)}
+      info.lastInsem=li;
+    }else info.repro='open';
+  }
+  const F=(sev,text)=>info.flags.push({sev,text});
+  // health
+  ev.filter(e=>e.type==='treatment'&&e.done===false).forEach(e=>F('crit',`در درمان: ${e.disease||'بیماری ثبت‌نشده'} (از ${fdate(e.date)})`));
+  info.sick=ev.some(e=>e.type==='treatment'&&e.done===false);
+  let wd=null;ev.filter(e=>e.type==='treatment'&&e.withdraw>0).forEach(e=>{const u=addDays(e.date,e.withdraw);if(u>=t&&(!wd||u>wd))wd=u});
+  if(wd&&group==='milking'){info.withdrawUntil=wd;F('warn',`شیر قابل فروش نیست (دوره منع مصرف تا ${fdate(wd)})`)}
+  // reproduction
+  if(female&&info.repro!=='pregnant'){
+    const sinceHeat=lh?diff(t,lh.date):null;
+    const insAfterHeat=info.lastInsem&&lh&&info.lastInsem.date>=lh.date;
+    if(lh&&sinceHeat<=1&&!insAfterHeat)F('heat',`فحل شده (${ago(sinceHeat)}). آماده تلقیح`);
+    else if(lh){const nx=addDays(lh.date,21),dn=diff(nx,t);if(dn>=-1&&dn<=3)F('heat',`فحلی بعدی نزدیک است (حدود ${fdate(nx)})`)}
+    else if(info.dim!==null&&info.dim>=60&&info.repro==='open')F('info',`${fa(info.dim)} روز از زایمان گذشته و تلقیحی ثبت نشده`);
+  }
+  if(info.repro==='inseminated'&&info.sinceIns>=35)F('warn',`${fa(info.sinceIns)} روز از تلقیح گذشته. تست آبستنی انجام شود`);
+  if(info.repro==='pregnant'){
+    const dd=diff(info.due,t);
+    if(dd<=21&&dd>=-10)F('warn',dd>=0?`نزدیک زایمان (حدود ${fdate(info.due)}، ${fa(dd)} روز مانده)`:`از موعد زایمان ${fa(-dd)} روز گذشته`);
+    else if(group==='milking'&&dd<=70)F(dd<=63?'warn':'info',dd<=63?`وقت خشک‌کردن رسیده (${fdate(info.dryDate)})`:`خشک‌کردن نزدیک است (${fdate(info.dryDate)})`);
+  }
+  info.sev=info.flags.reduce((m,f)=>Math.max(m,{crit:3,warn:2,heat:2,info:1}[f.sev]||0),0);
+  return info;
+}
+function rebuild(){
+  S.evBy={};S.events.forEach(e=>(S.evBy[e.cowId]=S.evBy[e.cowId]||[]).push(e));
+  S.info={};S.cows.forEach(c=>S.info[c.id]=cowInfo(c));
+}
+const activeCows=()=>S.cows.filter(c=>!c.out);
+const cowName=c=>c?(c.tag+(c.name?` · ${c.name}`:'')):'؟';
+const reproChip=i=>i.repro==='pregnant'?`<span class="chip info">آبستن${i.gest!=null?` · ${fa(i.gest)} روزه`:''}</span>`:i.repro==='inseminated'?'<span class="chip info">تلقیح‌شده</span>':i.repro==='open'&&i.female?'<span class="chip">خالی</span>':'';
+function chipsOf(i){let h=`<span class="chip ${i.group==='milking'?'ok':''}">${GROUPS[i.group]||'—'}${i.dim!=null?` · ${fa(i.dim)} روز`:''}</span>`+reproChip(i);
+  if(i.sick)h+='<span class="chip crit">بیمار</span>';
+  if(i.cow.pen)h+=`<span class="chip ${i.cow.pen==='super'?'ok':'warn'}">${i.cow.pen==='super'?'گروه سوپر':'گروه جداشده'}</span>`;
+  if(i.withdrawUntil)h+='<span class="chip warn">منع مصرف شیر</span>';
+  if(i.flags.some(f=>f.sev==='heat'))h+='<span class="chip heat">فحلی</span>';
+  return h}
+
+/* ---------- views ---------- */
+const emptyBox=(t,s)=>`<div class="empty"><b>${t}</b>${s||''}</div>`;
+function bars(vals){const mx=Math.max(1,...vals.map(v=>v.v));
+  return `<div class="bars">${vals.map(v=>`<div class="bar${v.today?' today':''}">${v.v?`<em>${fa(v.v)}</em>`:''}<i style="height:${Math.max(2,v.v/mx*88)}%"></i></div>`).join('')}</div><div class="barlabels">${vals.map(v=>`<span>${esc(v.l)}</span>`).join('')}</div>`}
+
+function vHome(){
+  const t=today(),cows=activeCows(),infos=cows.map(c=>S.info[c.id]);
+  const milking=infos.filter(i=>i.group==='milking').length,preg=infos.filter(i=>i.repro==='pregnant').length,sick=infos.filter(i=>i.sick).length;
+  const alerts=[];infos.forEach(i=>i.flags.forEach(f=>alerts.push({i,f})));
+  const rank={crit:0,warn:1,heat:2,info:3};alerts.sort((a,b)=>rank[a.f.sev]-rank[b.f.sev]);
+  const shown=S.ui.showAll?alerts:alerts.slice(0,8);
+  const days=[...Array(7)].map((_,k)=>addDays(t,k-6));
+  const mv=days.map(d=>({v:dayTotal(d),l:faD(jparts(d).d),today:d===t}));
+  const tm=dayTotal(t),ym=dayTotal(addDays(t,-1));
+  const mr=monthRange(t),mexp=expTotal(mr);
+  const att=S.att[t]?.rows||{},ac=S.staff.filter(s=>!s.out);const present=ac.filter(s=>att[s.id]&&(att[s.id].s==='p'||att[s.id].s==='h')).length;
+  return `
+  <section class="sec"><h2>نیازمند توجه <span class="chip ${alerts.length?'warn':'ok'}">${fa(alerts.length)}</span></h2>
+   <div class="panel-box">${alerts.length?shown.map(({i,f})=>`<a class="alert ${f.sev}" href="#cow-${i.cow.id}"><span class="tag">${esc(i.cow.tag)}</span><span class="grow">${i.cow.name?`<b>${esc(i.cow.name)}</b><br>`:''}${esc(f.text)}</span></a>`).join('')
+     :emptyBox(cows.length?'همه‌چیز مرتب است':'هنوز گاوی ثبت نشده','برای شروع از بخش «گاوها» اولین گاو را اضافه کنید.')}
+   ${alerts.length>8?`<button class="row" data-act="alertsAll"><span class="grow">${S.ui.showAll?'نمایش کمتر':`نمایش همه ${fa(alerts.length)} مورد`}</span></button>`:''}</div></section>
+  ${remSection()}
+  <section class="sec"><h2>ثبت سریع</h2><div class="btns">${Object.keys(ET).map(k=>`<button class="btn" data-act="quickEv" data-t="${k}">${ET[k].n}</button>`).join('')}</div></section>
+  <section class="sec"><h2>وضعیت گله</h2><div class="stats">
+    <div class="stat"><b>${fa(cows.length)}</b><span>کل دام</span></div><div class="stat"><b>${fa(milking)}</b><span>شیرده</span></div>
+    <div class="stat"><b>${fa(preg)}</b><span>آبستن</span></div><div class="stat"><b>${fa(sick)}</b><span>بیمار</span></div>
+    ${(()=>{if(!milkPrice()||!rationCost('milking'))return`<a class="stat" href="#feed"><b style="font-size:.95rem">تنظیم کنید</b><span>سود روزانه گله</span></a>`;const h=herdEcon();return `<a class="stat" href="#feed"><b style="font-size:1rem;color:var(--${h.net>=0?'ok':'crit'})">${smoney(h.net)}</b><span>سود یا زیان روزانه گله</span></a>`})()}</div></section>
+  <section class="sec"><h2>شیر ۷ روز اخیر (لیتر)</h2><div class="panel-box">${bars(mv)}
+    <div class="row"><span class="grow">امروز</span><b class="num">${fa(tm)} لیتر</b></div><div class="row"><span class="grow">دیروز</span><b class="num">${fa(ym)} لیتر</b></div></div></section>
+  <section class="sec"><h2>امروز و این ماه</h2><div class="stats">
+    <a class="stat" href="#staff"><b>${fa(present)} از ${fa(ac.length)}</b><span>کارگر حاضر امروز</span></a>
+    <a class="stat" href="#money"><b style="font-size:1.05rem">${money(mexp)}</b><span>مخارج ${MN[mr.m-1]}</span></a></div></section>`}
+
+function vCows(){
+  const infos=activeCows().length;
+  return `<section class="sec"><div class="btns"><button class="btn primary" data-act="addCow">+ گاو جدید</button></div>
+   <input type="search" id="q" placeholder="جست‌وجوی شماره یا نام" value="${esc(S.ui.q)}" aria-label="جست‌وجو">
+   <div class="filters" id="flt">${[['all','همه'],['milking','شیرده'],['dry','خشک'],['heifer','تلیسه'],['calf','گوساله'],['pregnant','آبستن'],['heat','فحل'],['sick','بیمار'],['out','خارج‌شده']].map(([k,n])=>`<button data-act="filter" data-k="${k}" aria-pressed="${S.ui.filter===k}">${n}</button>`).join('')}</div>
+   <div class="panel-box" id="cowlist">${cowList()}</div></section>`}
+function cowList(){
+  const q=S.ui.q.trim(),f=S.ui.filter;
+  const list=S.cows.filter(c=>{const i=S.info[c.id];
+    if(f==='out')return c.out; if(c.out)return false;
+    if(q&&!(c.tag+' '+(c.name||'')).includes(q))return false;
+    if(f==='all')return true; if(f==='pregnant')return i.repro==='pregnant'; if(f==='heat')return i.flags.some(x=>x.sev==='heat'); if(f==='sick')return i.sick; return i.group===f})
+   .sort((a,b)=>String(a.tag).localeCompare(String(b.tag),'fa',{numeric:true}));
+  if(!list.length)return emptyBox(S.cows.length?'موردی پیدا نشد':'هنوز گاوی ثبت نشده','با دکمه «+ گاو جدید» شروع کنید.');
+  return list.map(c=>{const i=S.info[c.id];const ml=milkOf(c.id,today())||milkOf(c.id,addDays(today(),-1));
+   return `<a class="row" href="#cow-${c.id}">${IMGOK(c.thumb)?`<img class="av" src="${c.thumb}" alt="">`:''}<span class="tag">${esc(c.tag)}</span><span class="grow"><b>${esc(c.name||'بدون نام')}</b><div class="chips">${chipsOf(i)}</div></span>${ml?`<span class="small num">${fa(ml)} ل</span>`:''}</a>`}).join('')}
+
+function vCow(id){
+  const c=S.cows.find(x=>x.id===id);
+  if(!c)return `<a class="btn" href="#cows">بازگشت به گاوها</a>`+emptyBox('این گاو پیدا نشد','ممکن است حذف شده باشد.');
+  const i=S.info[id],t=today();
+  const days=[...Array(14)].map((_,k)=>addDays(t,k-13));
+  const mv=days.map(d=>({v:milkOf(id,d),l:faD(jparts(d).d),today:d===t}));
+  const rec=mv.filter(x=>x.v>0);const avg7=(()=>{const a=days.slice(7).map(d=>milkOf(id,d)).filter(x=>x>0);return a.length?a.reduce((p,q)=>p+q,0)/a.length:0})();
+  const evs=i.ev.slice().reverse().filter(e=>S.ui.evFilter==='all'||e.type===S.ui.evFilter);
+  const fact=(l,v)=>`<div class="fact"><span>${l}</span><b>${v}</b></div>`;
+  return `
+  <div class="btns"><a class="btn sm" href="#cows">← گاوها</a><button class="btn sm" data-act="editCow" data-id="${id}">ویرایش مشخصات</button><button class="btn sm" data-act="summary" data-id="${id}">خلاصه برای ارسال</button></div>
+  <section class="sec"><div class="panel-box pad" style="display:flex;gap:14px;align-items:center"><span class="tag" style="font-size:1.5rem;padding:8px 14px">${esc(c.tag)}</span>
+    <div class="grow"><h2 style="font-size:1.25rem">${esc(c.name||'بدون نام')}</h2><div class="chips" style="margin-top:6px">${chipsOf(i)}${c.out?`<span class="chip crit">خارج شده${c.outReason?`: ${esc(c.outReason)}`:''}</span>`:''}</div></div></div></section>
+  <section class="sec"><h2>شناسنامه دام <button class="btn sm" data-act="addPhoto">+ افزودن عکس</button></h2>
+   <div class="panel-box"><div id="gal" class="gal"><span class="small">در حال بارگذاری عکس‌ها…</span></div>
+   <div class="facts" style="border:0;border-top:1px solid var(--line);border-radius:0">
+    ${[['شماره گوش',c.tag],['نام',c.name],['جنس',c.sex==='m'?'نر':'ماده'],['تاریخ تولد',c.birth?fdate(c.birth,true):''],['سن',ageOf(c.birth)],['نژاد',c.breed],['رنگ و نشانه‌ها',c.color],['پدر (اسپرم)',c.sire],['شماره مادر',c.dam],['پلاک ملی',c.nid],['منشأ',c.origin==='bought'?'خریداری‌شده':'متولد گله'],['قیمت خرید',c.buyPrice?money(c.buyPrice):'']].map(([l,v])=>`<div class="fact"><span>${l}</span><b>${v?esc(v):'—'}</b></div>`).join('')}</div></div>
+   <input type="file" id="photoIn" accept="image/*" hidden></section>
+  ${i.flags.length?`<section class="sec"><h2>هشدارها</h2><div class="panel-box">${i.flags.map(f=>`<div class="alert ${f.sev}"><span class="grow">${esc(f.text)}</span></div>`).join('')}</div></section>`:''}
+  <section class="sec"><h2>وضعیت فعلی</h2><div class="facts">
+    ${fact('شیردهی',GROUPS[i.group]||'—')}
+    ${fact('روز شیردهی',i.dim!=null?`${fa(i.dim)} روز`:'—')}
+    ${fact('آخرین زایمان',i.lastCalving?`${fdate(i.lastCalving.date)}`:'ثبت نشده')}
+    ${fact('تعداد زایش',fa(i.calvings))}
+    ${fact('تولید امروز',milkOf(id,t)?`${fa(milkOf(id,t))} لیتر`:'—')}
+    ${fact('میانگین ۷ روز',avg7?`${fa(avg7)} لیتر`:'—')}
+    ${i.female?fact('تولیدمثل',i.repro==='pregnant'?`آبستن (${fa(i.gest)} روزه)`:i.repro==='inseminated'?`تلقیح‌شده (${fa(i.sinceIns)} روز پیش)`:'خالی'):''}
+    ${i.due?fact('موعد زایمان',fdate(i.due,true)):''}
+    ${i.dryDate&&i.group==='milking'?fact('تاریخ خشک‌کردن',fdate(i.dryDate,true)):''}
+    ${i.female?fact('آخرین تلقیح',i.lastInsem?fdate(i.lastInsem.date):'—'):''}
+    ${i.female?fact('آخرین فحلی',(()=>{const h=[...i.ev].reverse().find(e=>e.type==='heat');return h?fdate(h.date):'—'})()):''}
+    ${fact('سلامت',i.sick?'در درمان':i.withdrawUntil?`منع مصرف تا ${fdate(i.withdrawUntil)}`:'سالم')}
+  </div>${c.note?`<div class="small">${esc(c.note)}</div>`:''}</section>
+  ${remSection(id)}
+  <section class="sec"><h2>ثبت رویداد جدید</h2><div class="btns">${Object.keys(ET).map(k=>`<button class="btn sm" data-act="newEv" data-t="${k}" data-id="${id}">+ ${ET[k].n}</button>`).join('')}</div></section>
+  ${econSection(i)}
+  <section class="sec"><h2>شیر ۱۴ روز اخیر (لیتر)</h2><div class="panel-box">${rec.length?bars(mv):emptyBox('هنوز شیری برای این گاو ثبت نشده','از بخش «شیر» ثبت کنید.')}</div></section>
+  <section class="sec"><h2>سابقه</h2><div class="filters">${[['all','همه'],...Object.keys(ET).map(k=>[k,ET[k].n])].map(([k,n])=>`<button data-act="evFilter" data-k="${k}" aria-pressed="${S.ui.evFilter===k}">${n}</button>`).join('')}</div>
+   <div class="panel-box">${evs.length?evs.map(e=>`<button class="row" data-act="editEv" data-id="${e.id}"><span class="chip ${ET[e.type]?.c||''}">${ET[e.type]?.n||e.type}</span><span class="grow">${esc(evLine(e))}<div class="small">${fdate(e.date,true)}${e.time?` · ساعت ${pd(e.time)}`:''}</div></span></button>`).join(''):emptyBox('رویدادی ثبت نشده')}</div></section>`}
+function evLine(e){
+  if(e.type==='calving')return `گوساله ${e.sex==='f'?'ماده':e.sex==='m'?'نر':'مرده‌زا'}${e.calfTag?` · شماره ${e.calfTag}`:''}${e.ease&&e.ease!=='normal'?` · زایمان ${e.ease==='hard'?'سخت':'کمکی'}`:''}${e.note?` · ${e.note}`:''}`;
+  if(e.type==='treatment')return `${e.disease||'درمان'}${e.drug?` · ${e.drug}`:''}${e.done===false?' · ادامه دارد':' · پایان یافته'}${e.withdraw?` · منع مصرف ${fa(e.withdraw)} روز`:''}${e.cost?` · ${money(e.cost)}`:''}${e.vet?` · ${e.vet}`:''}${e.note?` · ${e.note}`:''}`;
+  if(e.type==='insem')return `${e.semen?`اسپرم ${e.semen}`:'تلقیح'}${e.tech?` · ${e.tech}`:''}${e.note?` · ${e.note}`:''}`;
+  if(e.type==='gnrh'||e.type==='pgf')return `${e.drug||ET[e.type].n}${e.note?` · ${e.note}`:''}`;
+  if(e.type==='preg')return e.result==='pos'?'آبستن است':'آبستن نیست';
+  return e.note||'';}
+
+function vMilk(){
+  const d=S.ui.milkDate,rows=S.milk[d]?.rows||{};
+  const cows=activeCows().filter(c=>S.info[c.id].group==='milking').sort((a,b)=>String(a.tag).localeCompare(String(b.tag),'fa',{numeric:true}));
+  const tot=dayTotal(d),n=Object.values(rows).filter(r=>sumM(r)>0).length;
+  const v=x=>x?pd(x):'';
+  return `<section class="sec"><div class="datebar"><button class="btn sm" data-act="mday" data-n="1" aria-label="روز بعد">›</button>${dateField('mdf',d)}<button class="btn sm" data-act="mday" data-n="-1" aria-label="روز قبل">‹</button></div>
+   <div class="small">${wday(d)}${d===today()?' · امروز':''}</div>
+   <div class="stats"><div class="stat"><b id="mtot">${fa(tot)}</b><span>کل شیر (لیتر)</span></div><div class="stat"><b id="mcnt">${fa(n)}</b><span>گاو ثبت‌شده از ${fa(cows.length)}</span></div><div class="stat"><b id="mavg">${n?fa(tot/n):'—'}</b><span>میانگین هر گاو</span></div></div>
+   <div class="panel-box">${cows.length?cows.map(c=>{const r=rows[c.id]||{};return `<div class="mrow" data-cow="${c.id}"><div class="who"><b>${esc(c.tag)}</b><span class="small">${esc(c.name||'')}</span></div>
+     ${[['m','صبح'],['n','ظهر'],['e','شب']].map(([k,l])=>`<label>${l}<input data-k="${k}" inputmode="decimal" dir="ltr" autocomplete="off" value="${v(r[k])}"></label>`).join('')}<div class="sum">${r&&sumM(r)?fa(sumM(r)):'—'}</div></div>`}).join('')
+     :emptyBox('گاو شیرده‌ای ثبت نشده','در بخش «گاوها» گاو را با وضعیت «شیرده» اضافه کنید.')}</div>
+   <div class="small">مقدار هر نوبت را به لیتر بنویسید. نوبتی که شیر نداده خالی بماند.</div></section>`}
+
+const attNote=(rows,s)=>rows&&rows[s.id];
+function vStaff(){
+  const d=S.ui.staffDate,rows=S.att[d]?.rows||{},st=S.staff.filter(s=>!s.out);
+  const mr=monthRange(S.ui.month);
+  const sum=st.map(s=>{let p=0,a=0,l=0,h=0,ot=0;for(let x=mr.start;x<=mr.end;x=addDays(x,1)){const r=S.att[x]?.rows?.[s.id];if(!r)continue;if(r.s==='p')p++;else if(r.s==='a')a++;else if(r.s==='l')l++;else if(r.s==='h')h++;ot+=r.ot||0}
+    const w=s.wage||0;const due=s.wageType==='daily'?(p+h*.5)*w:Math.max(0,w-(a+h*.5)*w/30);return{s,p,a,l,h,ot,due}});
+  return `<section class="sec"><div class="datebar"><button class="btn sm" data-act="sday" data-n="1" aria-label="روز بعد">›</button>${dateField('sdf',d)}<button class="btn sm" data-act="sday" data-n="-1" aria-label="روز قبل">‹</button></div>
+   <div class="small">${wday(d)}${d===today()?' · امروز':''}</div>
+   <div class="panel-box">${st.length?st.map(s=>{const r=rows[s.id]||{};return `<div class="row" style="flex-wrap:wrap" data-staff="${s.id}"><a class="grow" href="#worker-${s.id}" style="min-width:120px"><b>${esc(s.name)} ‹</b><div class="small">${esc(s.role||'')} · پرونده و تراز حساب</div></a>
+     <div class="seg">${Object.entries(ATT).map(([k,n])=>`<button class="${k}" data-act="att" data-s="${k}" data-id="${s.id}" aria-pressed="${r.s===k}">${n}</button>`).join('')}</div>
+     <label class="small" style="display:flex;gap:6px;align-items:center">اضافه‌کار (ساعت)<input class="otin" data-ot="${s.id}" inputmode="decimal" dir="ltr" style="text-align:center;border:1px solid var(--line);border-radius:8px;background:var(--surface)" value="${r.ot?pd(r.ot):''}"></label></div>`}).join('')
+     :emptyBox('کارگری ثبت نشده','با دکمه زیر کارکنان را اضافه کنید.')}</div>
+   <div class="btns"><button class="btn primary" data-act="addStaff">+ کارگر جدید</button></div></section>
+  <section class="sec"><h2>گزارش ماهانه</h2><div class="datebar">${dateField('smf',S.ui.month,true)}</div>
+   <div class="panel-box tablewrap">${st.length?`<table><thead><tr><th>نام</th><th class="n">حاضر</th><th class="n">غایب</th><th class="n">مرخصی</th><th class="n">اضافه‌کار</th><th class="n">دستمزد (تقریبی)</th></tr></thead><tbody>
+    ${sum.map(x=>`<tr><td><a href="#worker-${x.s.id}" style="color:var(--accent);font-weight:500">${esc(x.s.name)}</a></td><td class="n">${fa(x.p+x.h*.5)}</td><td class="n">${fa(x.a)}</td><td class="n">${fa(x.l)}</td><td class="n">${fa(x.ot)}</td><td class="n">${x.s.wage?money(x.due):'—'}</td></tr>`).join('')}</tbody></table>`:emptyBox('اطلاعاتی نیست')}</div>
+   <div class="small">دستمزد ماهانه: حقوق منهای غیبت‌ها (هر روز غیبت = ۱/۳۰ حقوق). دستمزد روزانه: تعداد روز حضور × مبلغ روز. نیم‌روز نصف حساب می‌شود.</div></section>`}
+
+function expTotal(mr){let s=S.exp.filter(e=>e.date>=mr.start&&e.date<=mr.end).reduce((a,e)=>a+(e.amount||0),0);
+  S.events.forEach(e=>{if(e.type==='treatment'&&e.cost&&e.date>=mr.start&&e.date<=mr.end)s+=e.cost});
+  S.pay.forEach(p=>{if(p.type!=='fine'&&p.date>=mr.start&&p.date<=mr.end)s+=p.amount||0});return s}
+function vMoney(){
+  const mr=monthRange(S.ui.expMonth);
+  const list=S.exp.filter(e=>e.date>=mr.start&&e.date<=mr.end).sort((a,b)=>a.date<b.date?1:-1);
+  const treat=S.events.filter(e=>e.type==='treatment'&&e.cost&&e.date>=mr.start&&e.date<=mr.end).reduce((a,e)=>a+e.cost,0);
+  const payTot=S.pay.filter(p=>p.type!=='fine'&&p.date>=mr.start&&p.date<=mr.end).reduce((a,p)=>a+(p.amount||0),0);
+  const by={};list.forEach(e=>by[e.cat]=(by[e.cat]||0)+(e.amount||0));if(treat)by['درمان گاوها (از پرونده)']=treat;if(payTot)by['پرداخت به کارگران (از پرونده کارگران)']=payTot;
+  const total=Object.values(by).reduce((a,b)=>a+b,0),mx=Math.max(1,...Object.values(by));
+  return `<section class="sec"><div class="datebar">${dateField('emf',S.ui.expMonth,true)}</div>
+   <div class="stats"><div class="stat" style="grid-column:1/-1"><b>${money(total)}</b><span>جمع مخارج ${monthName(S.ui.expMonth)}</span></div></div>
+   <div class="btns"><button class="btn primary" data-act="addExp">+ ثبت هزینه</button></div></section>
+  ${total?`<section class="sec"><h2>به تفکیک نوع</h2><div class="panel-box">${Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="row" style="flex-direction:column;align-items:stretch;gap:6px"><div style="display:flex;justify-content:space-between;gap:8px"><span>${esc(k)}</span><b class="num">${money(v)}</b></div><div class="hbar"><i style="width:${v/mx*100}%"></i></div></div>`).join('')}</div></section>`:''}
+  <section class="sec"><h2>هزینه‌های ثبت‌شده</h2><div class="panel-box">${list.length?list.map(e=>`<button class="row" data-act="editExp" data-id="${e.id}"><span class="grow"><b>${esc(e.cat)}</b><div class="small">${fdate(e.date)}${e.note?` · ${esc(e.note)}`:''}</div></span><b class="num">${money(e.amount)}</b></button>`).join(''):emptyBox('هزینه‌ای در این ماه ثبت نشده')}</div>
+   <div class="small">هزینه درمان هر گاو و پرداخت به کارگران را در پرونده خودشان بنویسید؛ به‌صورت خودکار در جمع بالا حساب می‌شود و دوباره ثبتشان نکنید.</div></section>`}
+
+/* ---------- render ---------- */
+function route(){const h=location.hash.replace('#','');if(h.startsWith('cow-'))return{v:'cow',id:h.slice(4)};if(h.startsWith('worker-'))return{v:'worker',id:h.slice(7)};return{v:['cows','milk','staff','money','feed','more','reports','help'].includes(h)?h:'home'}}
+const TITLES={home:'گاوداری زارع',cows:'گاوها',milk:'ثبت شیر',staff:'کارکنان',money:'مخارج',feed:'جیره و سودآوری',cow:'پرونده گاو',worker:'پرونده کارگر',more:'بیشتر',reports:'گزارش‌ها',help:'راهنما'};
+function render(){
+  const r=route();
+  $('#ttl').textContent=TITLES[r.v];$('#tdate').textContent=`${wday(today())} ${fdate(today(),true)} · ${pd(nowT())}`;
+  $('#tabs').innerHTML=TABS.map(([k,n])=>`<a href="#${k}" ${(r.v===k||(k==='cows'&&r.v==='cow')||(k==='staff'&&r.v==='worker'))?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>${n}</a>`).join('');
+  const v=$('#view');
+  if(S.nodb){v.innerHTML=emptyBox('ذخیره‌سازی در دسترس نیست','مرورگر ذخیره‌سازی را اجازه نمی‌دهد. حالت خصوصی (Private) مرورگر را خاموش کنید.');return}
+  const need=NEED;
+  if(!need.every(k=>S.ready[k])){v.innerHTML=emptyBox(S.err?'خطا در بارگذاری اطلاعات':'در حال بارگذاری…',S.slow?'اتصال کند است. اطلاعات ممکن است کامل نباشد.':'');if(!S.err&&!S.slow)return}
+  rebuild();
+  const ban=S.canWrite===false?'<div class="banner">فقط اجازه مشاهده دارید. برای ثبت اطلاعات باید دسترسی «مشارکت‌کننده» بگیرید.</div>':'';
+  v.innerHTML=ban+(r.v==='home'?homeBanners():'')+({home:vHome,cows:vCows,milk:vMilk,staff:vStaff,money:vMoney,feed:vFeed,cow:()=>vCow(r.id),worker:()=>vWorker(r.id),more:vMore,reports:vReports,help:vHelp})[r.v]();
+  if(r.v==='cow')loadGallery(r.id);if(r.v==='more')fillStorage();
+}
+let pend=false;
+function schedule(){if(pend)return;pend=true;requestAnimationFrame(()=>{pend=false;const a=document.activeElement;
+  if(a&&a.closest&&a.closest('#view')&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.id!=='q'&&a.id!=='gq'){S.dirty=true;return}render()})}
+document.addEventListener('focusout',()=>{if(S.dirty){S.dirty=false;setTimeout(()=>{const a=document.activeElement;if(!(a&&a.closest&&a.closest('#view')&&/^(INPUT|TEXTAREA)$/.test(a.tagName)))render();else S.dirty=true},50)}});
+window.addEventListener('hashchange',()=>{window.scrollTo(0,0);S.ui.evFilter='all';render()});
+
+/* ---------- sheet / forms ---------- */
+function openSheet(title,html,o={}){const el=$('#sheet');
+  el.innerHTML=`<div class="scrim" data-act="close"></div><div class="panel" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="ph"><h2>${esc(title)}</h2><button class="x" data-act="close" aria-label="بستن">×</button></div><div class="pb">${html}</div>
+   <div class="pf">${o.onSave?`<button class="btn primary" data-act="sheetSave">${o.saveLabel||'ذخیره'}</button>`:''}${o.onDelete?`<button class="btn danger" data-act="sheetDel">حذف</button>`:''}${o.extra||''}</div></div>`;
+  el.hidden=false;S.sheet=o;const f=el.querySelector('input[type=text],select');if(f&&!o.noFocus)setTimeout(()=>{try{f.focus({preventScroll:true})}catch(e){}},50)}
+const closeSheet=()=>{const el=$('#sheet');el.hidden=true;el.innerHTML='';S.sheet=null};
+const fld=(l,inner)=>`<div class="field"><label>${l}</label>${inner}</div>`;
+const inp=(id,v,ph,extra)=>`<input type="text" id="${id}" value="${esc(v??'')}" placeholder="${esc(ph||'')}" autocomplete="off" ${extra||''}>`;
+const sel=(id,opts,v)=>`<select id="${id}">${opts.map(([k,n])=>`<option value="${esc(k)}"${k===v?' selected':''}>${esc(n)}</option>`).join('')}</select>`;
+const val=id=>($('#'+id)?.value??'').trim();
+const dval=id=>$('#'+id)?.dataset.v||today();
+
+function cowForm(c){c=c||{};
+  return `<div class="form">${fld('شماره گوش / پلاک',inp('f_tag',c.tag,'مثلاً ۱۲۳','inputmode="text"'))}${fld('نام (اختیاری)',inp('f_name',c.name))}
+   <div class="two">${fld('وضعیت',sel('f_group',Object.entries(GROUPS),c.group||'milking'))}${fld('جنس',sel('f_sex',[['f','ماده'],['m','نر']],c.sex||'f'))}</div>
+   <div class="two">${fld('نژاد',inp('f_breed',c.breed,'مثلاً هلشتاین'))}${fld('رنگ و نشانه‌ها',inp('f_color',c.color,'مثلاً سیاه و سفید'))}</div>
+   <div class="two">${fld('پدر (اسپرم)',inp('f_sire',c.sire))}${fld('شماره مادر',inp('f_dam',c.dam))}</div>
+   <div class="two">${fld('پلاک ملی / شماره شناسنامه',inp('f_nid',c.nid,'','dir="ltr"'))}${fld('منشأ',sel('f_origin',[['born','متولد گله'],['bought','خریداری‌شده']],c.origin||'born'))}</div>
+   ${fld('قیمت خرید (تومان، اگر خریداری شده)',inp('f_buy',c.buyPrice?pd(c.buyPrice):'','','inputmode="numeric" dir="ltr"'))}
+   <label class="check"><input type="checkbox" id="f_hb"${c.birth?' checked':''}> تاریخ تولد را می‌دانم</label>${dateField('f_birth',c.birth||today())}
+   ${fld('یادداشت',`<textarea id="f_note">${esc(c.note||'')}</textarea>`)}
+   ${c.id?`<label class="check"><input type="checkbox" id="f_out"${c.out?' checked':''}> از گله خارج شده (فروش، تلف، ...)</label>${fld('دلیل خروج',inp('f_reason',c.outReason,'مثلاً فروخته شد'))}`:''}</div>`}
+function openCowSheet(c){
+  openSheet(c?'ویرایش مشخصات':'گاو جدید',cowForm(c),{onSave:async()=>{
+    const tag=val('f_tag');if(!tag){toast('شماره گوش را بنویسید.');return false}
+    if(S.cows.some(x=>x.tag===tag&&(!c||x.id!==c.id))){toast('این شماره قبلاً ثبت شده.');return false}
+    const id=c?.id||newId('cows');
+    await put('cows',id,{...(c||{}),tag,name:val('f_name'),group:val('f_group'),sex:val('f_sex'),note:val('f_note'),breed:val('f_breed'),color:val('f_color'),sire:val('f_sire'),dam:val('f_dam'),nid:val('f_nid'),origin:val('f_origin'),buyPrice:toNum(val('f_buy'),true),birth:$('#f_hb').checked?dval('f_birth'):'',createdAt:c?.createdAt||Date.now(),
+      ...(c?{out:!!$('#f_out')?.checked,outReason:val('f_reason')}:{out:false})});
+    if(!c)location.hash='#cow-'+id;return true},
+   onDelete:c?async()=>{for(const e of (S.evBy[c.id]||[]))await del('events',e.id);await del('cows',c.id);location.hash='#cows';return true}:null})}
+
+function evForm(type,e,cowId){e=e||{};const cowSel=cowId?'':fld('گاو',sel('f_cow',[['','انتخاب کنید…'],...activeCows().filter(c=>c.sex!=='m').sort((a,b)=>String(a.tag).localeCompare(String(b.tag),'fa',{numeric:true})).map(c=>[c.id,cowName(c)])],''));
+  let x='';
+  if(type==='calving')x=`<div class="two">${fld('جنس گوساله',sel('f_sex',[['f','ماده'],['m','نر'],['x','مرده‌زا']],e.sex||'f'))}${fld('نوع زایمان',sel('f_ease',[['normal','عادی'],['assisted','با کمک'],['hard','سخت']],e.ease||'normal'))}</div>${fld('شماره گوش گوساله',inp('f_calf',e.calfTag))}
+     ${e.id?'':`<label class="check"><input type="checkbox" id="f_addcalf" checked> گوساله را به‌عنوان دام جدید هم ثبت کن</label>`}`;
+  if(type==='treatment')x=`${fld('بیماری / مشکل',inp('f_dis',e.disease,'مثلاً ورم پستان'))}${fld('دارو',inp('f_drug',e.drug))}
+     <div class="two">${fld('دامپزشک',inp('f_vet',e.vet))}${fld('هزینه (تومان)',inp('f_cost',e.cost?pd(e.cost):'','','inputmode="numeric" dir="ltr"'))}</div>
+     ${fld('روز منع مصرف شیر',inp('f_wd',e.withdraw?pd(e.withdraw):'','اگر ندارد خالی بماند','inputmode="numeric" dir="ltr"'))}
+     <label class="check"><input type="checkbox" id="f_done"${e.done!==false&&e.id?' checked':''}> درمان تمام شده</label>`;
+  if(type==='insem')x=`<div class="two">${fld('اسپرم / پدر',inp('f_semen',e.semen))}${fld('تلقیح‌کننده',inp('f_tech',e.tech))}</div>`;
+  if(type==='preg')x=fld('نتیجه تست',sel('f_res',[['pos','آبستن است'],['neg','آبستن نیست']],e.result||'pos'));
+  if(type==='gnrh'||type==='pgf')x=fld('نام دارو و دوز',inp('f_drug',e.drug,type==='pgf'?'مثلاً کلوپروستنول ۲ میلی‌لیتر':'مثلاً بوسرلین ۲ میلی‌لیتر'));
+  return `<div class="form">${cowSel}<div class="two">${fld('تاریخ',dateField('f_date',e.date||today()))}${fld('ساعت',`<input type="time" id="f_time" value="${e.time||nowT()}">`)}</div>${x}${fld('یادداشت',`<textarea id="f_note">${esc(e.note||'')}</textarea>`)}</div>`}
+function openEvSheet(type,cowId,e){
+  openSheet((e?'ویرایش ':'ثبت ')+ET[type].n,evForm(type,e,cowId),{noFocus:!!cowId,onSave:async()=>{
+    const cid=cowId||val('f_cow');if(!cid){toast('گاو را انتخاب کنید.');return false}
+    const d={cowId:cid,type,date:dval('f_date'),time:val('f_time')||nowT(),note:val('f_note'),createdAt:e?.createdAt||Date.now()};
+    if(type==='gnrh'||type==='pgf')d.drug=val('f_drug');
+    if(type==='calving'){d.sex=val('f_sex');d.ease=val('f_ease');d.calfTag=val('f_calf')}
+    if(type==='treatment'){d.disease=val('f_dis');d.drug=val('f_drug');d.vet=val('f_vet');d.cost=toNum(val('f_cost'),true);d.withdraw=Math.round(toNum(val('f_wd')));d.done=!!$('#f_done').checked}
+    if(type==='insem'){d.semen=val('f_semen');d.tech=val('f_tech')}
+    if(type==='preg')d.result=val('f_res');
+    await put('events',e?.id||newId('events'),d);
+    if(!e)await autoRem(d);
+    if(type==='calving'&&!e&&$('#f_addcalf')?.checked&&d.calfTag&&d.sex!=='x'){
+      if(S.cows.some(c=>c.tag===d.calfTag))toast('شماره گوساله قبلاً ثبت شده؛ دام جدید ساخته نشد.');
+      else{const m=S.cows.find(c=>c.id===cid);await put('cows',newId('cows'),{tag:d.calfTag,name:'',group:'calf',sex:d.sex,note:`مادر: ${m?m.tag:''} · متولد ${fdate(d.date,true)}`,out:false,createdAt:Date.now()})}}
+    return true},
+   onDelete:e?async()=>{await del('events',e.id);return true}:null})}
+
+function staffForm(s){s=s||{};return `<div class="form">${fld('نام',inp('f_name',s.name))}${fld('سمت',inp('f_role',s.role,'مثلاً شیرده، چوپان، راننده'))}
+  <div class="two">${fld('نوع پرداخت',sel('f_wt',[['monthly','ماهانه'],['daily','روزانه']],s.wageType||'monthly'))}${fld('مبلغ (تومان)',inp('f_wage',s.wage?pd(s.wage):'','','inputmode="numeric" dir="ltr"'))}</div>
+  <div class="two">${fld('تاریخ شروع کار',dateField('f_sd',s.startDate||today()))}${fld('نرخ اضافه‌کار (تومان در ساعت)',inp('f_otr',s.otRate?pd(s.otRate):'','','inputmode="numeric" dir="ltr"'))}</div>
+  ${fld('مانده از قبل (تومان). مثبت یعنی طلب کارگر از شما، منفی یعنی بدهی او',inp('f_open',s.opening?pd(s.opening):'','','inputmode="numeric" dir="ltr"'))}
+  ${s.id?`<label class="check"><input type="checkbox" id="f_out"${s.out?' checked':''}> دیگر کار نمی‌کند</label>`:''}</div>`}
+function openStaffSheet(s){openSheet(s?'ویرایش کارگر':'کارگر جدید',staffForm(s),{onSave:async()=>{
+  const name=val('f_name');if(!name){toast('نام را بنویسید.');return false}
+  await put('staff',s?.id||newId('staff'),{name,role:val('f_role'),wageType:val('f_wt'),wage:toNum(val('f_wage'),true),startDate:dval('f_sd'),otRate:toNum(val('f_otr'),true),opening:toNum(val('f_open'),true),out:s?!!$('#f_out').checked:false,createdAt:s?.createdAt||Date.now()});return true},
+  onDelete:s?async()=>{await del('staff',s.id);return true}:null})}
+
+function openExpSheet(e){e=e||{};
+  openSheet(e.id?'ویرایش هزینه':'ثبت هزینه',`<div class="form">${fld('تاریخ',dateField('f_date',e.date||today()))}${fld('نوع هزینه',sel('f_cat',CATS.map(c=>[c,c]),e.cat||CATS[0]))}
+   ${fld('مبلغ (تومان)',inp('f_amt',e.amount?pd(e.amount):'','','inputmode="numeric" dir="ltr"'))}${fld('توضیح',inp('f_note',e.note,'مثلاً ۲ تن یونجه'))}</div>`,{onSave:async()=>{
+   const amount=toNum(val('f_amt'),true);if(!amount){toast('مبلغ را بنویسید.');return false}
+   await put('expenses',e.id||newId('expenses'),{date:dval('f_date'),cat:val('f_cat'),amount,note:val('f_note'),createdAt:e.createdAt||Date.now()});return true},
+   onDelete:e.id?async()=>{await del('expenses',e.id);return true}:null})}
+
+function summaryText(id){const i=S.info[id],c=i.cow,t=today();
+  const L=[`پرونده گاو شماره ${c.tag}${c.name?` (${c.name})`:''}`,`تاریخ: ${fdate(t,true)}`,'',`وضعیت: ${GROUPS[i.group]||'—'}${i.dim!=null?` · روز شیردهی: ${fa(i.dim)}`:''}`];
+  if(i.female)L.push(`تولیدمثل: ${i.repro==='pregnant'?`آبستن، ${fa(i.gest)} روزه، موعد زایمان ${fdate(i.due,true)}`:i.repro==='inseminated'?`تلقیح‌شده ${fa(i.sinceIns)} روز پیش`:'خالی'}`);
+  L.push(`آخرین زایمان: ${i.lastCalving?fdate(i.lastCalving.date,true):'ثبت نشده'} · تعداد زایش: ${fa(i.calvings)}`);
+  const a=[...Array(7)].map((_,k)=>milkOf(id,addDays(t,-k))).filter(x=>x>0);L.push(`میانگین شیر ۷ روز اخیر: ${a.length?fa(a.reduce((p,q)=>p+q,0)/a.length)+' لیتر':'—'}`);
+  L.push(`سلامت: ${i.sick?'در درمان':i.withdrawUntil?`منع مصرف شیر تا ${fdate(i.withdrawUntil,true)}`:'سالم'}`);
+  if(i.flags.length)L.push('','هشدارها:',...i.flags.map(f=>'- '+f.text));
+  const last=i.ev.slice(-6).reverse();if(last.length)L.push('','آخرین رویدادها:',...last.map(e=>`- ${fdate(e.date,true)} ${ET[e.type].n}: ${evLine(e)}`));
+  return L.join('\n')}
+
+/* ---------- economics: ration, milk price, break-even ---------- */
+const milkPrice=()=>S.set.milkPrice||0,otherCost=()=>S.set.otherCost||0;
+const smoney=n=>(n<0?'− ':'')+money(Math.abs(n));
+const feedById=id=>S.feeds.find(f=>f.id===id);
+function rationCost(g,mode){const r=S.rat[g];if(!r||!r.rows)return 0;return r.rows.reduce((a,x)=>{const f=feedById(x.feedId);return a+(f?(x.kg||0)*(mode==='buy'?(f.buyPrice||0):(f.price||0)):0)},0)}
+function avgMilk(id,days){const t=today(),a=[];for(let k=0;k<(days||7);k++){const v=milkOf(id,addDays(t,-k));if(v>0)a.push(v)}return a.length?a.reduce((p,q)=>p+q,0)/a.length:0}
+function cowEcon(c){const g=S.info[c.id].group,feed=rationCost(g),oth=otherCost(),cost=feed+oth,liters=g==='milking'?avgMilk(c.id):0,mp=milkPrice();
+  return{g,feed,oth,cost,liters,income:liters*mp,profit:liters*mp-cost,be:mp?cost/mp:0}}
+function herdEcon(){const rows=[];let income=0,cost=0,liters=0,milkCost=0,loss=0,prof=0;
+  activeCows().forEach(c=>{const e=cowEcon(c);cost+=e.cost;income+=e.income;
+    if(e.g==='milking'){milkCost+=e.cost;liters+=e.liters;rows.push({c,e});if(e.liters>0){e.profit>=0?prof++:loss++}}});
+  return{rows,income,cost,net:income-cost,liters,milkCost,loss,prof}}
+function overheadSuggest(){const cur=monthRange(today()),pm=monthRange(addDays(cur.start,-1));
+  let tot=S.exp.filter(e=>e.cat!=='خوراک و علوفه'&&e.date>=pm.start&&e.date<=pm.end).reduce((a,e)=>a+(e.amount||0),0);
+  S.events.forEach(e=>{if(e.type==='treatment'&&e.cost&&e.date>=pm.start&&e.date<=pm.end)tot+=e.cost});
+  S.pay.forEach(p=>{if(p.type!=='fine'&&p.date>=pm.start&&p.date<=pm.end)tot+=p.amount||0});
+  const heads=activeCows().length,days=diff(pm.end,pm.start)+1;return heads&&tot?Math.round(tot/heads/days):0}
+function econSection(i){
+  const c=i.cow,mp=milkPrice();
+  if(!mp||!rationCost(i.group))return `<section class="sec"><h2>سود و زیان این گاو</h2><div class="panel-box"><div class="empty">برای محاسبه، قیمت شیر و جیره را در بخش <a href="#feed" style="color:var(--accent);font-weight:700">جیره</a> وارد کنید.</div></div></section>`;
+  const e=cowEcon(c),fact=(l,v)=>`<div class="fact"><span>${l}</span><b>${v}</b></div>`;
+  const ok=e.profit>=0;
+  return `<section class="sec"><h2>سود و زیان روزانه</h2><div class="facts">
+   ${i.group==='milking'?fact('میانگین شیر ۷ روز',e.liters?`${fa(e.liters)} لیتر`:'ثبت نشده'):fact('وضعیت','غیرشیرده')}
+   ${fact('درآمد شیر',e.income?money(e.income):'—')}${fact('هزینه جیره (قیمت روز)',money(e.feed))}${fact('هزینه دیگر',money(e.oth))}
+   ${fact('جمع هزینه',money(e.cost))}${fact(ok?'سود':'زیان',`<span class="chip ${ok?'ok':'crit'}">${smoney(e.profit)}</span>`)}
+   ${i.group==='milking'?fact('حداقل شیر برای سودآوری',`${fa(e.be)} لیتر`):''}${i.group==='milking'&&e.liters?fact('هزینه تمام‌شده هر لیتر',money(e.cost/e.liters)):''}</div>
+   ${i.group==='milking'&&e.liters?`<div class="small">${ok?`این گاو ${fa(e.liters-e.be)} لیتر بالاتر از حد سودآوری شیر می‌دهد.`:`این گاو ${fa(e.be-e.liters)} لیتر کمتر از حد سودآوری شیر می‌دهد.`}</div>`:''}</section>`}
+
+/* ---------- cow ID card: photos ---------- */
+const IMGOK=s=>typeof s==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(s);
+function ageOf(b){if(!b)return'';const d=diff(today(),b);if(d<0)return'';const y=Math.floor(d/365),m=Math.floor((d%365)/30);return y?`${fa(y)} سال${m?` و ${fa(m)} ماه`:''}`:`${fa(Math.max(m,0))} ماه`}
+function resizeImg(file,max,q){return new Promise((res,rej)=>{const url=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),w=Math.max(1,Math.round(im.width*k)),h=Math.max(1,Math.round(im.height*k)),cv=document.createElement('canvas');
+    cv.width=w;cv.height=h;cv.getContext('2d').drawImage(im,0,0,w,h);URL.revokeObjectURL(url);res(cv.toDataURL('image/jpeg',q))};
+  im.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('img'))};im.src=url})}
+async function addPhoto(cowId,file){
+  try{let q=.72,data=await resizeImg(file,760,q);while(data.length>200000&&q>.35){q-=.1;data=await resizeImg(file,760,q)}
+    const thumb=await resizeImg(file,96,.6),c=S.cows.find(x=>x.id===cowId);
+    await put('photos',newId('photos'),{cowId,data,createdAt:Date.now()});
+    if(c&&!IMGOK(c.thumb))await put('cows',cowId,{...c,thumb});
+    toast('عکس ذخیره شد.');loadGallery(cowId)}
+  catch(e){toast('عکس ذخیره نشد. عکس دیگری را امتحان کنید.')}}
+async function loadGallery(cowId){const el=$('#gal');if(!el)return;
+  try{const s=await S.db.collection('photos').where('cowId','==',cowId).get();
+    const list=s.docs.map(d=>({id:d.id,...d.data()})).filter(p=>IMGOK(p.data)).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
+    const el2=$('#gal');if(!el2)return;S.gal=list;
+    el2.innerHTML=list.length?list.map(p=>`<button class="ph-b" data-act="photo" data-id="${p.id}" aria-label="عکس گاو"><img src="${p.data}" alt="عکس گاو"></button>`).join(''):'<span class="small">هنوز عکسی ثبت نشده. با دکمه «افزودن عکس» از دوربین یا گالری عکس بگذارید.</span>'}
+  catch(e){const el2=$('#gal');if(el2)el2.innerHTML='<span class="small">عکس‌ها بارگذاری نشد.</span>'}}
+document.addEventListener('change',e=>{if(e.target.id==='photoIn'&&e.target.files[0]){const r=route();if(r.v==='cow')addPhoto(r.id,e.target.files[0]);e.target.value=''}});
+
+/* ---------- ranking: super cows and loss-making cows ---------- */
+const TIER={super:{n:'سوپر',c:'ok'},good:{n:'خوب',c:'info'},weak:{n:'ضعیف',c:''},loss:{n:'زیان‌ده',c:'crit'},early:{n:'اوایل شیردهی',c:'warn'}};
+function rankData(){
+  const H=herdEcon(),priced=!!(milkPrice()&&rationCost('milking'));
+  const list=H.rows.filter(r=>r.e.liters>0).map(r=>({...r,i:S.info[r.c.id]})).sort((a,b)=>b.e.liters-a.e.liters);
+  const n=list.length,avg=n?list.reduce((a,r)=>a+r.e.liters,0)/n:0,topN=Math.max(1,Math.ceil(n*.2));
+  list.forEach((r,k)=>{r.rank=k+1;r.pct=avg?(r.e.liters/avg-1)*100:0;const early=r.i.dim!=null&&r.i.dim<60;
+    if(priced&&r.e.profit<0)r.tier=early?'early':'loss';
+    else if(k<topN&&r.e.liters>=avg*1.15)r.tier='super';
+    else if(r.e.liters>=avg*.9)r.tier='good';
+    else r.tier='weak'});
+  return{list,avg,n,priced,noMilk:H.rows.filter(r=>!(r.e.liters>0))}}
+function advice(r){const i=r.i;
+  if(i.sick)return'ابتدا درمان شود، بعد دوباره ارزیابی کنید.';
+  if(i.repro==='pregnant'&&i.dryDate&&diff(i.dryDate,today())<=30)return'به زمان خشک‌کردن نزدیک است.';
+  if(i.repro!=='pregnant'&&i.dim>150)return'کم‌شیر و غیرآبستن است. فروش یا حذف از گله را بررسی کنید.';
+  return'جیره و سلامتش را بررسی کنید. اگر بهتر نشد، جدا شود و خشک یا فروخته شود.'}
+function vRank(){
+  const D=rankData();
+  if(!D.n)return emptyBox('هنوز شیری ثبت نشده','برای رده‌بندی، شیر گاوهای شیرده را چند روز در بخش «شیر» ثبت کنید.');
+  const sup=D.list.filter(r=>r.tier==='super'),loss=D.list.filter(r=>r.tier==='loss'),early=D.list.filter(r=>r.tier==='early');
+  const penBtn=(r,v)=>`<button class="btn sm${r.c.pen===v?'':' primary'}" data-act="pen" data-id="${r.c.id}" data-v="${v}">${r.c.pen===v?'برگشت به گله':'جدا شد'}</button>`;
+  const row=(r,extra)=>`<div class="row" style="flex-wrap:wrap"><span class="tag">${esc(r.c.tag)}</span><a class="grow" href="#cow-${r.c.id}" style="min-width:150px"><b>${esc(r.c.name||'بدون نام')}</b><div class="small">${fa(r.e.liters)} لیتر در روز${r.i.dim!=null?` · روز ${fa(r.i.dim)} شیردهی`:''}${D.priced?` · ${smoney(r.e.profit)} در روز`:''}</div></a>${extra}</div>`;
+  return `
+  <section class="sec"><div class="stats"><div class="stat"><b>${fa(D.avg)} ل</b><span>میانگین شیر هر گاو در روز</span></div><div class="stat"><b>${fa(sup.length)}</b><span>گاو سوپر</span></div><div class="stat"><b>${fa(loss.length)}</b><span>گاو زیان‌ده</span></div></div>
+   <div class="small">بر پایه میانگین شیر ۷ روز اخیر. سوپر یعنی جزو ۲۰٪ بالای گله و دست‌کم ۱۵٪ بالاتر از میانگین.</div></section>
+  <section class="sec"><h2>گاوهای سوپر (پیشنهاد جداسازی)</h2><div class="panel-box">${sup.length?sup.map(r=>row(r,`<span class="chip ok">${fa(r.pct)}٪ بالاتر از میانگین</span>${penBtn(r,'super')}`)).join(''):emptyBox('گاو سوپری پیدا نشد','وقتی تولید چند گاو از میانگین بالاتر باشد، اینجا نشان داده می‌شود.')}</div>
+   ${sup.length?'<div class="small">پیشنهاد: این گاوها را در گروه پرتولید با جیره پرانرژی و مراقبت بیشتر نگه دارید. در بخش جیره می‌توانید برای آن‌ها جیره جدا بنویسید.</div>':''}</section>
+  <section class="sec"><h2>گاوهای زیان‌ده</h2>${D.priced?`<div class="panel-box">${loss.length?loss.map(r=>row(r,`<span class="chip crit">${fa(r.e.be-r.e.liters)} لیتر کمتر از حد سودآوری</span>${penBtn(r,'loss')}<div class="small" style="flex-basis:100%">${esc(advice(r))}</div>`)).join(''):emptyBox('گاو زیان‌دهی نیست','همه گاوهای دارای شیر از هزینه جیره بالاترند.')}</div>
+   ${early.length?`<div class="small">این گاوها فعلاً زیان‌ده‌اند ولی کمتر از ۶۰ روز از زایمانشان گذشته و تولیدشان هنوز بالا می‌رود: ${early.map(r=>esc(r.c.tag)).join('، ')}</div>`:''}`
+   :`<div class="banner">برای تشخیص زیان‌ده‌ها، در بخش «جیره و قیمت‌ها» قیمت شیر را وارد کنید و جیره «شیرده» را کامل کنید.</div>`}</section>
+  <section class="sec"><h2>رده‌بندی کامل بر اساس شیر</h2><div class="panel-box tablewrap"><table><thead><tr><th class="n">رتبه</th><th>گاو</th><th class="n">شیر (ل)</th><th class="n">نسبت به میانگین</th><th>رده</th></tr></thead><tbody>
+   ${D.list.map(r=>`<tr><td class="n">${fa(r.rank)}</td><td><a href="#cow-${r.c.id}" style="color:var(--accent);font-weight:500">${esc(r.c.tag)}${r.c.name?` · ${esc(r.c.name)}`:''}</a></td><td class="n">${fa(r.e.liters)}</td><td class="n">${r.pct>=0?'+':'−'}${fa(Math.abs(r.pct))}٪</td><td><span class="chip ${TIER[r.tier].c}">${TIER[r.tier].n}</span></td></tr>`).join('')}</tbody></table></div>
+   ${D.noMilk.length?`<div class="small">${fa(D.noMilk.length)} گاو شیرده در ۷ روز اخیر شیر ثبت‌شده ندارند و در رده‌بندی نیامده‌اند.</div>`:''}</section>`}
+function vFeed(){const t=S.ui.feedTab||'main';
+  return `<div class="filters"><button data-act="feedTab" data-k="main" aria-pressed="${t==='main'}">جیره و قیمت‌ها</button><button data-act="feedTab" data-k="rank" aria-pressed="${t==='rank'}">رده‌بندی گاوها</button></div>`+(t==='rank'?vRank():vFeedMain())}
+function vFeedMain(){
+  const g=S.ui.rGroup||'milking',mp=milkPrice(),oc=otherCost(),rows=S.rat[g]?.rows||[];
+  const tCur=rationCost(g),tBuy=rationCost(g,'buy'),H=herdEcon();
+  const dp=tBuy>0?(tCur-tBuy)/tBuy*100:0;
+  const ready=mp&&rationCost('milking');
+  const beNow=mp?(rationCost('milking')+oc)/mp:0,beBuy=mp?(rationCost('milking','buy')+oc)/mp:0;
+  const sorted=H.rows.slice().sort((a,b)=>(a.e.liters>0?0:1)-(b.e.liters>0?0:1)||a.e.profit-b.e.profit);
+  return `
+  <section class="sec"><h2>قیمت شیر و هزینه‌های دیگر <button class="btn sm" data-act="setEdit">ویرایش</button></h2>
+   <div class="facts"><div class="fact"><span>قیمت هر لیتر شیر</span><b>${mp?money(mp):'وارد نشده'}</b></div><div class="fact"><span>هزینه دیگر هر راس در روز</span><b>${oc?money(oc):'وارد نشده'}</b></div></div>
+   <div class="small">هزینه دیگر یعنی دستمزد، دارو، برق، سوخت و مواردی که هر روز روی هر راس می‌افتد.</div></section>
+  <section class="sec"><h2>خوراک‌ها <button class="btn sm" data-act="feedNew">+ خوراک</button></h2><div class="panel-box">${S.feeds.length?S.feeds.slice().sort((a,b)=>a.name.localeCompare(b.name,'fa')).map(f=>{const ch=f.buyPrice>0?(f.price-f.buyPrice)/f.buyPrice*100:0;
+    return `<button class="row" data-act="feedEdit" data-id="${f.id}"><span class="grow"><b>${esc(f.name)}</b><div class="small">خرید: ${money(f.buyPrice)} · امروز: ${money(f.price)} (هر کیلو)</div></span>${Math.abs(ch)>=0.5?`<span class="chip ${ch>0?'crit':'ok'}">${ch>0?'+':'−'}${fa(Math.abs(ch))}٪</span>`:''}</button>`}).join(''):emptyBox('خوراکی ثبت نشده','یونجه، سیلو، کنسانتره و ... را با قیمت هر کیلو وارد کنید.')}</div></section>
+  <section class="sec"><h2>جیره روزانه هر راس</h2><div class="filters">${Object.entries(GROUPS).map(([k,n])=>`<button data-act="rGroup" data-k="${k}" aria-pressed="${g===k}">${n}</button>`).join('')}</div>
+   <div class="panel-box"><div class="rrow small"><span>خوراک</span><span>کیلو</span><span>قیمت روز</span><span>قیمت خرید</span></div>
+   ${rows.map(x=>{const f=feedById(x.feedId);if(!f)return'';return `<div class="rrow"><span>${esc(f.name)} <button class="x" style="width:30px;height:30px;font-size:1.2rem;vertical-align:middle" data-act="ratDel" data-id="${x.feedId}" aria-label="حذف از جیره">×</button></span><input data-rk="${x.feedId}" inputmode="decimal" dir="ltr" value="${x.kg?pd(x.kg):''}"><span class="num">${fa((x.kg||0)*f.price)}</span><span class="num">${fa((x.kg||0)*f.buyPrice)}</span></div>`}).join('')||`<div class="empty">برای «${GROUPS[g]}» هنوز جیره‌ای نوشته نشده.</div>`}
+   <div class="rrow" style="font-weight:700"><span>جمع هر راس در روز</span><span></span><span class="num">${fa(tCur)}</span><span class="num">${fa(tBuy)}</span></div></div>
+   <div class="btns"><button class="btn sm" data-act="ratAdd">+ افزودن خوراک به جیره</button></div>
+   ${tBuy>0&&Math.abs(dp)>=0.5?`<div class="small">جیره با قیمت امروز ${fa(Math.abs(dp))}٪ ${dp>0?'گران‌تر':'ارزان‌تر'} از قیمت خرید است. مبلغ‌ها به تومان و برای یک راس در یک روز است.</div>`:'<div class="small">مبلغ‌ها به تومان و برای یک راس در یک روز است.</div>'}</section>
+  <section class="sec"><h2>حد سودآوری و سود هر گاو</h2>
+   ${ready?`<div class="stats"><div class="stat"><b>${fa(beNow)} ل</b><span>حداقل شیر روزانه هر گاو برای سودآوری، با قیمت روز</span></div>
+     <div class="stat"><b>${fa(beBuy)} ل</b><span>همان حد، با قیمت خرید خوراک</span></div>
+     <div class="stat"><b style="font-size:1.05rem">${smoney(H.net)}</b><span>سود یا زیان روزانه کل گله</span></div>
+     <div class="stat"><b style="font-size:1.05rem">${H.liters?money(H.milkCost/H.liters):'—'}</b><span>هزینه تمام‌شده هر لیتر شیر</span></div></div>
+     <div class="small">${fa(H.prof)} گاو سودآور و ${fa(H.loss)} گاو زیان‌ده. هزینه گاوهای خشک، تلیسه و گوساله هم در سود کل گله حساب شده است.</div>
+     <div class="panel-box tablewrap"><table><thead><tr><th>گاو</th><th class="n">شیر (ل)</th><th class="n">درآمد</th><th class="n">هزینه</th><th class="n">سود یا زیان</th></tr></thead><tbody>
+     ${sorted.map(({c,e})=>`<tr><td><a href="#cow-${c.id}" style="color:var(--accent);font-weight:500">${esc(c.tag)}${c.name?` · ${esc(c.name)}`:''}</a></td><td class="n">${e.liters?fa(e.liters):'—'}</td><td class="n">${e.liters?fa(e.income):'—'}</td><td class="n">${fa(e.cost)}</td><td class="n">${e.liters?`<span class="chip ${e.profit>=0?'ok':'crit'}">${smoney(e.profit)}</span>`:'<span class="small">بدون شیر ثبت‌شده</span>'}</td></tr>`).join('')}</tbody></table></div>
+     <div class="small">میانگین شیر ۷ روز اخیر در نظر گرفته شده. درآمد فقط فروش شیر است و فروش گوساله یا دام را شامل نمی‌شود.</div>`
+   :`<div class="banner">برای محاسبه، قیمت هر لیتر شیر را وارد کنید و جیره «شیرده» را کامل کنید.</div>`}</section>`}
+
+function openSettings(){const sg=overheadSuggest();
+  openSheet('قیمت شیر و هزینه‌ها',`<div class="form">${fld('قیمت هر لیتر شیر (تومان)',inp('f_mp',S.set.milkPrice?pd(S.set.milkPrice):'','','inputmode="numeric" dir="ltr"'))}
+   ${fld('هزینه دیگر هر راس در روز (تومان)',inp('f_oc',S.set.otherCost?pd(S.set.otherCost):'','','inputmode="numeric" dir="ltr"'))}
+   ${sg?`<div class="small">پیشنهاد از مخارج ماه گذشته (بدون خوراک، با دستمزد و درمان): ${money(sg)} برای هر راس در روز.</div><button class="btn sm" data-act="fillOther" data-v="${sg}">استفاده از پیشنهاد</button>`:'<div class="small">وقتی مخارج یک ماه کامل ثبت شود، پیشنهادی از روی آن نشان داده می‌شود.</div>'}</div>`,
+   {noFocus:true,onSave:async()=>{await put('settings','main',{milkPrice:toNum(val('f_mp'),true),otherCost:toNum(val('f_oc'),true)});return true}})}
+function openFeedSheet(f){f=f||{};const hist=(f.history||[]).slice(-6).reverse();
+  openSheet(f.id?'ویرایش خوراک':'خوراک جدید',`<div class="form">${fld('نام',inp('f_name',f.name,'مثلاً یونجه، سیلو ذرت، کنسانتره'))}
+   ${fld('قیمتی که خریدید (تومان برای هر کیلو)',inp('f_buy',f.buyPrice?pd(f.buyPrice):'','','inputmode="numeric" dir="ltr"'))}
+   ${fld('قیمت امروز (تومان برای هر کیلو)',inp('f_price',f.price?pd(f.price):'','','inputmode="numeric" dir="ltr"'))}
+   <div class="small">اگر خوراک را کیسه‌ای یا تنی می‌خرید، قیمت را به کیلو تبدیل کنید.</div>
+   ${hist.length?`<div class="small">سابقه قیمت: ${hist.map(h=>`${fdate(h.date)}: ${money(h.price)}`).join(' | ')}</div>`:''}</div>`,{onSave:async()=>{
+    const name=val('f_name');if(!name){toast('نام خوراک را بنویسید.');return false}
+    const buy=toNum(val('f_buy'),true),price=toNum(val('f_price'),true)||buy;let history=(f.history||[]).slice();
+    if(!f.id||price!==f.price)history.push({date:today(),price});
+    await put('feeds',f.id||newId('feeds'),{name,buyPrice:buy||price,price,history:history.slice(-30),createdAt:f.createdAt||Date.now()});return true},
+   onDelete:f.id?async()=>{for(const [g,r] of Object.entries(S.rat))if((r.rows||[]).some(x=>x.feedId===f.id))await put('rations',g,{rows:r.rows.filter(x=>x.feedId!==f.id)});await del('feeds',f.id);return true}:null})}
+function openRatAdd(){const g=S.ui.rGroup||'milking',have=(S.rat[g]?.rows||[]).map(x=>x.feedId),avail=S.feeds.filter(f=>!have.includes(f.id));
+  if(!avail.length){toast(S.feeds.length?'همه خوراک‌ها در این جیره هستند.':'اول خوراک‌ها را ثبت کنید.');return}
+  openSheet(`افزودن به جیره ${GROUPS[g]}`,`<div class="form">${fld('خوراک',sel('f_feed',avail.map(f=>[f.id,f.name]),''))}${fld('مقدار برای هر راس در روز (کیلوگرم)',inp('f_kg','','','inputmode="decimal" dir="ltr"'))}</div>`,{noFocus:true,onSave:async()=>{
+    const kg=toNum(val('f_kg'));if(!kg){toast('مقدار را بنویسید.');return false}
+    await put('rations',g,{rows:[...(S.rat[g]?.rows||[]),{feedId:val('f_feed'),kg}]});return true}})}
+
+/* ---------- worker file: absences, debit / credit ---------- */
+const PT={pay:['پرداخت حقوق','ok'],advance:['مساعده','info'],bonus:['پاداش','ok'],fine:['کسر / جریمه','crit']};
+function workerLedger(s){
+  const j0=jparts(s.startDate||isoOf(new Date(s.createdAt||Date.now()))),jn=jparts(today()),months=[];let y=j0.y,m=j0.m,gd=0;
+  while((y<jn.y||(y===jn.y&&m<=jn.m))&&gd++<36){const T=ytable(y);months.push({y,m,start:T.map[m*100+1],end:T.map[m*100+T.lens[m-1]]});m++;if(m>12){m=1;y++}}
+  let bal=s.opening||0;const rows=[];
+  months.forEach(mo=>{let p=0,a=0,l=0,h=0,ot=0;
+    for(let x=mo.start;x<=mo.end;x=addDays(x,1)){const r=S.att[x]?.rows?.[s.id];if(!r)continue;if(r.s==='p')p++;else if(r.s==='a')a++;else if(r.s==='l')l++;else if(r.s==='h')h++;ot+=r.ot||0}
+    const w=s.wage||0,base=s.wageType==='daily'?(p+h*.5)*w:Math.max(0,w-(a+h*.5)*w/30),otPay=ot*(s.otRate||0);
+    let paid=0,bonus=0,fine=0;S.pay.forEach(q=>{if(q.staffId!==s.id||q.date<mo.start||q.date>mo.end)return;if(q.type==='pay'||q.type==='advance')paid+=q.amount||0;else if(q.type==='bonus')bonus+=q.amount||0;else fine+=q.amount||0});
+    const earned=base+otPay+bonus-fine;bal+=earned-paid;rows.push({mo,p,a,l,h,ot,base,otPay,bonus,fine,paid,earned,bal})});
+  return{rows,bal}}
+function vWorker(id){
+  const s=S.staff.find(x=>x.id===id);
+  if(!s)return `<a class="btn" href="#staff">← کارکنان</a>`+emptyBox('کارگر پیدا نشد','ممکن است حذف شده باشد.');
+  const L=workerLedger(s),bal=L.bal,cur=L.rows[L.rows.length-1]||{a:0,h:0,l:0,ot:0},zero=Math.abs(bal)<1;
+  const absAll=L.rows.reduce((a,r)=>a+r.a+r.h*.5,0),leaveAll=L.rows.reduce((a,r)=>a+r.l,0);
+  const pays=S.pay.filter(p=>p.staffId===id).sort((a,b)=>a.date<b.date?1:-1).slice(0,25);
+  const abs=Object.values(S.att).filter(d=>d.rows?.[id]?.s==='a').map(d=>d.date).sort().reverse().slice(0,20);
+  return `<div class="btns"><a class="btn sm" href="#staff">← کارکنان</a><button class="btn sm" data-act="editStaff" data-id="${id}">ویرایش مشخصات</button></div>
+  <section class="sec"><div class="panel-box pad"><h2 style="font-size:1.25rem">${esc(s.name)}</h2><div class="small">${esc(s.role||'')}${s.wage?` · ${s.wageType==='daily'?'روزانه':'ماهانه'} ${money(s.wage)}`:''}${s.out?' · دیگر کار نمی‌کند':''}</div>
+    <div style="margin-top:12px"><span class="chip ${zero?'ok':bal>0?'warn':'info'}">${zero?'تسویه':bal>0?'بستانکار (طلب کارگر از شما)':'بدهکار (بدهی کارگر به شما)'}</span>
+    <div style="font-size:1.6rem;font-weight:700;margin-top:4px" class="num">${money(Math.abs(bal))}</div></div></div></section>
+  <section class="sec"><div class="stats"><div class="stat"><b>${fa(cur.a+cur.h*.5)}</b><span>غیبت این ماه (روز)</span></div><div class="stat"><b>${fa(absAll)}</b><span>غیبت کل (روز)</span></div>
+    <div class="stat"><b>${fa(cur.l)}</b><span>مرخصی این ماه</span></div><div class="stat"><b>${fa(cur.ot)}</b><span>اضافه‌کار ماه (ساعت)</span></div></div></section>
+  <section class="sec"><h2>ثبت مالی</h2><div class="btns">${Object.entries(PT).map(([k,v])=>`<button class="btn sm" data-act="payNew" data-id="${id}" data-t="${k}">+ ${v[0]}</button>`).join('')}</div></section>
+  <section class="sec"><h2>تراز ماه‌به‌ماه</h2><div class="panel-box tablewrap"><table><thead><tr><th>ماه</th><th class="n">غیبت</th><th class="n">حق‌الزحمه</th><th class="n">پرداختی</th><th class="n">مانده</th></tr></thead><tbody>
+   ${L.rows.slice().reverse().map(r=>`<tr><td>${MN[r.mo.m-1]} ${faD(r.mo.y)}</td><td class="n">${fa(r.a+r.h*.5)}</td><td class="n">${fa(r.earned)}</td><td class="n">${fa(r.paid)}</td><td class="n">${r.bal<0?'−':''}${fa(Math.abs(r.bal))}</td></tr>`).join('')}</tbody></table></div>
+   <div class="small">مانده مثبت یعنی شما به کارگر بدهکارید (او بستانکار است). مانده منفی یعنی کارگر بیشتر از حقش گرفته. ماهی که حضور و غیابش ثبت نشده، حقوق کامل حساب می‌شود. مانده اول دوره را در ویرایش مشخصات وارد کنید.</div></section>
+  <section class="sec"><h2>پرداخت‌ها و کسورات</h2><div class="panel-box">${pays.length?pays.map(p=>`<button class="row" data-act="payEdit" data-id="${p.id}"><span class="chip ${PT[p.type]?.[1]||''}">${PT[p.type]?.[0]||p.type}</span><span class="grow">${fdate(p.date,true)}${p.note?`<div class="small">${esc(p.note)}</div>`:''}</span><b class="num">${money(p.amount)}</b></button>`).join(''):emptyBox('چیزی ثبت نشده')}</div></section>
+  <section class="sec"><h2>روزهای غیبت اخیر</h2><div class="panel-box pad">${abs.length?`<div class="chips">${abs.map(d=>`<span class="chip crit">${wday(d)} ${fdate(d)}</span>`).join('')}</div>`:'<span class="small">غیبتی ثبت نشده.</span>'}</div></section>`}
+function openPaySheet(staffId,type,p){p=p||{};const t=p.type||type||'pay';
+  openSheet(p.id?'ویرایش ثبت مالی':'ثبت مالی',`<div class="form">${fld('نوع',sel('f_type',Object.entries(PT).map(([k,v])=>[k,v[0]]),t))}${fld('تاریخ',dateField('f_date',p.date||today()))}
+   ${fld('مبلغ (تومان)',inp('f_amt',p.amount?pd(p.amount):'','','inputmode="numeric" dir="ltr"'))}${fld('توضیح',inp('f_note',p.note))}</div>`,{noFocus:true,onSave:async()=>{
+    const amount=toNum(val('f_amt'),true);if(!amount){toast('مبلغ را بنویسید.');return false}
+    await put('payments',p.id||newId('payments'),{staffId:p.staffId||staffId,type:val('f_type'),date:dval('f_date'),amount,note:val('f_note'),createdAt:p.createdAt||Date.now()});return true},
+   onDelete:p.id?async()=>{await del('payments',p.id);return true}:null})}
+
+/* ---------- reminders ---------- */
+const nowT=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
+const addMin=(date,time,min)=>{const[y,m,d]=date.split('-').map(Number),[hh,mm]=(time||'08:00').split(':').map(Number);const x=new Date(Date.UTC(y,m-1,d,hh,mm)+min*6e4);
+  return{date:`${x.getUTCFullYear()}-${pad(x.getUTCMonth()+1)}-${pad(x.getUTCDate())}`,time:`${pad(x.getUTCHours())}:${pad(x.getUTCMinutes())}`}};
+const remKey=r=>r.date+'T'+(r.time||'08:00');
+const nowKey=()=>today()+'T'+nowT();
+async function addRem(o){if(S.rem.some(r=>!r.done&&r.cowId===o.cowId&&r.kind===o.kind&&r.date===o.date))return false;
+  await put('reminders',newId('reminders'),{done:false,createdAt:Date.now(),...o});return true}
+async function autoRem(d){
+  const info=S.info[d.cowId];let n=0;const t=d.time||'08:00';
+  const mk=async o=>{if(await addRem({cowId:d.cowId,auto:true,...o}))n++};
+  if(d.type==='heat'&&info&&info.repro!=='pregnant')await mk({kind:'insem',title:'تلقیح (حدود ۱۲ ساعت پس از شروع فحلی)',...addMin(d.date,t,720)});
+  if(d.type==='insem'){await mk({kind:'preg',title:'تست آبستنی',date:addDays(d.date,35),time:'08:00'});await mk({kind:'custom',title:'مراقب فحلی برگشتی باشید',date:addDays(d.date,21),time:'06:00'})}
+  if(d.type==='preg'&&d.result==='pos'&&info?.lastInsem)await mk({kind:'dry',title:'خشک‌کردن (حدود ۶۰ روز مانده به زایمان)',date:addDays(info.lastInsem.date,223),time:'08:00'});
+  if(d.type==='calving')await mk({kind:'custom',title:'معاینه رحم و کنترل پس از زایمان',date:addDays(d.date,30),time:'08:00'});
+  if(n)toast(`${fa(n)} یادآوری ساخته شد.`)}
+function remSection(cowId){
+  const nk=nowKey();let list=S.rem.filter(r=>!r.done&&(!cowId||r.cowId===cowId)).sort((a,b)=>remKey(a)<remKey(b)?-1:1);
+  if(!cowId){const lim=addDays(today(),14);list=list.filter(r=>r.date<=lim)}
+  const rows=list.map(r=>{const c=S.cows.find(x=>x.id===r.cowId),over=remKey(r)<nk,td=r.date===today();
+    const chip=over?'<span class="chip crit">گذشته</span>':td?'<span class="chip warn">امروز</span>':'';
+    return `<div class="row"><button class="grow" style="all:unset;cursor:pointer;display:block;min-width:0;flex:1" data-act="remEdit" data-id="${r.id}"><b>${esc(r.title)}</b><div class="small">${c?`گاو ${esc(c.tag)} · `:''}${wday(r.date)} ${fdate(r.date)} · ساعت ${pd(r.time||'08:00')} ${chip}</div></button><button class="btn sm primary" data-act="remDone" data-id="${r.id}">انجام شد</button></div>`}).join('');
+  return `<section class="sec"><h2>یادآوری‌ها${list.length?` <span class="chip ${list.some(r=>remKey(r)<nk)?'crit':'info'}">${fa(list.length)}</span>`:''}</h2>
+   <div class="panel-box">${rows||emptyBox('یادآوری فعالی نیست','زمان پیجی، گناد، تلقیح و خشک‌کردن را اینجا بگذارید.')}</div>
+   <div class="btns"><button class="btn sm" data-act="remNew" data-id="${cowId||''}">+ یادآوری</button><button class="btn sm" data-act="proto" data-id="${cowId||''}">پروتکل هم‌زمان‌سازی (گناد/پیجی)</button></div></section>`}
+const cowOpts=()=>[['','انتخاب کنید…'],...activeCows().filter(c=>c.sex!=='m').sort((a,b)=>String(a.tag).localeCompare(String(b.tag),'fa',{numeric:true})).map(c=>[c.id,cowName(c)])];
+const KINDS=[['custom','یادآوری عمومی'],['gnrh','گناد (GnRH)'],['pgf','پیجی (PGF)'],['insem','تلقیح'],['preg','تست آبستنی'],['dry','خشک‌کردن']];
+function openRemSheet(r,cowId){r=r||{};
+  openSheet(r.id?'ویرایش یادآوری':'یادآوری جدید',`<div class="form">${fld('گاو',sel('f_cow',[['','بدون گاو مشخص'],...cowOpts().slice(1)],r.cowId||cowId||''))}${fld('نوع',sel('f_kind',KINDS,r.kind||'custom'))}
+   ${fld('عنوان',inp('f_title',r.title,'مثلاً پیجی دوم'))}<div class="two">${fld('تاریخ',dateField('f_date',r.date||today()))}${fld('ساعت',`<input type="time" id="f_time" value="${r.time||'08:00'}">`)}</div></div>`,{noFocus:true,onSave:async()=>{
+    const kind=val('f_kind'),title=val('f_title')||KINDS.find(k=>k[0]===kind)[1];
+    await put('reminders',r.id||newId('reminders'),{...r,cowId:val('f_cow'),kind,title,date:dval('f_date'),time:val('f_time')||'08:00',done:false,createdAt:r.createdAt||Date.now()});return true},
+   onDelete:r.id?async()=>{await del('reminders',r.id);return true}:null})}
+function openProto(cowId){
+  const num=(id,v,l)=>fld(l,inp(id,pd(v),'','inputmode="numeric" dir="ltr"'));
+  openSheet('پروتکل هم‌زمان‌سازی فحلی',`<div class="form"><div class="small">چهار یادآوری ساخته می‌شود: گناد اول، پیجی، گناد دوم، تلقیح. فاصله‌ها را مطابق دستور دامپزشک تغییر بدهید.</div>
+   ${fld('گاو',sel('f_cow',cowOpts(),cowId||''))}<div class="two">${fld('تاریخ گناد اول',dateField('f_date',today()))}${fld('ساعت',`<input type="time" id="f_time" value="08:00">`)}</div>
+   ${num('f_pd',7,'فاصله گناد اول تا پیجی (روز)')}${num('f_gh',56,'فاصله پیجی تا گناد دوم (ساعت)')}${num('f_ah',16,'فاصله گناد دوم تا تلقیح (ساعت)')}</div>`,{noFocus:true,saveLabel:'ساخت یادآوری‌ها',onSave:async()=>{
+    const cid=val('f_cow');if(!cid){toast('گاو را انتخاب کنید.');return false}
+    const d0=dval('f_date'),t0=val('f_time')||'08:00',pdays=toNum(val('f_pd')),gh=toNum(val('f_gh')),ah=toNum(val('f_ah'));
+    const s1=addMin(d0,t0,0),s2=addMin(d0,t0,pdays*1440),s3=addMin(s2.date,s2.time,gh*60),s4=addMin(s3.date,s3.time,ah*60);
+    for(const [k,ti,s] of [['gnrh','گناد (GnRH) اول',s1],['pgf','پیجی (PGF)',s2],['gnrh','گناد (GnRH) دوم',s3],['insem','تلقیح با زمان ثابت',s4]])await addRem({cowId:cid,kind:k,title:ti,...s});
+    toast('۴ یادآوری ساخته شد.');return true}})}
+
+/* ---------- events ---------- */
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
+  switch(a){
+    case 'close':closeSheet();break;
+    case 'sheetSave':{b.disabled=true;try{if(await S.sheet.onSave())closeSheet()}catch(_){}b.disabled=false;break}
+    case 'sheetDel':{if(!b.dataset.armed){b.dataset.armed='1';b.textContent='تأیید حذف';break}try{if(await S.sheet.onDelete())closeSheet()}catch(_){}break}
+    case 'alertsAll':S.ui.showAll=!S.ui.showAll;render();break;
+    case 'filter':S.ui.filter=b.dataset.k;render();break;
+    case 'evFilter':S.ui.evFilter=b.dataset.k;render();break;
+    case 'addCow':openCowSheet();break;
+    case 'editCow':openCowSheet(S.cows.find(c=>c.id===id));break;
+    case 'newEv':openEvSheet(b.dataset.t,id);break;
+    case 'quickEv':openEvSheet(b.dataset.t,null);break;
+    case 'editEv':{const ev=S.events.find(x=>x.id===id);if(ev)openEvSheet(ev.type,ev.cowId,ev);break}
+    case 'summary':{const txt=summaryText(id);openSheet('خلاصه پرونده',`<textarea id="sumtxt" readonly style="min-height:260px">${esc(txt)}</textarea>`,{extra:'<button class="btn primary" data-act="copy">کپی متن</button>'});break}
+    case 'copy':{const ta=$('#sumtxt');ta.select();try{await navigator.clipboard.writeText(ta.value);toast('کپی شد.')}catch(_){toast('متن انتخاب شد. کپی کنید.')}break}
+    case 'mday':S.ui.milkDate=addDays(S.ui.milkDate,+b.dataset.n);render();break;
+    case 'sday':S.ui.staffDate=addDays(S.ui.staffDate,+b.dataset.n);render();break;
+    case 'att':{const d=S.ui.staffDate,cur=S.att[d]?.rows?.[id]||{};const ns=cur.s===b.dataset.s?'':b.dataset.s;saveRow('attendance',d,id,{s:ns,ot:cur.ot||0});break}
+    case 'addStaff':openStaffSheet();break;
+    case 'editStaff':openStaffSheet(S.staff.find(s=>s.id===id));break;
+    case 'remNew':openRemSheet(null,id);break;
+    case 'remEdit':openRemSheet(S.rem.find(r=>r.id===id));break;
+    case 'proto':openProto(id);break;
+    case 'remDone':{const r=S.rem.find(x=>x.id===id);if(!r)break;try{
+      await put('reminders',id,{...r,done:true,doneAt:Date.now()});
+      if(r.cowId&&['gnrh','pgf','dry','insem'].includes(r.kind)){const ev={cowId:r.cowId,type:r.kind,date:today(),time:nowT()};
+        await put('events',newId('events'),{...ev,note:'ثبت از یادآوری',createdAt:Date.now()});toast('انجام شد و در پرونده ثبت شد.');await autoRem(ev)}
+      else if(r.cowId&&r.kind==='preg')openEvSheet('preg',r.cowId);else toast('انجام شد.')}catch(_){}break}
+    case 'addPhoto':$('#photoIn')?.click();break;
+    case 'photo':{const p=(S.gal||[]).find(x=>x.id===id);if(!p)break;openSheet('عکس گاو',`<img src="${p.data}" alt="عکس گاو" style="width:100%;border-radius:10px">`,{onDelete:async()=>{await del('photos',id);loadGallery(route().id);return true}});break}
+    case 'feedTab':S.ui.feedTab=b.dataset.k;render();break;
+    case 'pen':{const c=S.cows.find(x=>x.id===id);if(c)try{await put('cows',id,{...c,pen:c.pen===b.dataset.v?'':b.dataset.v});toast(c.pen===b.dataset.v?'به گله برگشت.':'جدا شد و در پرونده ثبت شد.')}catch(_){}break}
+    case 'rp':S.ui.rp=b.dataset.k;render();break;
+    case 'bk':openBackup();break;
+    case 'bkShare':shareBackup();break;
+    case 'bkCopy':{const txt=JSON.stringify(await buildBackup());try{await navigator.clipboard.writeText(txt);S.lastBackup=Date.now();await LocalDB.metaSet('lastBackup',S.lastBackup);toast('متن پشتیبان کپی شد. در یادداشت یا پیام ذخیره کنید.')}catch(_){const ta=$('#bkText');ta.value=txt;ta.select();toast('متن در کادر پایین آمد. آن را کپی کنید.')}break}
+    case 'bkCheck':{const t=$('#bkText').value.trim();if(!t){toast('فایل یا متن پشتیبان را وارد کنید.');break}const r=await checkBackup(t),box=$('#bkRes');
+      if(!r.ok){box.innerHTML=`<div class="banner" style="background:var(--crit-bg);color:var(--crit)">${esc(r.err)}</div>`;S.pendingBk=null;break}
+      S.pendingBk=r.obj;box.innerHTML=`<div class="banner" style="background:var(--ok-bg);color:var(--ok)">فایل سالم است. ساخته‌شده در ${fdate(isoOf(new Date(r.obj.exportedAt)),true)}. شامل: ${esc(cntLine(r.counts))}.</div><div class="btns" style="margin-top:8px"><button class="btn danger" data-act="bkApply" data-m="replace">جایگزینی کامل</button><button class="btn" data-act="bkApply" data-m="merge">ادغام با اطلاعات فعلی</button></div><div class="small" style="margin-top:6px">جایگزینی کامل اطلاعات فعلی را پاک می‌کند. قبل از آن خودکار یک نسخه از اطلاعات فعلی ذخیره می‌شود.</div>`;break}
+    case 'bkApply':{if(!S.pendingBk)break;if(b.dataset.m==='replace'&&!b.dataset.armed){b.dataset.armed='1';b.textContent='تأیید نهایی: پاک و جایگزین شود';break}
+      try{await LocalDB.snapPut('pre-'+Date.now(),await buildBackup());if(b.dataset.m==='replace')await LocalDB.replaceAll(S.pendingBk.data);else await LocalDB.mergeAll(S.pendingBk.data);S.pendingBk=null;await pruneSnaps();closeSheet();toast('اطلاعات بازیابی شد.')}catch(_){toast('بازیابی انجام نشد. اطلاعات قبلی دست‌نخورده است.')}break}
+    case 'snapRestore':{if(!b.dataset.armed){b.dataset.armed='1';b.textContent='تأیید بازگرداندن';break}
+      try{const o=await LocalDB.snapGet(id);if(!o)throw 0;await LocalDB.snapPut('pre-'+Date.now(),await buildBackup());await LocalDB.replaceAll(o.data);await pruneSnaps();closeSheet();toast('نسخه بازگردانده شد.')}catch(_){toast('بازگرداندن انجام نشد.')}break}
+    case 'installX':try{localStorage.setItem('zare-install','1')}catch(_){}render();break;
+    case 'rGroup':S.ui.rGroup=b.dataset.k;render();break;
+    case 'setEdit':openSettings();break;
+    case 'fillOther':$('#f_oc').value=pd(b.dataset.v);break;
+    case 'feedNew':openFeedSheet();break;
+    case 'feedEdit':openFeedSheet(S.feeds.find(f=>f.id===id));break;
+    case 'ratAdd':openRatAdd();break;
+    case 'ratDel':{const g=S.ui.rGroup||'milking';try{await put('rations',g,{rows:(S.rat[g]?.rows||[]).filter(x=>x.feedId!==id)})}catch(_){}break}
+    case 'payNew':openPaySheet(id,b.dataset.t);break;
+    case 'payEdit':openPaySheet(null,null,S.pay.find(p=>p.id===id));break;
+    case 'addExp':openExpSheet();break;
+    case 'editExp':openExpSheet(S.exp.find(x=>x.id===id));break;
+  }});
+document.addEventListener('datechange',e=>{const id=e.target.id,iso=e.detail;
+  if(id==='mdf'){S.ui.milkDate=iso;render()}else if(id==='sdf'){S.ui.staffDate=iso;render()}
+  else if(id==='rdf'){S.ui.rd=iso;render()}else if(id==='smf'){S.ui.month=iso;render()}else if(id==='emf'){S.ui.expMonth=iso;render()}});
+document.addEventListener('input',e=>{
+  if(e.target.id==='gq'){S.ui.gq=e.target.value;$('#gres').innerHTML=searchHTML();return}
+  if(e.target.id==='q'){S.ui.q=e.target.value;$('#cowlist').innerHTML=cowList();return}
+  const row=e.target.closest('.mrow');if(row&&e.target.dataset.k){
+    const s=['m','n','e'].reduce((a,k)=>a+toNum(row.querySelector(`[data-k=${k}]`).value),0);row.querySelector('.sum').textContent=s?fa(s):'—';
+    let tot=0,n=0;document.querySelectorAll('.mrow').forEach(r=>{const v=['m','n','e'].reduce((a,k)=>a+toNum(r.querySelector(`[data-k=${k}]`).value),0);tot+=v;if(v>0)n++});
+    $('#mtot').textContent=fa(tot);$('#mcnt').textContent=fa(n);$('#mavg').textContent=n?fa(tot/n):'—';
+    clearTimeout(row._t);row._t=setTimeout(()=>commitMilk(row),900)}});
+document.addEventListener('change',e=>{const row=e.target.closest('.mrow');if(row&&e.target.dataset.k){clearTimeout(row._t);commitMilk(row)}
+  if(e.target.dataset.rk){const g=S.ui.rGroup||'milking',fid=e.target.dataset.rk,kg=toNum(e.target.value);
+    put('rations',g,{rows:(S.rat[g]?.rows||[]).map(x=>x.feedId===fid?{...x,kg}:x)}).catch(()=>{})}
+  if(e.target.dataset.ot){const id=e.target.dataset.ot,d=S.ui.staffDate,cur=S.att[d]?.rows?.[id]||{};saveRow('attendance',d,id,{s:cur.s||'',ot:toNum(e.target.value)})}});
+function commitMilk(row){const id=row.dataset.cow,d=S.ui.milkDate,v={};['m','n','e'].forEach(k=>v[k]=toNum(row.querySelector(`[data-k=${k}]`).value));
+  const o=S.milk[d]?.rows?.[id]||{};if((o.m||0)===v.m&&(o.n||0)===v.n&&(o.e||0)===v.e)return;saveRow('milk',d,id,v)}
+
+/* ---------- local storage engine: IndexedDB, works fully offline ---------- */
+const COLS=['cows','events','staff','expenses','milk','attendance','reminders','feeds','rations','settings','payments','photos'];
+const LocalDB=(()=>{
+  let idb;const cols={},subs={};
+  const wrap=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+  const done=t=>new Promise((res,rej)=>{t.oncomplete=()=>res();t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error||new Error('abort'))});
+  const gc=c=>cols[c]||(cols[c]=new Map());
+  const clone=o=>JSON.parse(JSON.stringify(o));
+  const isObj=x=>x&&typeof x==='object'&&!Array.isArray(x);
+  const merge=(a,b)=>{for(const k in b){if(isObj(b[k])&&isObj(a[k]))merge(a[k],b[k]);else a[k]=b[k]}return a};
+  const rid=()=>{const a=new Uint8Array(20);crypto.getRandomValues(a);return Array.from(a,x=>'abcdefghijklmnopqrstuvwxyz0123456789'[x%36]).join('')};
+  const notify=c=>{(subs[c]||[]).forEach(f=>queueMicrotask(f))};
+  const sd=(id,d)=>({id,exists:d!==undefined,data:()=>d===undefined?undefined:clone(d)});
+  const store=(n,m)=>idb.transaction(n,m).objectStore(n);
+  async function put(c,id,d){const t=idb.transaction('docs','readwrite');t.objectStore('docs').put({k:c+'/'+id,c,id,d});await done(t);gc(c).set(id,d);notify(c)}
+  function docRef(c,id){return{id,path:c+'/'+id,
+    get:async()=>sd(id,gc(c).get(id)),
+    set:async d=>put(c,id,clone(d)),
+    update:async d=>{const cur=gc(c).get(id);if(!cur)throw Object.assign(new Error('missing'),{code:'invalid_argument'});await put(c,id,merge(clone(cur),clone(d)))},
+    delete:async()=>{const t=idb.transaction('docs','readwrite');t.objectStore('docs').delete(c+'/'+id);await done(t);gc(c).delete(id);notify(c)},
+    onSnapshot(next){const f=()=>next(sd(id,gc(c).get(id)));(subs[c]=subs[c]||new Set()).add(f);queueMicrotask(f);return()=>subs[c].delete(f)}}}
+  function query(c,o){
+    const run=()=>{let a=[...gc(c)].map(([id,d])=>({id,d}));
+      (o.w||[]).forEach(([f,op,v])=>{a=a.filter(x=>op==='=='?x.d[f]===v:op==='!='?x.d[f]!==v:true)});
+      const[f,dir]=o.ob||['id','asc'],key=x=>f==='id'?x.id:x.d[f],m=dir==='desc'?-1:1;
+      a.sort((p,q)=>{const u=key(p),v=key(q);if(u===v)return 0;if(u==null)return 1;if(v==null)return-1;return(u<v?-1:1)*m});
+      if(o.lim)a=a.slice(0,o.lim);return{docs:a.map(x=>sd(x.id,x.d)),size:a.length,empty:!a.length}};
+    return{where:(f,op,v)=>query(c,{...o,w:[...(o.w||[]),[f,op,v]]}),orderBy:(f,d)=>query(c,{...o,ob:[f,d||'asc']}),limit:n=>query(c,{...o,lim:n}),
+      get:async()=>run(),onSnapshot(next){const f=()=>next(run());(subs[c]=subs[c]||new Set()).add(f);queueMicrotask(f);return()=>subs[c].delete(f)}}}
+  return{
+    async init(){
+      idb=await new Promise((res,rej)=>{const r=indexedDB.open('zare',1);
+        r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('docs',{keyPath:'k'});d.createObjectStore('snaps',{keyPath:'k'});d.createObjectStore('meta',{keyPath:'k'})};
+        r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('blocked'))});
+      const all=await wrap(store('docs','readonly').getAll());all.forEach(x=>gc(x.c).set(x.id,x.d))},
+    collection:c=>({...query(c,{}),path:c,doc:id=>docRef(c,id||rid()),add:async d=>{const r=docRef(c,rid());await r.set(d);return r}}),
+    doc:p=>{const[c,id]=p.split('/');return docRef(c,id)},
+    all:c=>gc(c),
+    async replaceAll(data){const t=idb.transaction('docs','readwrite'),s=t.objectStore('docs');s.clear();
+      for(const c of COLS)for(const[id,d]of Object.entries(data[c]||{}))s.put({k:c+'/'+id,c,id,d});
+      await done(t);COLS.forEach(c=>{cols[c]=new Map(Object.entries(data[c]||{}));notify(c)})},
+    async mergeAll(data){const t=idb.transaction('docs','readwrite'),s=t.objectStore('docs');
+      for(const c of COLS)for(const[id,d]of Object.entries(data[c]||{}))s.put({k:c+'/'+id,c,id,d});
+      await done(t);COLS.forEach(c=>{for(const[id,d]of Object.entries(data[c]||{}))gc(c).set(id,d);notify(c)})},
+    async metaGet(k){const r=await wrap(store('meta','readonly').get(k));return r?r.v:undefined},
+    async metaSet(k,v){const t=idb.transaction('meta','readwrite');t.objectStore('meta').put({k,v});await done(t)},
+    async snapPut(k,obj){const t=idb.transaction('snaps','readwrite');t.objectStore('snaps').put({k,t:Date.now(),obj});await done(t)},
+    async snapList(){const a=await wrap(store('snaps','readonly').getAll());return a.map(x=>({k:x.k,t:x.t})).sort((p,q)=>q.t-p.t)},
+    async snapGet(k){const r=await wrap(store('snaps','readonly').get(k));return r?r.obj:null},
+    async snapDel(k){const t=idb.transaction('snaps','readwrite');t.objectStore('snaps').delete(k);await done(t)}
+  }})();
+
+/* ---------- backup and restore ---------- */
+async function sha(t){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return''}}
+async function buildBackup(){const data={},counts={};
+  COLS.forEach(c=>{data[c]={};LocalDB.all(c).forEach((d,id)=>data[c][id]=d);counts[c]=Object.keys(data[c]).length});
+  return{app:'ZARE',schema:1,exportedAt:new Date().toISOString(),counts,sha256:await sha(JSON.stringify(data)),data}}
+async function checkBackup(text){let o;
+  try{o=JSON.parse(text)}catch(e){return{ok:false,err:'فایل خراب است یا فایل پشتیبان ZARE نیست.'}}
+  if(!o||o.app!=='ZARE'||!o.data||typeof o.data!=='object')return{ok:false,err:'این فایل پشتیبان ZARE نیست.'};
+  if(o.schema>1)return{ok:false,err:'این فایل با نسخه جدیدتری ساخته شده. برنامه را به‌روز کنید.'};
+  const counts={};
+  for(const[c,v]of Object.entries(o.data)){
+    if(!COLS.includes(c))return{ok:false,err:'بخش ناشناخته در فایل: '+c};
+    if(!v||typeof v!=='object'||Array.isArray(v))return{ok:false,err:'ساختار فایل درست نیست.'};
+    for(const d of Object.values(v))if(!d||typeof d!=='object'||Array.isArray(d))return{ok:false,err:'یکی از رکوردها خراب است.'};
+    counts[c]=Object.keys(v).length}
+  if(o.sha256){const h=await sha(JSON.stringify(o.data));if(h&&h!==o.sha256)return{ok:false,err:'محتوای فایل با اثر انگشتش نمی‌خواند. فایل ناقص است یا تغییر کرده.'}}
+  return{ok:true,obj:o,counts}}
+const BKN={cows:'گاو',events:'رویداد',staff:'کارگر',expenses:'هزینه',milk:'روز ثبت شیر',attendance:'روز حضور و غیاب',reminders:'یادآوری',feeds:'خوراک',rations:'جیره',settings:'تنظیمات',payments:'پرداخت',photos:'عکس'};
+const cntLine=c=>Object.entries(c).filter(([,n])=>n).map(([k,n])=>`${fa(n)} ${BKN[k]}`).join('، ')||'بدون داده';
+async function pruneSnaps(){const l=await LocalDB.snapList();
+  const au=l.filter(x=>x.k.startsWith('auto-')).slice(7),pr=l.filter(x=>x.k.startsWith('pre-')).slice(3);
+  for(const x of [...au,...pr])await LocalDB.snapDel(x.k)}
+async function autoSnapshot(){try{if(!S.cows.length)return;const k='auto-'+today();if(await LocalDB.snapGet(k))return;await LocalDB.snapPut(k,await buildBackup());await pruneSnaps()}catch(e){}}
+const hm=t=>pd(pad(new Date(t).getHours())+':'+pad(new Date(t).getMinutes()));
+async function openBackup(){
+  const last=await LocalDB.metaGet('lastBackup'),snaps=await LocalDB.snapList();
+  openSheet('پشتیبان‌گیری و بازیابی',`<div class="form"><div class="small">آخرین فایل پشتیبان: ${last?`${fdate(isoOf(new Date(last)),true)} ساعت ${hm(last)}`:'هنوز گرفته نشده'}</div>
+   <button class="btn primary" data-act="bkShare">ذخیره یا ارسال فایل پشتیبان</button>
+   <button class="btn" data-act="bkCopy">کپی متن پشتیبان</button>
+   <div class="small">فایل را در Files یا iCloud Drive ذخیره کنید یا برای خودتان بفرستید. با همین فایل اطلاعات را روی گوشی دیگر برمی‌گردانید.</div>
+   <hr style="border:0;border-top:1px solid var(--line);width:100%;margin:4px 0">
+   ${fld('بازیابی از فایل',`<input type="file" id="bkFile" accept=".json,application/json,text/plain">`)}
+   ${fld('یا متن پشتیبان را اینجا بچسبانید',`<textarea id="bkText" dir="ltr"></textarea>`)}
+   <button class="btn" data-act="bkCheck">بررسی فایل</button><div id="bkRes"></div>
+   ${snaps.length?`<hr style="border:0;border-top:1px solid var(--line);width:100%;margin:4px 0"><div class="small">نسخه‌های خودکار روی همین گوشی. اگر گوشی خراب یا گم شود این‌ها هم از بین می‌روند، پس فایل پشتیبان را بیرون از گوشی نگه دارید.</div>
+    ${snaps.map(s=>`<div class="row" style="padding:6px 0"><span class="grow small">${s.k.startsWith('pre')?'قبل از بازیابی':'خودکار'} · ${fdate(isoOf(new Date(s.t)),true)} · ${hm(s.t)}</span><button class="btn sm" data-act="snapRestore" data-id="${esc(s.k)}">بازگرداندن</button></div>`).join('')}`:''}</div>`,{noFocus:true})}
+async function shareBackup(){
+  const b=await buildBackup(),txt=JSON.stringify(b),name=`ZARE-backup-${today()}.json`;
+  try{const f=new File([txt],name,{type:'application/json'});
+    if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:'پشتیبان ZARE'});
+    else{const u=URL.createObjectURL(new Blob([txt],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+    S.lastBackup=Date.now();await LocalDB.metaSet('lastBackup',S.lastBackup);toast('فایل پشتیبان آماده شد.');schedule()}
+  catch(e){if(e&&e.name==='AbortError')return;toast('ساخت فایل ممکن نشد. از «کپی متن پشتیبان» استفاده کنید.')}}
+document.addEventListener('change',async e=>{
+  if(e.target.id==='bkFile'&&e.target.files[0]){
+    try{$('#bkText').value=await e.target.files[0].text()}catch(_){toast('خواندن فایل ممکن نشد.');return}
+    document.querySelector('[data-act=bkCheck]')?.click()}});
+
+/* ---------- search, reports, more, help ---------- */
+const nz=s=>String(s??'').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[۰-۹]/g,d=>PD.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).toLowerCase();
+function searchHTML(){
+  const q=nz(S.ui.gq||'').trim();
+  if(!q)return'<div class="empty">عبارتی بنویسید تا در همه بخش‌ها جست‌وجو شود.</div>';
+  const has=(...f)=>f.some(x=>nz(x).includes(q)),g=[];
+  const cows=S.cows.filter(c=>has(c.tag,c.name,c.breed,c.nid,c.color,c.note)).slice(0,8);
+  if(cows.length)g.push(['گاوها',cows.map(c=>`<a class="row" href="#cow-${c.id}"><span class="tag">${esc(c.tag)}</span><span class="grow">${esc(c.name||'بدون نام')}${c.out?' (خارج‌شده)':''}</span></a>`).join('')]);
+  const st=S.staff.filter(s=>has(s.name,s.role)).slice(0,8);
+  if(st.length)g.push(['کارگران',st.map(s=>`<a class="row" href="#worker-${s.id}"><span class="grow"><b>${esc(s.name)}</b><div class="small">${esc(s.role||'')}</div></span></a>`).join('')]);
+  const ev=S.events.filter(e=>has(e.disease,e.drug,e.note,e.semen,e.vet,e.calfTag,ET[e.type]?.n)).sort((a,b)=>a.date<b.date?1:-1).slice(0,8);
+  if(ev.length)g.push(['رویدادها',ev.map(e=>{const c=S.cows.find(x=>x.id===e.cowId);return`<a class="row" href="#cow-${e.cowId}"><span class="chip ${ET[e.type]?.c||''}">${ET[e.type]?.n||e.type}</span><span class="grow">گاو ${esc(c?c.tag:'؟')} · ${esc(evLine(e))}<div class="small">${fdate(e.date,true)}</div></span></a>`}).join('')]);
+  const ex=S.exp.filter(e=>has(e.cat,e.note)).sort((a,b)=>a.date<b.date?1:-1).slice(0,8);
+  if(ex.length)g.push(['هزینه‌ها',ex.map(e=>`<a class="row" href="#money"><span class="grow"><b>${esc(e.cat)}</b><div class="small">${fdate(e.date,true)}${e.note?` · ${esc(e.note)}`:''}</div></span><b class="num">${money(e.amount)}</b></a>`).join('')]);
+  const fd=S.feeds.filter(f=>has(f.name)).slice(0,8);
+  if(fd.length)g.push(['خوراک‌ها',fd.map(f=>`<a class="row" href="#feed"><span class="grow"><b>${esc(f.name)}</b></span><span class="small">${money(f.price)}</span></a>`).join('')]);
+  return g.length?g.map(([t,h])=>`<div class="small" style="padding:8px 14px 0">${t}</div>${h}`).join(''):'<div class="empty">چیزی پیدا نشد.</div>'}
+async function fillStorage(){
+  const el=$('#stor');if(!el)return;
+  try{const e=await navigator.storage.estimate(),p=await navigator.storage.persisted?.();
+    const mb=x=>fa(x/1048576);
+    el.innerHTML=`حجم اطلاعات: ${mb(e.usage||0)} مگابایت از حدود ${mb(e.quota||0)} مگابایت<br>${p?'ذخیره‌سازی دائمی فعال است.':'مرورگر ممکن است در کمبود فضا اطلاعات را پاک کند. برنامه را روی صفحه اصلی نصب کنید و فایل پشتیبان بگیرید.'}`}
+  catch(_){el.textContent='اطلاعات فضا در این مرورگر در دسترس نیست.'}}
+function vMore(){
+  return `<section class="sec"><div class="panel-box">
+   <a class="row" href="#reports"><span class="grow"><b>گزارش‌ها</b><div class="small">روزانه، هفتگی و ماهانه: شیر، مخارج، حضور و غیاب، رویدادها</div></span><span>‹</span></a>
+   <button class="row" data-act="bk"><span class="grow"><b>پشتیبان‌گیری و بازیابی</b><div class="small">فایل پشتیبان و انتقال به گوشی دیگر</div></span><span>‹</span></button>
+   <a class="row" href="#help"><span class="grow"><b>راهنمای نصب و کار بدون اینترنت</b></span><span>‹</span></a></div></section>
+  <section class="sec"><h2>جست‌وجوی سریع</h2><input type="search" id="gq" placeholder="گاو، کارگر، هزینه، خوراک، بیماری…" value="${esc(S.ui.gq||'')}" aria-label="جست‌وجو">
+   <div class="panel-box" id="gres">${searchHTML()}</div></section>
+  <section class="sec"><h2>فضای ذخیره</h2><div class="panel-box pad small" id="stor">در حال بررسی…</div></section>
+  <div class="small" style="text-align:center">ZARE · نسخه ۱٫۰ · اطلاعات فقط روی همین گوشی ذخیره می‌شود</div>`}
+function vHelp(){
+  const sec=(t,b)=>`<section class="sec"><h2>${t}</h2><div class="panel-box pad" style="display:flex;flex-direction:column;gap:8px">${b}</div></section>`;
+  return sec('نصب روی آیفون',`<div>۱. آدرس برنامه را فقط در Safari باز کنید. نصب از مرورگرهای دیگر ممکن است کار نکند.</div><div>۲. دکمه Share (مربع با فلش رو به بالا) را بزنید.</div><div>۳. گزینه «Add to Home Screen» را انتخاب و «Add» را بزنید.</div><div>۴. از این به بعد برنامه را از آیکون ZARE روی صفحه اصلی باز کنید.</div><div class="small">در آیفون فقط Safari امکان نصب دارد. اولین بار باید اینترنت وصل باشد تا برنامه دانلود شود.</div>`)
+   +sec('نصب روی اندروید',`<div>در Chrome آدرس را باز کنید، منوی سه‌نقطه را بزنید و «Install app» یا «Add to Home screen» را انتخاب کنید.</div>`)
+   +sec('کار بدون اینترنت',`<div>بعد از اولین بار باز شدن با اینترنت، برنامه و اطلاعات روی خود گوشی می‌ماند. ثبت، ویرایش، حذف و جست‌وجو بدون اینترنت انجام می‌شود.</div><div class="small">فونت زیباتر فارسی فقط یک بار با اینترنت دانلود می‌شود. بدون آن، فونت پیش‌فرض گوشی نمایش داده می‌شود و برنامه عادی کار می‌کند.</div>`)
+   +sec('اطلاعات کجا ذخیره می‌شود',`<div>همه اطلاعات داخل حافظه همین برنامه روی گوشی (IndexedDB) ذخیره می‌شود و با بستن برنامه یا خاموش‌شدن گوشی از بین نمی‌رود. هیچ اطلاعاتی به اینترنت فرستاده نمی‌شود.</div><div class="small">همگام‌سازی خودکار بین چند گوشی وجود ندارد. برای انتقال از «پشتیبان‌گیری» استفاده کنید.</div>`)
+   +sec('هشدارهای مهم',`<div>۱. پاک‌کردن اطلاعات Safari یا حذف برنامه از گوشی، اطلاعات را پاک می‌کند. مرتب فایل پشتیبان بگیرید.</div><div>۲. اگر برنامه را نصب نکنید و فقط در Safari استفاده کنید، آیفون ممکن است بعد از چند روز بدون استفاده، اطلاعات سایت را پاک کند. نصب روی صفحه اصلی این خطر را کم می‌کند.</div><div>۳. یادآوری‌ها فقط وقتی برنامه باز است نمایش داده می‌شوند و روی گوشی اعلان نمی‌فرستند.</div>`)
+   +sec('تعویض یا خرابی گوشی',`<div>روی گوشی قبلی: بیشتر ← پشتیبان‌گیری ← ذخیره فایل پشتیبان.</div><div>روی گوشی جدید: برنامه را نصب کنید، بیشتر ← پشتیبان‌گیری ← انتخاب فایل ← بررسی ← جایگزینی کامل.</div>`)}
+function vReports(){
+  const per=S.ui.rp||'day',d=S.ui.rd||today();
+  let from=d,to=d,label=`${wday(d)} ${fdate(d,true)}`;
+  if(per==='week'){from=addDays(d,-6);label=`${fdate(from,true)} تا ${fdate(d,true)}`}
+  if(per==='month'){const m=monthRange(d);from=m.start;to=m.end;label=monthName(d)}
+  const days=[];for(let x=from;x<=to&&days.length<40;x=addDays(x,1))days.push(x);
+  const mv=days.map(x=>({d:x,v:dayTotal(x)})),total=mv.reduce((a,b)=>a+b.v,0),rec=mv.filter(x=>x.v>0).length;
+  const byCow={};days.forEach(x=>{const r=S.milk[x]?.rows;if(r)for(const[id,v]of Object.entries(r))byCow[id]=(byCow[id]||0)+sumM(v)});
+  const top=Object.entries(byCow).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const by={};S.exp.filter(e=>e.date>=from&&e.date<=to).forEach(e=>by[e.cat]=(by[e.cat]||0)+(e.amount||0));
+  const tr=S.events.filter(e=>e.type==='treatment'&&e.cost&&e.date>=from&&e.date<=to).reduce((a,e)=>a+e.cost,0);if(tr)by['درمان گاوها']=tr;
+  const pay=S.pay.filter(p=>p.type!=='fine'&&p.date>=from&&p.date<=to).reduce((a,p)=>a+(p.amount||0),0);if(pay)by['پرداخت به کارگران']=pay;
+  const etot=Object.values(by).reduce((a,b)=>a+b,0);
+  const st=S.staff.filter(s=>!s.out).map(s=>{let p=0,a=0,l=0,h=0,ot=0;days.forEach(x=>{const r=S.att[x]?.rows?.[s.id];if(!r)return;if(r.s==='p')p++;else if(r.s==='a')a++;else if(r.s==='l')l++;else if(r.s==='h')h++;ot+=r.ot||0});return{s,p,a,l,h,ot}});
+  const evc={};S.events.filter(e=>e.date>=from&&e.date<=to).forEach(e=>evc[e.type]=(evc[e.type]||0)+1);
+  const act=activeCows().map(c=>S.info[c.id]),cnt=f=>act.filter(f).length;
+  return `<section class="sec"><div class="filters">${[['day','روزانه'],['week','هفتگی (۷ روز تا این تاریخ)'],['month','ماهانه']].map(([k,n])=>`<button data-act="rp" data-k="${k}" aria-pressed="${per===k}">${n}</button>`).join('')}</div>
+   <div class="datebar">${dateField('rdf',d)}</div><div class="small">${label}</div></section>
+  <section class="sec"><h2>تولید شیر</h2><div class="stats"><div class="stat"><b>${fa(total)}</b><span>جمع شیر (لیتر)</span></div><div class="stat"><b>${rec?fa(total/rec):'—'}</b><span>میانگین هر روز ثبت‌شده</span></div></div>
+   ${per!=='day'?`<div class="panel-box">${bars(mv.map((x,i)=>({v:x.v,l:(per==='month'&&i%5)?'':faD(jparts(x.d).d)})))}</div>`:''}
+   ${top.length?`<div class="panel-box">${top.map(([id,v],i)=>{const c=S.cows.find(x=>x.id===id);return`<a class="row" href="#cow-${id}"><span class="small">${fa(i+1)}</span><span class="tag">${esc(c?c.tag:'؟')}</span><span class="grow">${esc(c?.name||'')}</span><b class="num">${fa(v)} ل</b></a>`}).join('')}</div>`:'<div class="small">شیری در این بازه ثبت نشده.</div>'}</section>
+  <section class="sec"><h2>مخارج</h2><div class="stats"><div class="stat" style="grid-column:1/-1"><b>${money(etot)}</b><span>جمع مخارج این بازه</span></div></div>
+   ${etot?`<div class="panel-box">${Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="row"><span class="grow">${esc(k)}</span><b class="num">${money(v)}</b></div>`).join('')}</div>`:''}</section>
+  <section class="sec"><h2>عملکرد کارگران</h2><div class="panel-box tablewrap">${st.length?`<table><thead><tr><th>نام</th><th class="n">حاضر</th><th class="n">غایب</th><th class="n">مرخصی</th><th class="n">اضافه‌کار</th></tr></thead><tbody>${st.map(x=>`<tr><td><a href="#worker-${x.s.id}" style="color:var(--accent)">${esc(x.s.name)}</a></td><td class="n">${fa(x.p+x.h*.5)}</td><td class="n">${fa(x.a)}</td><td class="n">${fa(x.l)}</td><td class="n">${fa(x.ot)}</td></tr>`).join('')}</tbody></table>`:emptyBox('کارگری ثبت نشده')}</div></section>
+  <section class="sec"><h2>رویدادهای دام</h2><div class="panel-box pad">${Object.keys(evc).length?`<div class="chips">${Object.entries(evc).map(([k,n])=>`<span class="chip ${ET[k]?.c||''}">${ET[k]?.n||k}: ${fa(n)}</span>`).join('')}</div>`:'<span class="small">رویدادی ثبت نشده.</span>'}</div></section>
+  <section class="sec"><h2>وضعیت دام‌ها (همین الان)</h2><div class="stats">
+   <div class="stat"><b>${fa(act.length)}</b><span>کل دام</span></div><div class="stat"><b>${fa(cnt(i=>i.group==='milking'))}</b><span>شیرده</span></div><div class="stat"><b>${fa(cnt(i=>i.group==='dry'))}</b><span>خشک</span></div>
+   <div class="stat"><b>${fa(cnt(i=>i.group==='heifer'))}</b><span>تلیسه</span></div><div class="stat"><b>${fa(cnt(i=>i.group==='calf'))}</b><span>گوساله</span></div><div class="stat"><b>${fa(cnt(i=>i.repro==='pregnant'))}</b><span>آبستن</span></div>
+   <div class="stat"><b>${fa(cnt(i=>i.sick))}</b><span>در درمان</span></div><div class="stat"><b>${fa(cnt(i=>i.flags.some(f=>f.sev==='heat')))}</b><span>فحل</span></div></div></section>`}
+function homeBanners(){
+  let h='';const last=S.lastBackup;
+  if(S.cows.length&&(!last||Date.now()-last>7*864e5))h+=`<div class="banner" style="display:flex;gap:10px;align-items:center;justify-content:space-between"><span>${last?'بیش از ۷ روز از آخرین پشتیبان گذشته.':'هنوز از اطلاعات پشتیبان نگرفته‌اید.'}</span><button class="btn sm" data-act="bk">پشتیبان‌گیری</button></div>`;
+  const standalone=navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);let dis=false;try{dis=localStorage.getItem('zare-install')==='1'}catch(e){}
+  if(!standalone&&!dis)h+=`<div class="banner" style="background:var(--info-bg);color:var(--info);display:flex;gap:10px;align-items:center;justify-content:space-between"><span>برای نصب: دکمه Share و بعد «Add to Home Screen».</span><button class="btn sm" data-act="installX">متوجه شدم</button></div>`;
+  return h?`<div style="display:flex;flex-direction:column;gap:8px">${h}</div>`:''}
+function hideSplash(){const s=$('#splash');if(!s)return;setTimeout(()=>{s.style.opacity='0';setTimeout(()=>s.remove(),450)},Math.max(0,1200-performance.now()))}
+
+/* ---------- boot ---------- */
+function sub(name,coll,q,fn){q.onSnapshot(s=>{fn(s.docs.map(d=>({id:d.id,...d.data()})));S.ready[name]=true;S.err=null;schedule()},er=>{S.err=er.code||'x';schedule()})}
+(async()=>{
+  render();
+  try{await LocalDB.init()}catch(e){S.nodb=true;render();hideSplash();return}
+  S.db=LocalDB;
+  try{S.lastBackup=await LocalDB.metaGet('lastBackup')}catch(e){}
+  const byDate=a=>{const m={};a.forEach(d=>m[d.id]=d);return m};
+  const col=n=>S.db.collection(n);
+  sub('cows','cows',col('cows'),a=>S.cows=a);
+  sub('events','events',col('events'),a=>S.events=a);
+  sub('staff','staff',col('staff'),a=>S.staff=a);
+  sub('exp','expenses',col('expenses'),a=>S.exp=a);
+  sub('rem','reminders',col('reminders'),a=>S.rem=a);
+  sub('feeds','feeds',col('feeds'),a=>S.feeds=a);
+  sub('rat','rations',col('rations'),a=>{S.rat={};a.forEach(d=>S.rat[d.id]=d)});
+  sub('set','settings',col('settings'),a=>S.set=a.find(d=>d.id==='main')||{});
+  sub('pay','payments',col('payments'),a=>S.pay=a);
+  sub('milk','milk',col('milk'),a=>S.milk=byDate(a));
+  sub('attendance','attendance',col('attendance'),a=>S.att=byDate(a));
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+  setInterval(schedule,60000);
+  hideSplash();
+  setTimeout(autoSnapshot,3000);
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+
+</script>
+
+</body>
+</html>
