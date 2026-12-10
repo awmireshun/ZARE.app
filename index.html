@@ -299,8 +299,8 @@ function cowInfo(cow){
   if(info.repro==='pregnant'&&info.lastPreg?.stage!=='confirm'&&info.gest>=60)F('warn','تست تأییدی آبستنی موعدش رسیده؛ نتیجه را ثبت کنید');
   if(info.repro==='pregnant'){
     const dd=diff(info.due,t);
-    if(dd<=21&&dd>=-10)F('warn',dd>=0?`نزدیک زایمان (حدود ${fdate(info.due)}، ${fa(dd)} روز مانده)`:`از موعد زایمان ${fa(-dd)} روز گذشته`);
-    else if(group==='milking'&&dd<=70)F(dd<=63?'warn':'info',dd<=63?`وقت خشک‌کردن رسیده (${fdate(info.dryDate)})`:`خشک‌کردن نزدیک است (${fdate(info.dryDate)})`);
+    if(dd<=20&&dd>=-10)F('warn',dd>=0?`وقت ورود به انتظار زایش است (${fa(dd)} روز تا زایمان)`:`از موعد زایمان ${fa(-dd)} روز گذشته`);
+    if(group==='milking'&&dd<=70&&dd>=0)F(dd<=60?'warn':'info',dd<=60?`وقت شروع دوره خشکی ۶۰ روزه است (${fdate(info.dryDate)})`:`به محدوده خشک‌کردن نزدیک می‌شود (${fdate(info.dryDate)})`);
   }
   info.sev=info.flags.reduce((m,f)=>Math.max(m,{crit:3,warn:2,heat:2,info:1}[f.sev]||0),0);
   return info;
@@ -520,7 +520,7 @@ function openCowSheet(c){
     if(!c)location.hash='#cow-'+id;return true},
    onDelete:c?async()=>{for(const e of (S.evBy[c.id]||[]))await del('events',e.id);await del('cows',c.id);location.hash='#cows';return true}:null})}
 
-function evForm(type,e,cowId,opts={}){e={...(e||{}),...opts};if(type==='preg'&&!e.stage){const ins=cowId?S.info[cowId]?.lastInsem:null;e.stage=ins&&diff(e.date||today(),ins.date)>=50?'confirm':'first'}const cowSel=cowId?'':fld('گاو',sel('f_cow',[['','انتخاب کنید…'],...activeCows().filter(c=>c.sex!=='m').sort((a,b)=>String(a.tag).localeCompare(String(b.tag),'fa',{numeric:true})).map(c=>[c.id,cowName(c)])],''));
+function evForm(type,e,cowId,opts={}){e={...(e||{}),...opts};if(type==='preg'&&!e.stage){const ins=cowId?S.info[cowId]?.lastInsem:null,days=ins?diff(e.date||today(),ins.date):0;e.stage=days>=80?'third':days>=50?'second':'first'}const cowSel=cowId?'':fld('گاو',sel('f_cow',[['','انتخاب کنید…'],...activeCows().filter(c=>c.sex!=='m').sort((a,b)=>String(a.tag).localeCompare(String(b.tag),'fa',{numeric:true})).map(c=>[c.id,cowName(c)])],''));
   let x='';
   if(type==='calving')x=`<div class="two">${fld('جنس گوساله',sel('f_sex',[['f','ماده'],['m','نر'],['x','مرده‌زا']],e.sex||'f'))}${fld('نوع زایمان',sel('f_ease',[['normal','عادی'],['assisted','با کمک'],['hard','سخت']],e.ease||'normal'))}</div>${fld('شماره گوش گوساله',inp('f_calf',e.calfTag))}
      ${e.id?'':`<label class="check"><input type="checkbox" id="f_addcalf" checked> گوساله را به‌عنوان دام جدید هم ثبت کن</label>`}`;
@@ -529,7 +529,7 @@ function evForm(type,e,cowId,opts={}){e={...(e||{}),...opts};if(type==='preg'&&!
      ${fld('روز منع مصرف شیر',inp('f_wd',e.withdraw?pd(e.withdraw):'','اگر ندارد خالی بماند','inputmode="numeric" dir="ltr"'))}
      <label class="check"><input type="checkbox" id="f_done"${e.done!==false&&e.id?' checked':''}> درمان تمام شده</label>`;
   if(type==='insem')x=`<div class="two">${fld('اسپرم / پدر',inp('f_semen',e.semen))}${fld('تلقیح‌کننده',inp('f_tech',e.tech))}</div>`;
-  if(type==='preg')x=`<div class="two">${fld('مرحله تست',sel('f_stage',[['first','تست اول (حدود روز ۳۵)'],['confirm','تست تأییدی (حدود روز ۶۰)']],e.stage||'first'))}${fld('روش تشخیص',sel('f_method',[['ultrasound','سونوگرافی'],['rectal','معاینه / رکتال'],['blood','آزمایش خون'],['milk','آزمایش شیر'],['other','سایر']],e.method||'ultrasound'))}</div>${fld('نتیجه تست',sel('f_res',[['pos','آبستن است'],['neg','آبستن نیست'],['uncertain','مشکوک / نیاز به تکرار']],e.result||'pos'))}`;
+  if(type==='preg')x=`<div class="two">${fld('مرحله تست',sel('f_stage',[['first','تست اول (روز ۳۵)'],['second','تست دوم (روز ۶۰)'],['third','تست سوم (روز ۹۰)'],['confirm','تست دوم قدیمی (روز ۶۰)']],e.stage||'first'))}${fld('روش تشخیص',sel('f_method',[['ultrasound','سونوگرافی'],['rectal','معاینه / رکتال'],['blood','آزمایش خون'],['milk','آزمایش شیر'],['other','سایر']],e.method||'ultrasound'))}</div>${fld('نتیجه تست',sel('f_res',[['pos','آبستن است'],['neg','آبستن نیست'],['uncertain','مشکوک / نیاز به تکرار']],e.result||'pos'))}`;
   if(type==='gnrh'||type==='pgf')x=fld('نام دارو و دوز',inp('f_drug',e.drug,type==='pgf'?'مثلاً کلوپروستنول ۲ میلی‌لیتر':'مثلاً بوسرلین ۲ میلی‌لیتر'));
   return `<div class="form">${cowSel}<div class="two">${fld('تاریخ',dateField('f_date',e.date||today()))}${fld('ساعت',`<input type="time" id="f_time" value="${e.time||nowT()}">`)}</div>${x}${fld('یادداشت',`<textarea id="f_note">${esc(e.note||'')}</textarea>`)}</div>`}
 function openEvSheet(type,cowId,e,opts={}){
@@ -789,10 +789,14 @@ async function autoRem(d){
   if(d.type==='heat'&&info&&info.repro!=='pregnant')await mk({kind:'insem',title:'تلقیح (حدود ۱۲ ساعت پس از شروع فحلی)',...addMin(d.date,t,720)});
   if(d.type==='insem'){await mk({kind:'preg',stage:'first',title:'تست اول آبستنی (حدود ۳۵ روز پس از تلقیح)',date:addDays(d.date,35),time:'08:00'});await mk({kind:'custom',title:'مراقب فحلی برگشتی باشید',date:addDays(d.date,21),time:'06:00'})}
   if(d.type==='preg'&&info?.lastInsem){
-    const stage=d.stage||'first';
-    if(d.result==='pos'&&stage==='first'){const standard=addDays(info.lastInsem.date,60),next=standard>today()?standard:addDays(today(),7);await mk({kind:'preg',stage:'confirm',title:'تست تأییدی آبستنی (حدود روز ۶۰)',date:next,time:'08:00'})}
-    else if(d.result==='uncertain')await mk({kind:'preg',stage:stage==='confirm'?'confirm':'first',title:'تکرار تست آبستنی (نتیجه قبلی مشکوک)',date:addDays(d.date,7),time:'08:00'});
-    else if(d.result==='pos'&&stage==='confirm')await mk({kind:'dry',title:'خشک‌کردن (حدود ۶۰ روز مانده به زایمان)',date:addDays(info.lastInsem.date,223),time:'08:00'});
+    const stage=d.stage||'first',steps={first:{next:'second',day:60,label:'تست دوم'},second:{next:'third',day:90,label:'تست سوم'}};
+    if(d.result==='pos'&&steps[stage]){const x=steps[stage],target=addDays(info.lastInsem.date,x.day),next=target>today()?target:addDays(today(),7);await mk({kind:'preg',stage:x.next,title:`${x.label} آبستنی (حدود روز ${x.day})`,date:next,time:'08:00'})}
+    else if(d.result==='uncertain'){const target=addDays(d.date,7);await mk({kind:'preg',stage,title:`تکرار ${stage==='third'?'تست سوم':stage==='second'?'تست دوم':'تست اول'} آبستنی (نتیجه مشکوک)`,date:target,time:'08:00'})}
+    else if(d.result==='pos'&&(stage==='third'||stage==='confirm')){
+      const due=addDays(info.lastInsem.date,283),dry=addDays(due,-60),close=addDays(due,-20);
+      await mk({kind:'dry',title:'شروع دوره خشکی ۶۰ روزه (حدود ۶۰ روز مانده به زایمان)',date:dry>today()?dry:today(),time:'08:00'});
+      await mk({kind:'custom',title:'ورود به انتظار زایش؛ ۲۰ روز مانده به زایمان',date:close>today()?close:today(),time:'08:00'});
+    }
   }
   if(d.type==='calving')await mk({kind:'custom',title:'معاینه رحم و کنترل پس از زایمان',date:addDays(d.date,30),time:'08:00'});
   if(n)toast(`${fa(n)} یادآوری ساخته شد.`)}
@@ -1029,10 +1033,10 @@ async function fillStorage(){
     el.innerHTML=`حجم اطلاعات: ${mb(e.usage||0)} مگابایت از حدود ${mb(e.quota||0)} مگابایت<br>${p?'ذخیره‌سازی دائمی فعال است.':'مرورگر ممکن است در کمبود فضا اطلاعات را پاک کند. برنامه را روی صفحه اصلی نصب کنید و فایل پشتیبان بگیرید.'}`}
   catch(_){el.textContent='اطلاعات فضا در این مرورگر در دسترس نیست.'}}
 function vRepro(){
-  const rows=activeCows().filter(c=>S.info[c.id]?.female).map(c=>{const i=S.info[c.id],ins=i.lastInsem,tests=ins?i.ev.filter(e=>e.type==='preg'&&e.date>=ins.date):[];const first=tests.filter(e=>e.stage!=='confirm').slice(-1)[0],confirm=tests.filter(e=>e.stage==='confirm').slice(-1)[0];return{c,i,ins,first,confirm}}).sort((a,b)=>a.ins&&b.ins?b.ins.date.localeCompare(a.ins.date):a.ins?-1:b.ins?1:String(a.c.tag).localeCompare(String(b.c.tag),'fa',{numeric:true}));
+  const rows=activeCows().filter(c=>S.info[c.id]?.female).map(c=>{const i=S.info[c.id],ins=i.lastInsem,tests=ins?i.ev.filter(e=>e.type==='preg'&&e.date>=ins.date):[];const get=st=>tests.filter(e=>e.stage===st||(st==='first'&&!e.stage)||(st==='second'&&e.stage==='confirm')).slice(-1)[0];return{c,i,ins,first:get('first'),second:get('second'),third:get('third')}}).sort((a,b)=>a.ins&&b.ins?b.ins.date.localeCompare(a.ins.date):a.ins?-1:b.ins?1:String(a.c.tag).localeCompare(String(b.c.tag),'fa',{numeric:true}));
   const result=e=>!e?'ثبت نشده':e.result==='pos'?'آبستن':e.result==='neg'?'خالی':'مشکوک';
-  return `<section class="sec"><div class="panel-box pad"><div class="small">برنامه پیشنهادی: تست اول ۳۵ روز بعد از تلقیح؛ در صورت مثبت شدن، تست تأییدی حدود روز ۶۰؛ خشکی حدود ۶۰ روز پیش از زایمان. زمان دقیق تشخیص را دامپزشک و روش تست تعیین می‌کند.</div><div class="btns" style="margin-top:10px"><button class="btn primary" data-act="quickEv" data-t="insem">+ ثبت تلقیح</button><button class="btn" data-act="remNew">+ یادآوری</button></div></div></section>
-  <section class="sec"><h2>گاوها و وضعیت تلقیح</h2><div class="panel-box">${rows.length?rows.map(({c,i,ins,first,confirm})=>`<div class="row" style="align-items:flex-start"><div class="grow"><b>گاو ${esc(c.tag)}${c.name?` · ${esc(c.name)}`:''}</b><div class="small">آخرین تلقیح: ${ins?fdate(ins.date,true):'ثبت نشده'}${ins?.semen?` · اسپرم ${esc(ins.semen)}`:''}${ins?.tech?` · ${esc(ins.tech)}`:''}</div><div class="chips" style="margin-top:5px"><span class="chip info">تست اول: ${result(first)}</span><span class="chip ${confirm?.result==='pos'?'ok':'info'}">تأییدی: ${result(confirm)}</span>${i.repro==='pregnant'?'<span class="chip ok">آبستن</span>':i.repro==='inseminated'?'<span class="chip warn">در انتظار تست</span>':'<span class="chip">خالی</span>'}</div><div class="small">موعد تست اول: ${ins?fdate(addDays(ins.date,35),true):'—'} · تست تأییدی: ${ins?fdate(addDays(ins.date,60),true):'—'}<br>موعد زایمان: ${i.due?fdate(i.due,true):'—'} · خشکی: ${i.dryDate?fdate(i.dryDate,true):'—'}</div></div><div class="btns" style="flex-direction:column"><button class="btn sm" data-act="quickEv" data-t="insem" data-id="${c.id}">تلقیح</button><button class="btn sm" data-act="quickEv" data-t="preg" data-id="${c.id}">تست</button><a class="btn sm" href="#cow-${c.id}">پرونده</a></div></div>`).join(''):emptyBox('دام ماده‌ای ثبت نشده','ابتدا دام ماده را در بخش گاوها ثبت کنید.')}</div></section>
+  return `<section class="sec"><div class="panel-box pad"><div class="small">برنامه: تست اول روز ۳۵، تست دوم روز ۶۰ و تست سوم روز ۹۰ پس از تلقیح. پس از تأیید تست سوم، یادآوری شروع خشکی ۶۰ روزه و ورود به انتظار زایش ۲۰ روز مانده به زایمان ساخته می‌شود.</div><div class="btns" style="margin-top:10px"><button class="btn primary" data-act="quickEv" data-t="insem">+ ثبت تلقیح</button><button class="btn" data-act="remNew">+ یادآوری</button></div></div></section>
+  <section class="sec"><h2>گاوها و وضعیت تلقیح</h2><div class="panel-box">${rows.length?rows.map(({c,i,ins,first,confirm})=>`<div class="row" style="align-items:flex-start"><div class="grow"><b>گاو ${esc(c.tag)}${c.name?` · ${esc(c.name)}`:''}</b><div class="small">آخرین تلقیح: ${ins?fdate(ins.date,true):'ثبت نشده'}${ins?.semen?` · اسپرم ${esc(ins.semen)}`:''}${ins?.tech?` · ${esc(ins.tech)}`:''}</div><div class="chips" style="margin-top:5px"><span class="chip info">تست ۱: ${result(first)}</span><span class="chip info">تست ۲: ${result(second)}</span><span class="chip ${third?.result==='pos'?'ok':'info'}">تست ۳: ${result(third)}</span>${i.repro==='pregnant'?'<span class="chip ok">آبستن</span>':i.repro==='inseminated'?'<span class="chip warn">در انتظار تست</span>':'<span class="chip">خالی</span>'}</div><div class="small">موعد تست‌ها: ${ins?`${fdate(addDays(ins.date,35),true)} · ${fdate(addDays(ins.date,60),true)} · ${fdate(addDays(ins.date,90),true)}`:'—'}<br>موعد زایمان: ${i.due?fdate(i.due,true):'—'} · شروع خشکی: ${i.dryDate?fdate(i.dryDate,true):'—'} · انتظار زایش: ${i.due?fdate(addDays(i.due,-20),true):'—'}</div></div><div class="btns" style="flex-direction:column"><button class="btn sm" data-act="quickEv" data-t="insem" data-id="${c.id}">تلقیح</button><button class="btn sm" data-act="quickEv" data-t="preg" data-id="${c.id}">تست</button><a class="btn sm" href="#cow-${c.id}">پرونده</a></div></div>`).join(''):emptyBox('دام ماده‌ای ثبت نشده','ابتدا دام ماده را در بخش گاوها ثبت کنید.')}</div></section>
   ${remSection()}`}
 function vMore(){
   return `<section class="sec"><div class="panel-box">
