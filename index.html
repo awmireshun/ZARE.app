@@ -215,7 +215,7 @@ const ago=n=>n===0?'امروز':n===1?'دیروز':`${fa(n)} روز پیش`;
 function dfInner(iso){const j=jparts(iso),T=ytable(j.y),cy=jparts(today()).y;let d='',m='',y='';
   for(let i=1;i<=T.lens[j.m-1];i++)d+=`<option value="${i}"${i===j.d?' selected':''}>${faD(i)}</option>`;
   m=MN.map((n,i)=>`<option value="${i+1}"${i+1===j.m?' selected':''}>${n}</option>`).join('');
-  for(let k=Math.min(cy-4,j.y);k<=Math.max(cy+2,j.y);k++)y+=`<option value="${k}"${k===j.y?' selected':''}>${faD(k)}</option>`;
+  for(let k=Math.min(1300,j.y);k<=Math.max(cy+2,j.y);k++)y+=`<option value="${k}"${k===j.y?' selected':''}>${faD(k)}</option>`;
   return `<select data-p="d" aria-label="روز">${d}</select><select data-p="m" aria-label="ماه">${m}</select><select data-p="y" aria-label="سال">${y}</select>`}
 const dateField=(id,iso,nod)=>`<div class="df${nod?' nod':''}" id="${id}" data-v="${iso}">${dfInner(iso)}</div>`;
 document.addEventListener('change',e=>{const df=e.target.closest('.df');if(!df)return;const g=p=>+df.querySelector(`[data-p=${p}]`).value;
