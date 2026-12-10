@@ -504,8 +504,8 @@ function vHerdCount(){
   <section class="sec"><div class="panel-box pad small">آمار فقط از دام‌های فعال محاسبه می‌شود؛ دام‌های خارج‌شده از گله در جمع کل نیستند. «انتظار زایش» بر اساس موعد زایمان ثبت‌شده و ۲۰ روز پایانی آبستنی محاسبه می‌شود.</div></section>`;
 }
 function vPen(name){
-  const pen=name==='بدون بهاربند'?'':name;
-  const cows=activeCows().filter(c=>((c.penName||'').trim()||'بدون بهاربند')===name).sort((a,b)=>String(a.tag).localeCompare(String(b.tag),'fa',{numeric:true}));
+  const pen=name;
+  const cows=activeCows().filter(c=>(c.penName||'').trim()===name).sort((a,b)=>String(a.tag).localeCompare(String(b.tag),'fa',{numeric:true}));
   return `<section class="sec"><div class="btns"><a class="btn sm" href="#pens">← همه بهاربندها</a></div>
     <div class="stats"><div class="stat"><b>${fa(cows.length)}</b><span>تعداد گاو در ${esc(name)}</span></div></div>
     <div class="panel-box">${cows.length?cows.map(c=>`<div class="row"><a class="grow" href="#cow-${c.id}"><b>گاو ${esc(c.tag)}</b><div class="small">${esc(c.name||'بدون نام')} · ${GROUPS[S.info[c.id]?.group]||'—'}${S.info[c.id]?.group==='milking'&&c.milkingClass&&MILK_CLASSES[c.milkingClass]?' · '+MILK_CLASSES[c.milkingClass]:''}</div></a><button class="btn sm primary" data-act="transferCow" data-id="${c.id}">انتقال</button></div>`).join(''):emptyBox('گاو فعالی در این بهاربند نیست')}</div>
@@ -516,7 +516,7 @@ function openTransferSheet(id){
   const from=(c.penName||'').trim();
   const options=[...new Set(activeCows().map(x=>(x.penName||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fa'));
   openSheet('انتقال گاو '+c.tag,`<div class="form">
-    <div class="facts"><div class="fact"><span>بهاربند فعلی</span><b>${esc(from||'بدون بهاربند')}</b></div><div class="fact"><span>شماره گاو</span><b>${esc(c.tag)}</b></div></div>
+    <div class="facts"><div class="fact"><span>بهاربند فعلی</span><b>${esc(from||'تخصیص‌نیافته')}</b></div><div class="fact"><span>شماره گاو</span><b>${esc(c.tag)}</b></div></div>
     ${fld('بهاربند مقصد',inp('f_transferPen',from,'نام بهاربند مقصد'))}
     <div class="small">می‌توانید نام بهاربند جدید را هم وارد کنید.</div>
     ${fld('تاریخ انتقال',dateField('f_transferDate',today()))}
@@ -532,7 +532,7 @@ function openTransferSheet(id){
     await put('cows',id,{...c,penName:to});
     if(to&&!penNames().includes(to))await put('settings','main',{...S.set,pens:[...penNames(),to]});
     toast('انتقال انجام و گزارش آن ثبت شد.');
-    location.hash='#pen-'+encodeURIComponent(to||'بدون بهاربند');
+    location.hash='#pen-'+encodeURIComponent(to);
     return true
   }});
 }
@@ -907,7 +907,7 @@ async function loadMarketPrices(){
 
 function rationMilkSubFilters(g){if(g!=='milking'&&!String(g).startsWith('milking_'))return '';return '<div class="filters" aria-label="زیرگروه جیره شیرده">'+Object.entries(MILK_CLASSES).map(([k,n])=>'<button data-act="rMilkClass" data-k="'+k+'" aria-pressed="'+(g==='milking_'+k)+'">'+n+'</button>').join('')+'<button data-act="rMilkClass" data-k="all" aria-pressed="'+(g==='milking')+'">جیره عمومی شیرده</button></div>'}
 function vFeedMain(){
-  const g=currentRationGroup(),pen=S.ui.rPen||(rationPenNames().find(n=>n!=='بدون بهاربند')||'بدون بهاربند');S.ui.rPen=pen;const mp=milkPrice(),oc=otherCost(),rows=rationRows(g,pen);
+  const g=currentRationGroup(),pen=S.ui.rPen||(rationPenNames()[0]||'');S.ui.rPen=pen;const mp=milkPrice(),oc=otherCost(),rows=rationRows(g,pen);
   const tKg=rows.reduce((a,x)=>a+(Number(x.kg)||0),0);
   const tCur=rationCost(g,undefined,pen),tBuy=rationCost(g,'buy',pen),H=herdEcon();
   const dp=tBuy>0?(tCur-tBuy)/tBuy*100:0;
