@@ -376,12 +376,27 @@ function cowList(){
   return list.map(c=>{const i=S.info[c.id];const ml=milkOf(c.id,today())||milkOf(c.id,addDays(today(),-1));
    return `<a class="row" href="#cow-${c.id}">${IMGOK(c.thumb)?`<img class="av" src="${c.thumb}" alt="">`:''}<span class="tag">${esc(c.tag)}</span><span class="grow"><b>${esc(c.name||'بدون نام')}</b><div class="chips">${chipsOf(i)}</div></span>${ml?`<span class="small num">${fa(ml)} ل</span>`:''}</a>`}).join('')}
 
+function penNames(){
+  const saved=Array.isArray(S.set.pens)?S.set.pens:[];
+  const legacy=S.cows.map(c=>(c.penName||'').trim()).filter(Boolean);
+  return [...new Set([...saved,...legacy])].sort((a,b)=>a.localeCompare(b,'fa'));
+}
+function openPenSheet(){
+  openSheet('ثبت بهاربند جدید',`<div class="form">${fld('نام بهاربند',inp('f_penNameNew','','مثلاً بهاربند ۲'))}<div class="small">نام بهاربند ذخیره می‌شود و بعداً برای ثبت یا انتقال دام قابل انتخاب خواهد بود.</div></div>`,{onSave:async()=>{
+    const name=val('f_penNameNew');
+    if(!name){toast('نام بهاربند را وارد کنید.');return false}
+    const names=penNames();
+    if(names.some(n=>n.toLocaleLowerCase('fa')===name.toLocaleLowerCase('fa'))){toast('این بهاربند قبلاً ثبت شده است.');return false}
+    await put('settings','main',{...S.set,pens:[...names,name]});
+    toast('بهاربند ثبت شد.');return true
+  }});
+}
 function vPens(){
   const groups={};
   activeCows().forEach(c=>{const name=(c.penName||'').trim()||'بدون بهاربند';groups[name]=(groups[name]||0)+1});
-  const names=Object.keys(groups).sort((a,b)=>a.localeCompare(b,'fa'));
+  const names=[...new Set([...penNames(),...Object.keys(groups)])].sort((a,b)=>a.localeCompare(b,'fa'));
   const transfers=S.events.filter(e=>e.type==='transfer').sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.createdAt||0)-(a.createdAt||0)).slice(0,30);
-  return `<section class="sec"><div class="btns"><a class="btn" href="#cows">← فهرست همه گاوها</a><a class="btn primary" href="#herd">آمار تفکیکی کل گله</a></div>
+  return `<section class="sec"><div class="btns"><a class="btn" href="#cows">← فهرست همه گاوها</a><a class="btn primary" href="#herd">آمار تفکیکی کل گله</a><button class="btn primary" data-act="addPen">+ افزودن بهاربند</button></div>
     <div class="stats"><div class="stat"><b>${fa(activeCows().length)}</b><span>کل دام فعال</span></div><div class="stat"><b>${fa(names.length)}</b><span>تعداد بهاربندها</span></div></div>
     <div class="panel-box">${names.length?names.map(n=>`<a class="row" href="#pen-${encodeURIComponent(n)}"><span class="grow"><b>${esc(n)}</b><div class="small">مشاهده گاوهای این بهاربند</div></span><span class="tag">${fa(groups[n])}</span><span>‹</span></a>`).join(''):emptyBox('هنوز گاوی ثبت نشده','برای شروع، گاوها را ثبت و نام بهاربندشان را مشخص کنید.')}</div>
   </section>
@@ -449,6 +464,7 @@ function openTransferSheet(id){
     const report={cowId:id,cowTag:c.tag,type:'transfer',date,fromPen:from,toPen:to,reason,createdAt:Date.now()};
     await put('events',eventId,report);
     await put('cows',id,{...c,penName:to});
+    if(to&&!penNames().includes(to))await put('settings','main',{...S.set,pens:[...penNames(),to]});
     toast('انتقال انجام و گزارش آن ثبت شد.');
     location.hash='#pen-'+encodeURIComponent(to||'بدون بهاربند');
     return true
@@ -600,7 +616,9 @@ function cowForm(c){c=c||{};
    ${fld('قیمت خرید (تومان، اگر خریداری شده)',inp('f_buy',c.buyPrice?pd(c.buyPrice):'','','inputmode="numeric" dir="ltr"'))}
    ${fld('تعداد کل زایش‌ها',inp('f_priorCalvings',pd(totalCalvings),'مثلاً ۳','inputmode="numeric" dir="ltr"'))}
    <label class="check"><input type="checkbox" id="f_hlc"${lastCalvingDate?' checked':''}> تاریخ آخرین زایش را می‌دانم</label>${dateField('f_lastCalving',lastCalvingDate||today())}
-   ${fld('نام بهاربند',inp('f_penName',c.penName||'','مثلاً بهاربند ۱'))}
+   ${fld('انتخاب بهاربند',sel('f_penSelect',[['','بدون بهاربند'],...penNames().map(n=>[n,n])],c.penName||''))}
+   ${fld('یا ثبت بهاربند جدید',inp('f_penName', '', 'نام بهاربند جدید؛ در صورت نیاز'))}
+   <div class="small">اگر نام جدید وارد کنید، هنگام ذخیره گاو، بهاربند هم ثبت و برای دام‌های بعدی قابل انتخاب می‌شود.</div>
    <label class="check"><input type="checkbox" id="f_hb"${c.birth?' checked':''}> تاریخ تولد را می‌دانم</label>${dateField('f_birth',c.birth||today())}
    ${fld('یادداشت',`<textarea id="f_note">${esc(c.note||'')}</textarea>`)}
    ${c.id?`<label class="check"><input type="checkbox" id="f_out"${c.out?' checked':''}> از گله خارج شده (فروش، تلف، ...)</label>${fld('دلیل خروج',inp('f_reason',c.outReason,'مثلاً فروخته شد'))}`:''}</div>`}
@@ -612,8 +630,10 @@ function openCowSheet(c){
     const enteredCalvings=Math.max(0,Math.floor(toNum(val('f_priorCalvings'))));
     const recordedCalvings=c?(S.evBy[c.id]||[]).filter(e=>e.type==='calving').length:0;
     if(enteredCalvings<recordedCalvings){toast('تعداد زایش نمی‌تواند کمتر از زایش‌های ثبت‌شده باشد.');return false}
-    await put('cows',id,{...(c||{}),tag,name:val('f_name'),group:val('f_group'),sex:val('f_sex'),milkingClass:val('f_milkingClass'),note:val('f_note'),breed:val('f_breed'),color:val('f_color'),sire:val('f_sire'),dam:val('f_dam'),nid:val('f_nid'),origin:val('f_origin'),buyPrice:toNum(val('f_buy'),true),priorCalvings:enteredCalvings-recordedCalvings,lastCalvingDate:$('#f_hlc').checked?dval('f_lastCalving'):'',penName:val('f_penName'),birth:$('#f_hb').checked?dval('f_birth'):'',createdAt:c?.createdAt||Date.now(),
+    await put('cows',id,{...(c||{}),tag,name:val('f_name'),group:val('f_group'),sex:val('f_sex'),milkingClass:val('f_milkingClass'),note:val('f_note'),breed:val('f_breed'),color:val('f_color'),sire:val('f_sire'),dam:val('f_dam'),nid:val('f_nid'),origin:val('f_origin'),buyPrice:toNum(val('f_buy'),true),priorCalvings:enteredCalvings-recordedCalvings,lastCalvingDate:$('#f_hlc').checked?dval('f_lastCalving'):'',penName:(val('f_penName')||val('f_penSelect')),birth:$('#f_hb').checked?dval('f_birth'):'',createdAt:c?.createdAt||Date.now(),
       ...(c?{out:!!$('#f_out')?.checked,outReason:val('f_reason')}:{out:false})});
+    const assignedPen=val('f_penName')||val('f_penSelect');
+    if(assignedPen&&!penNames().includes(assignedPen))await put('settings','main',{...S.set,pens:[...penNames(),assignedPen]});
     if(!c)location.hash='#cow-'+id;return true},
    onDelete:c?async()=>{for(const e of (S.evBy[c.id]||[]))await del('events',e.id);await del('cows',c.id);location.hash='#cows';return true}:null})}
 
@@ -984,6 +1004,7 @@ document.addEventListener('click',async e=>{
     case 'filter':S.ui.filter=b.dataset.k;render();break;
     case 'evFilter':S.ui.evFilter=b.dataset.k;render();break;
     case 'addCow':openCowSheet();break;
+    case 'addPen':openPenSheet();break;
     case 'cullNew':openCullSheet();break;
     case 'editCow':openCowSheet(S.cows.find(c=>c.id===id));break;
     case 'transferCow':openTransferSheet(id);break;
