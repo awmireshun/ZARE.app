@@ -267,7 +267,7 @@ function cowInfo(cow){
   ev.forEach(e=>{if(e.type==='calving'&&group!=='bull')group='milking';else if(e.type==='dry'&&group!=='bull')group='dry'});
   const lc=last('calving'),ld=last('dry'),lh=last('heat');
   const female=cow.sex!=='m'&&group!=='bull'&&group!=='calf';
-  const info={cow,ev,group,female,lastCalving:lc,flags:[],dim:null,repro:null,due:null,gest:null,calvings:ev.filter(e=>e.type==='calving'&&e.sex!=='x').length};
+  const info={cow,ev,group,female,lastCalving:lc,flags:[],dim:null,repro:null,due:null,gest:null,calvings:(Number(cow.priorCalvings)||0)+ev.filter(e=>e.type==='calving').length};
   if(group==='milking'&&lc)info.dim=diff(t,lc.date);
   if(female){
     const ins=ev.filter(e=>e.type==='insem'&&(!lc||e.date>=lc.date));const li=ins[ins.length-1];
@@ -374,6 +374,7 @@ function vCow(id){
   const c=S.cows.find(x=>x.id===id);
   if(!c)return `<a class="btn" href="#cows">بازگشت به گاوها</a>`+emptyBox('این گاو پیدا نشد','ممکن است حذف شده باشد.');
   const i=S.info[id],t=today();
+  const calfEvents=i.ev.filter(e=>e.type==='calving').slice().reverse();
   const days=[...Array(14)].map((_,k)=>addDays(t,k-13));
   const mv=days.map(d=>({v:milkOf(id,d),l:faD(jparts(d).d),today:d===t}));
   const rec=mv.filter(x=>x.v>0);const avg7=(()=>{const a=days.slice(7).map(d=>milkOf(id,d)).filter(x=>x>0);return a.length?a.reduce((p,q)=>p+q,0)/a.length:0})();
@@ -388,12 +389,14 @@ function vCow(id){
    <div class="facts" style="border:0;border-top:1px solid var(--line);border-radius:0">
     ${[['شماره گوش',c.tag],['نام',c.name],['جنس',c.sex==='m'?'نر':'ماده'],['تاریخ تولد',c.birth?fdate(c.birth,true):''],['سن',ageOf(c.birth)],['نژاد',c.breed],['رنگ و نشانه‌ها',c.color],['پدر (اسپرم)',c.sire],['شماره مادر',c.dam],['پلاک ملی',c.nid],['منشأ',c.origin==='bought'?'خریداری‌شده':'متولد گله'],['قیمت خرید',c.buyPrice?money(c.buyPrice):'']].map(([l,v])=>`<div class="fact"><span>${l}</span><b>${v?esc(v):'—'}</b></div>`).join('')}</div></div>
    <input type="file" id="photoIn" accept="image/*" hidden></section>
+  ${calfEvents.length?`<section class="sec"><h2>سوابق زایش و گوساله‌ها</h2><div class="panel-box">${calfEvents.map(e=>{const calf=e.calfId?S.cows.find(x=>x.id===e.calfId):S.cows.find(x=>x.motherId===id&&x.tag===e.calfTag);const status=e.calfStatus||(e.sex==='x'?'dead':'alive');return `<div class="row"><div class="grow"><b>شکم ${fa(e.calvingNo||calfEvents.length)}</b><div class="small">${fdate(e.date,true)} · گوساله: ${esc(e.calfTag||'بدون شماره')} · ${status==='alive'?'زنده':'مرده'}${e.sex==='f'?' · ماده':e.sex==='m'?' · نر':''}</div></div>${calf?`<a class="btn sm" href="#cow-${calf.id}">پرونده گوساله</a>`:''}<button class="btn sm" data-act="editEv" data-id="${e.id}">ویرایش</button></div>`}).join('')}</div></section>`:''}
+  ${c.outType==='cull'?`<section class="sec"><h2>سوابق حذف و کشتارگاه</h2><div class="panel-box pad"><div>تاریخ حذف: ${fdate(c.outDate,true)}</div><div>علت: ${esc(c.outReason||'—')}</div><div>کشتارگاه: ${esc(c.slaughterhouse||'—')}</div>${c.cullNote?`<div class="small">${esc(c.cullNote)}</div>`:''}${c.cullProof?`<img src="${c.cullProof}" alt="برگه تأیید کشتارگاه" style="width:100%;max-width:420px;border-radius:8px;margin-top:8px">`:''}</div></section>`:''}
   ${i.flags.length?`<section class="sec"><h2>هشدارها</h2><div class="panel-box">${i.flags.map(f=>`<div class="alert ${f.sev}"><span class="grow">${esc(f.text)}</span></div>`).join('')}</div></section>`:''}
   <section class="sec"><h2>وضعیت فعلی</h2><div class="facts">
     ${fact('شیردهی',GROUPS[i.group]||'—')}
     ${fact('روز شیردهی',i.dim!=null?`${fa(i.dim)} روز`:'—')}
     ${fact('آخرین زایمان',i.lastCalving?`${fdate(i.lastCalving.date)}`:'ثبت نشده')}
-    ${fact('تعداد زایش',fa(i.calvings))}
+    ${fact('تعداد شکم زاییده',fa(i.calvings))}
     ${fact('تولید امروز',milkOf(id,t)?`${fa(milkOf(id,t))} لیتر`:'—')}
     ${fact('میانگین ۷ روز',avg7?`${fa(avg7)} لیتر`:'—')}
     ${i.female?fact('تولیدمثل',i.repro==='pregnant'?`آبستن (${fa(i.gest)} روزه)`:i.repro==='inseminated'?`تلقیح‌شده (${fa(i.sinceIns)} روز پیش)`:'خالی'):''}
@@ -467,8 +470,8 @@ function vMoney(){
    <div class="small">هزینه درمان هر گاو و پرداخت به کارگران را در پرونده خودشان بنویسید؛ به‌صورت خودکار در جمع بالا حساب می‌شود و دوباره ثبتشان نکنید.</div></section>`}
 
 /* ---------- render ---------- */
-function route(){const h=location.hash.replace('#','');if(h.startsWith('cow-'))return{v:'cow',id:h.slice(4)};if(h.startsWith('worker-'))return{v:'worker',id:h.slice(7)};return{v:['cows','milk','staff','money','feed','more','reports','help','repro'].includes(h)?h:'home'}}
-const TITLES={home:'گاوداری زارع',cows:'گاوها',milk:'ثبت شیر',staff:'کارکنان',money:'مخارج',feed:'جیره و سودآوری',cow:'پرونده گاو',worker:'پرونده کارگر',more:'بیشتر',reports:'گزارش‌ها',help:'راهنما',repro:'تابلوی تلقیح'};
+function route(){const h=location.hash.replace('#','');if(h.startsWith('cow-'))return{v:'cow',id:h.slice(4)};if(h.startsWith('worker-'))return{v:'worker',id:h.slice(7)};return{v:['cows','milk','staff','money','feed','more','reports','help','repro','cull'].includes(h)?h:'home'}}
+const TITLES={home:'گاوداری زارع',cows:'گاوها',milk:'ثبت شیر',staff:'کارکنان',money:'مخارج',feed:'جیره و سودآوری',cow:'پرونده گاو',worker:'پرونده کارگر',more:'بیشتر',reports:'گزارش‌ها',help:'راهنما',repro:'تابلوی تلقیح',cull:'حذف و کشتارگاه'};
 function render(){
   const r=route();
   $('#ttl').textContent=TITLES[r.v];$('#tdate').textContent=`${wday(today())} ${fdate(today(),true)} · ${pd(nowT())}`;
@@ -479,7 +482,7 @@ function render(){
   if(!need.every(k=>S.ready[k])){v.innerHTML=emptyBox(S.err?'خطا در بارگذاری اطلاعات':'در حال بارگذاری…',S.slow?'اتصال کند است. اطلاعات ممکن است کامل نباشد.':'');if(!S.err&&!S.slow)return}
   rebuild();
   const ban=S.canWrite===false?'<div class="banner">فقط اجازه مشاهده دارید. برای ثبت اطلاعات باید دسترسی «مشارکت‌کننده» بگیرید.</div>':'';
-  v.innerHTML=ban+(r.v==='home'?homeBanners():'')+({home:vHome,cows:vCows,milk:vMilk,staff:vStaff,money:vMoney,feed:vFeed,cow:()=>vCow(r.id),worker:()=>vWorker(r.id),more:vMore,reports:vReports,help:vHelp,repro:vRepro})[r.v]();
+  v.innerHTML=ban+(r.v==='home'?homeBanners():'')+({home:vHome,cows:vCows,milk:vMilk,staff:vStaff,money:vMoney,feed:vFeed,cow:()=>vCow(r.id),worker:()=>vWorker(r.id),more:vMore,reports:vReports,help:vHelp,repro:vRepro,cull:vCull})[r.v]();
   if(r.v==='cow')loadGallery(r.id);if(r.v==='more')fillStorage();
 }
 let pend=false;
@@ -507,6 +510,7 @@ function cowForm(c){c=c||{};
    <div class="two">${fld('پدر (اسپرم)',inp('f_sire',c.sire))}${fld('شماره مادر',inp('f_dam',c.dam))}</div>
    <div class="two">${fld('پلاک ملی / شماره شناسنامه',inp('f_nid',c.nid,'','dir="ltr"'))}${fld('منشأ',sel('f_origin',[['born','متولد گله'],['bought','خریداری‌شده']],c.origin||'born'))}</div>
    ${fld('قیمت خرید (تومان، اگر خریداری شده)',inp('f_buy',c.buyPrice?pd(c.buyPrice):'','','inputmode="numeric" dir="ltr"'))}
+   ${fld('تعداد زایش‌های قبل از ثبت در برنامه',inp('f_priorCalvings',c.priorCalvings?pd(c.priorCalvings):'0','','inputmode="numeric" dir="ltr"'))}
    <label class="check"><input type="checkbox" id="f_hb"${c.birth?' checked':''}> تاریخ تولد را می‌دانم</label>${dateField('f_birth',c.birth||today())}
    ${fld('یادداشت',`<textarea id="f_note">${esc(c.note||'')}</textarea>`)}
    ${c.id?`<label class="check"><input type="checkbox" id="f_out"${c.out?' checked':''}> از گله خارج شده (فروش، تلف، ...)</label>${fld('دلیل خروج',inp('f_reason',c.outReason,'مثلاً فروخته شد'))}`:''}</div>`}
@@ -515,14 +519,14 @@ function openCowSheet(c){
     const tag=val('f_tag');if(!tag){toast('شماره گوش را بنویسید.');return false}
     if(S.cows.some(x=>x.tag===tag&&(!c||x.id!==c.id))){toast('این شماره قبلاً ثبت شده.');return false}
     const id=c?.id||newId('cows');
-    await put('cows',id,{...(c||{}),tag,name:val('f_name'),group:val('f_group'),sex:val('f_sex'),milkingClass:val('f_milkingClass'),note:val('f_note'),breed:val('f_breed'),color:val('f_color'),sire:val('f_sire'),dam:val('f_dam'),nid:val('f_nid'),origin:val('f_origin'),buyPrice:toNum(val('f_buy'),true),birth:$('#f_hb').checked?dval('f_birth'):'',createdAt:c?.createdAt||Date.now(),
+    await put('cows',id,{...(c||{}),tag,name:val('f_name'),group:val('f_group'),sex:val('f_sex'),milkingClass:val('f_milkingClass'),note:val('f_note'),breed:val('f_breed'),color:val('f_color'),sire:val('f_sire'),dam:val('f_dam'),nid:val('f_nid'),origin:val('f_origin'),buyPrice:toNum(val('f_buy'),true),priorCalvings:Math.max(0,Math.floor(toNum(val('f_priorCalvings')))),birth:$('#f_hb').checked?dval('f_birth'):'',createdAt:c?.createdAt||Date.now(),
       ...(c?{out:!!$('#f_out')?.checked,outReason:val('f_reason')}:{out:false})});
     if(!c)location.hash='#cow-'+id;return true},
    onDelete:c?async()=>{for(const e of (S.evBy[c.id]||[]))await del('events',e.id);await del('cows',c.id);location.hash='#cows';return true}:null})}
 
 function evForm(type,e,cowId,opts={}){e={...(e||{}),...opts};if(type==='preg'&&!e.stage){const ins=cowId?S.info[cowId]?.lastInsem:null,days=ins?diff(e.date||today(),ins.date):0;e.stage=days>=80?'third':days>=50?'second':'first'}const cowSel=cowId?'':fld('گاو',sel('f_cow',[['','انتخاب کنید…'],...activeCows().filter(c=>c.sex!=='m').sort((a,b)=>String(a.tag).localeCompare(String(b.tag),'fa',{numeric:true})).map(c=>[c.id,cowName(c)])],''));
   let x='';
-  if(type==='calving')x=`<div class="two">${fld('جنس گوساله',sel('f_sex',[['f','ماده'],['m','نر'],['x','مرده‌زا']],e.sex||'f'))}${fld('نوع زایمان',sel('f_ease',[['normal','عادی'],['assisted','با کمک'],['hard','سخت']],e.ease||'normal'))}</div>${fld('شماره گوش گوساله',inp('f_calf',e.calfTag))}
+  if(type==='calving')x=`<div class="two">${fld('جنس گوساله',sel('f_sex',[['f','ماده'],['m','نر'],['x','مرده‌زا']],e.sex||'f'))}${fld('نوع زایمان',sel('f_ease',[['normal','عادی'],['assisted','با کمک'],['hard','سخت']],e.ease||'normal'))}</div><div class="two">${fld('وضعیت گوساله',sel('f_calfStatus',[['alive','زنده'],['dead','مرده']],e.calfStatus||(e.sex==='x'?'dead':'alive')))}${fld('شماره گوش گوساله',inp('f_calf',e.calfTag))}</div>
      ${e.id?'':`<label class="check"><input type="checkbox" id="f_addcalf" checked> گوساله را به‌عنوان دام جدید هم ثبت کن</label>`}`;
   if(type==='treatment')x=`${fld('بیماری / مشکل',inp('f_dis',e.disease,'مثلاً ورم پستان'))}${fld('دارو',inp('f_drug',e.drug))}
      <div class="two">${fld('دامپزشک',inp('f_vet',e.vet))}${fld('هزینه (تومان)',inp('f_cost',e.cost?pd(e.cost):'','','inputmode="numeric" dir="ltr"'))}</div>
@@ -537,15 +541,13 @@ function openEvSheet(type,cowId,e,opts={}){
     const cid=cowId||val('f_cow');if(!cid){toast('گاو را انتخاب کنید.');return false}
     const d={cowId:cid,type,date:dval('f_date'),time:val('f_time')||nowT(),note:val('f_note'),createdAt:e?.createdAt||Date.now()};
     if(type==='gnrh'||type==='pgf')d.drug=val('f_drug');
-    if(type==='calving'){d.sex=val('f_sex');d.ease=val('f_ease');d.calfTag=val('f_calf')}
+    if(type==='calving'){d.sex=val('f_sex');d.ease=val('f_ease');d.calfTag=val('f_calf');d.calfStatus=val('f_calfStatus')||'alive';d.calvingNo=e?.calvingNo||((S.info[cid]?.calvings||0)+1);d.calfId=e?.calfId||''}
     if(type==='treatment'){d.disease=val('f_dis');d.drug=val('f_drug');d.vet=val('f_vet');d.cost=toNum(val('f_cost'),true);d.withdraw=Math.round(toNum(val('f_wd')));d.done=!!$('#f_done').checked}
     if(type==='insem'){d.semen=val('f_semen');d.tech=val('f_tech')}
     if(type==='preg'){d.result=val('f_res');d.stage=val('f_stage')||'first';d.method=val('f_method')||'ultrasound'}
+    if(type==='calving'){const m=S.cows.find(c=>c.id===cid);let calf=d.calfId?S.cows.find(c=>c.id===d.calfId):S.cows.find(c=>c.motherId===cid&&c.tag===d.calfTag);if(d.calfStatus==='alive'&&d.sex!=='x'&&d.calfTag){if(!calf&&S.cows.some(c=>c.tag===d.calfTag)){toast('شماره گوساله قبلاً برای دام دیگری ثبت شده؛ ارتباط خودکار انجام نشد.')}else if(calf){d.calfId=calf.id;await put('cows',calf.id,{...calf,tag:d.calfTag,group:'calf',sex:d.sex,motherId:cid,dam:m?.tag||'',birth:d.date,out:false,outReason:''})}else if(!e||$('#f_addcalf')?.checked){d.calfId=newId('cows');await put('cows',d.calfId,{tag:d.calfTag,name:'',group:'calf',sex:d.sex,motherId:cid,dam:m?.tag||'',birth:d.date,note:`مادر: ${m?m.tag:''} · متولد ${fdate(d.date,true)}`,out:false,createdAt:Date.now()})}}else if(d.calfStatus==='dead'&&calf){d.calfId=calf.id;await put('cows',calf.id,{...calf,out:true,outReason:'گوساله تلف شده'})}}
     await put('events',e?.id||newId('events'),d);
     if(!e)await autoRem(d);
-    if(type==='calving'&&!e&&$('#f_addcalf')?.checked&&d.calfTag&&d.sex!=='x'){
-      if(S.cows.some(c=>c.tag===d.calfTag))toast('شماره گوساله قبلاً ثبت شده؛ دام جدید ساخته نشد.');
-      else{const m=S.cows.find(c=>c.id===cid);await put('cows',newId('cows'),{tag:d.calfTag,name:'',group:'calf',sex:d.sex,note:`مادر: ${m?m.tag:''} · متولد ${fdate(d.date,true)}`,out:false,createdAt:Date.now()})}}
     return true},
    onDelete:e?async()=>{await del('events',e.id);return true}:null})}
 
@@ -839,6 +841,7 @@ document.addEventListener('click',async e=>{
     case 'filter':S.ui.filter=b.dataset.k;render();break;
     case 'evFilter':S.ui.evFilter=b.dataset.k;render();break;
     case 'addCow':openCowSheet();break;
+    case 'cullNew':openCullSheet();break;
     case 'editCow':openCowSheet(S.cows.find(c=>c.id===id));break;
     case 'newEv':openEvSheet(b.dataset.t,id);break;
     case 'quickEv':openEvSheet(b.dataset.t,b.dataset.id||null);break;
@@ -1040,6 +1043,7 @@ function vRepro(){
   ${remSection()}`}
 function vMore(){
   return `<section class="sec"><div class="panel-box">
+   <a class="row" href="#cull"><span class="grow"><b>ثبت حذف و کشتارگاه</b><div class="small">تاریخ حذف، علت و تصویر برگه تأیید کشتارگاه</div></span><span>‹</span></a>
    <a class="row" href="#repro"><span class="grow"><b>تابلوی تلقیح و آبستنی</b><div class="small">تاریخ تلقیح، تست اول و تأییدی، نتیجه، موعد زایمان و خشکی</div></span><span>‹</span></a>
    <a class="row" href="#reports"><span class="grow"><b>گزارش‌ها</b><div class="small">روزانه، هفتگی و ماهانه: شیر، مخارج، حضور و غیاب، رویدادها</div></span><span>‹</span></a>
    <button class="row" data-act="bk"><span class="grow"><b>پشتیبان‌گیری و بازیابی</b><div class="small">فایل پشتیبان و انتقال به گوشی دیگر</div></span><span>‹</span></button>
@@ -1048,6 +1052,20 @@ function vMore(){
    <div class="panel-box" id="gres">${searchHTML()}</div></section>
   <section class="sec"><h2>فضای ذخیره</h2><div class="panel-box pad small" id="stor">در حال بررسی…</div></section>
   <div class="small" style="text-align:center">ZARE · نسخه ۱٫۰ · اطلاعات فقط روی همین گوشی ذخیره می‌شود</div>`}
+function vCull(){
+  const list=S.cows.filter(c=>c.outType==='cull').sort((a,b)=>(b.outDate||'').localeCompare(a.outDate||''));
+  const rows=list.map(c=>'<div class="row" style="align-items:flex-start"><div class="grow"><b>گاو '+esc(c.tag)+(c.name?' · '+esc(c.name):'')+'</b><div class="small">تاریخ حذف: '+(c.outDate?fdate(c.outDate,true):'—')+' · علت: '+esc(c.outReason||'—')+'</div><div class="small">کشتارگاه: '+esc(c.slaughterhouse||'ثبت نشده')+'</div>'+(c.cullProof?'<div style="margin-top:8px"><img src="'+c.cullProof+'" alt="برگه تأیید کشتارگاه" style="max-width:180px;max-height:180px;border-radius:8px"></div>':'')+'</div><a class="btn sm" href="#cow-'+c.id+'">پرونده</a></div>').join('');
+  return '<section class="sec"><div class="btns"><button class="btn primary" data-act="cullNew">+ ثبت حذف جدید</button></div><div class="panel-box">'+(rows||emptyBox('هنوز حذفی ثبت نشده','با دکمه بالا حذف دام و برگه کشتارگاه را ثبت کنید.'))+'</div></section>';
+}
+function openCullSheet(){
+  const opts=activeCows().sort((a,b)=>String(a.tag).localeCompare(String(b.tag),'fa',{numeric:true})).map(c=>[c.id,cowName(c)]);
+  openSheet('ثبت حذف و کشتارگاه','<div class="form">'+fld('گاو',sel('f_cullcow',[['','انتخاب کنید…'],...opts],''))+'<div class="two">'+fld('تاریخ حذف',dateField('f_culldate',today()))+fld('علت حذف',sel('f_cullreason',[['بیماری','بیماری'],['ناباروری','ناباروری'],['افت تولید','افت تولید'],['سن بالا','سن بالا'],['حادثه','حادثه'],['سایر','سایر']],'بیماری'))+'</div>'+fld('نام کشتارگاه',inp('f_slaughter',''))+fld('توضیحات','<textarea id="f_cullnote"></textarea>')+fld('عکس برگه تأیید کشتارگاه','<input type="file" id="f_cullproof" accept="image/*" capture="environment">')+'<div class="small">عکس برگه به پرونده همان گاو پیوست می‌شود. ثبت حذف، دام را از فهرست فعال خارج می‌کند.</div></div>',{noFocus:true,onSave:async()=>{
+    const cid=val('f_cullcow'),c=S.cows.find(x=>x.id===cid);if(!c){toast('گاو را انتخاب کنید.');return false}
+    const file=$('#f_cullproof')?.files?.[0];let proof=c.cullProof||'';
+    if(file){let q=.68;proof=await resizeImg(file,900,q);while(proof.length>220000&&q>.3){q-=.08;proof=await resizeImg(file,900,q)}}
+    await put('cows',cid,{...c,out:true,outType:'cull',outDate:dval('f_culldate'),outReason:val('f_cullreason'),slaughterhouse:val('f_slaughter'),cullNote:val('f_cullnote'),cullProof:proof,cullCreatedAt:Date.now()});location.hash='#cull';return true
+  }});
+}
 function vHelp(){
   const sec=(t,b)=>`<section class="sec"><h2>${t}</h2><div class="panel-box pad" style="display:flex;flex-direction:column;gap:8px">${b}</div></section>`;
   return sec('نصب روی آیفون',`<div>۱. آدرس برنامه را فقط در Safari باز کنید. نصب از مرورگرهای دیگر ممکن است کار نکند.</div><div>۲. دکمه Share (مربع با فلش رو به بالا) را بزنید.</div><div>۳. گزینه «Add to Home Screen» را انتخاب و «Add» را بزنید.</div><div>۴. از این به بعد برنامه را از آیکون ZARE روی صفحه اصلی باز کنید.</div><div class="small">در آیفون فقط Safari امکان نصب دارد. اولین بار باید اینترنت وصل باشد تا برنامه دانلود شود.</div>`)
