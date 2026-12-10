@@ -838,6 +838,7 @@ async function loadMarketPrices(){
 function rationMilkSubFilters(g){if(g!=='milking'&&!String(g).startsWith('milking_'))return '';return '<div class="filters" aria-label="زیرگروه جیره شیرده">'+Object.entries(MILK_CLASSES).map(([k,n])=>'<button data-act="rMilkClass" data-k="'+k+'" aria-pressed="'+(g==='milking_'+k)+'">'+n+'</button>').join('')+'<button data-act="rMilkClass" data-k="all" aria-pressed="'+(g==='milking')+'">جیره عمومی شیرده</button></div>'}
 function vFeedMain(){
   const g=currentRationKey(),mp=milkPrice(),oc=otherCost(),rows=rationRows(g);
+  const tKg=rows.reduce((a,x)=>a+(Number(x.kg)||0),0);
   const tCur=rationCost(g),tBuy=rationCost(g,'buy'),H=herdEcon();
   const dp=tBuy>0?(tCur-tBuy)/tBuy*100:0;
   const milkingCows=activeCows().filter(c=>(S.info[c.id]?.group||c.group)==='milking');
@@ -855,7 +856,8 @@ function vFeedMain(){
   <section class="sec"><h2>جیره روزانه هر راس</h2><div class="filters">${Object.entries(GROUPS).map(([k,n])=>`<button data-act="rGroup" data-k="${k}" aria-pressed="${g===k||g.startsWith('milking_')&&k==='milking'}">${n}</button>`).join('')}</div>${rationMilkSubFilters(g)}
    <div class="panel-box"><div class="rrow small"><span>خوراک</span><span>کیلو</span><span>قیمت روز</span><span>قیمت خرید</span></div>
    ${rows.map(x=>{const f=feedById(x.feedId);if(!f)return'';return `<div class="rrow"><span>${esc(f.name)} <button class="x" style="width:30px;height:30px;font-size:1.2rem;vertical-align:middle" data-act="ratDel" data-id="${x.feedId}" aria-label="حذف از جیره">×</button></span><input data-rk="${x.feedId}" inputmode="decimal" dir="ltr" value="${x.kg?pd(x.kg):''}"><span class="num">${fa((x.kg||0)*f.price)}</span><span class="num">${fa((x.kg||0)*f.buyPrice)}</span></div>`}).join('')||`<div class="empty">برای «${rationLabel(g)}» هنوز جیره‌ای نوشته نشده.</div>`}
-   <div class="rrow" style="font-weight:700"><span>جمع هر راس در روز</span><span></span><span class="num">${fa(tCur)}</span><span class="num">${fa(tBuy)}</span></div></div>
+   <div class="rrow" style="font-weight:700"><span>جمع هر راس در روز</span><span>${fa(tKg)}</span><span class="num">${fa(tCur)}</span><span class="num">${fa(tBuy)}</span></div></div>
+   <div class="facts"><div class="fact"><span>وزن کل جیره روزانه</span><b>${fa(tKg)} کیلو</b></div><div class="fact"><span>هزینه نهایی جیره با قیمت روز</span><b>${money(tCur)}</b></div><div class="fact"><span>قیمت هر کیلو جیره (روز)</span><b>${tKg?money(tCur/tKg):'—'}</b></div><div class="fact"><span>قیمت هر کیلو جیره (خرید)</span><b>${tKg?money(tBuy/tKg):'—'}</b></div></div>
    <div class="btns"><button class="btn sm" data-act="ratAdd">+ افزودن خوراک به جیره</button></div>
    ${tBuy>0&&Math.abs(dp)>=0.5?`<div class="small">جیره با قیمت امروز ${fa(Math.abs(dp))}٪ ${dp>0?'گران‌تر':'ارزان‌تر'} از قیمت خرید است. مبلغ‌ها به تومان و برای یک راس در یک روز است.</div>`:'<div class="small">مبلغ‌ها به تومان و برای یک راس در یک روز است.</div>'}</section>
   ${marketPricesHTML()}
