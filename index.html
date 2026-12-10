@@ -714,7 +714,7 @@ function currentRationGroup(){const g=S.ui.rGroup||'milking';return g==='milking
 function currentRationKey(){return penRationKey(S.ui.rPen||'بدون بهاربند',currentRationGroup())}
 function cowRationRows(c){return rationRows(cowRationGroup(c),(c?.penName||'').trim()||'بدون بهاربند')}
 function cowRationCost(c,mode){return cowRationRows(c).reduce((a,x)=>{const f=feedById(x.feedId);return a+(f?(x.kg||0)*(mode==='buy'?(f.buyPrice||0):(f.price||0)):0)},0)}
-function rationCost(g,mode){return rationRows(g).reduce((a,x)=>{const f=feedById(x.feedId);return a+(f?(x.kg||0)*(mode==='buy'?(f.buyPrice||0):(f.price||0)):0)},0)}
+function rationCost(g,mode,pen){return rationRows(g,pen).reduce((a,x)=>{const f=feedById(x.feedId);return a+(f?(x.kg||0)*(mode==='buy'?(f.buyPrice||0):(f.price||0)):0)},0)}
 function avgMilk(id,days){const t=today(),a=[];for(let k=0;k<(days||7);k++){const v=milkOf(id,addDays(t,-k));if(v>0)a.push(v)}return a.length?a.reduce((p,q)=>p+q,0)/a.length:0}
 function cowEcon(c){const g=S.info[c.id].group,feed=cowRationCost(c),oth=otherCost(),cost=feed+oth,liters=g==='milking'?avgMilk(c.id):0,mp=milkPrice();
   return{g,feed,oth,cost,liters,income:liters*mp,profit:liters*mp-cost,be:mp?cost/mp:0}}
@@ -829,7 +829,7 @@ function rationMilkSubFilters(g){if(g!=='milking'&&!String(g).startsWith('milkin
 function vFeedMain(){
   const g=currentRationGroup(),pen=S.ui.rPen||(rationPenNames().find(n=>n!=='بدون بهاربند')||'بدون بهاربند');S.ui.rPen=pen;const mp=milkPrice(),oc=otherCost(),rows=rationRows(g,pen);
   const tKg=rows.reduce((a,x)=>a+(Number(x.kg)||0),0);
-  const tCur=rationCost(g),tBuy=rationCost(g,'buy'),H=herdEcon();
+  const tCur=rationCost(g,undefined,pen),tBuy=rationCost(g,'buy',pen),H=herdEcon();
   const dp=tBuy>0?(tCur-tBuy)/tBuy*100:0;
   const milkingCows=activeCows().filter(c=>(S.info[c.id]?.group||c.group)==='milking');
   const avgNow=milkingCows.length?milkingCows.reduce((a,c)=>a+cowRationCost(c),0)/milkingCows.length:rationCost('milking');
