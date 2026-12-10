@@ -1,6 +1,6 @@
 // ZARE service worker: app shell is cached, so the app opens without internet.
 // Change VERSION whenever any app file changes, so phones pick up the update.
-const VERSION='zare-v8';
+const VERSION='zare-v9';
 const SHELL=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable.png','./apple-touch-icon.png','./splash.jpg','./logo.jpg','./feed-prices.json'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSION).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
