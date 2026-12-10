@@ -174,12 +174,13 @@ nav.tabs a[aria-current="page"]{color:var(--accent);font-weight:700}
 @media(max-width:390px){.home-grid{gap:8px}.home-tile{padding:10px;min-height:106px}.home-tile-icon{width:36px;height:36px;font-size:1.2rem}.home-tile b{font-size:.86rem}}
 
 .cow-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;position:sticky;top:0;z-index:5;padding:7px;background:var(--bg);border-bottom:1px solid var(--line);margin:0 0 14px}.cow-tab{min-width:0;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--muted);padding:9px 3px;display:flex;flex-direction:column;align-items:center;gap:4px}.cow-tab span{font-size:1.15rem}.cow-tab small{font-size:.68rem;white-space:nowrap}.cow-tab.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:800}.cow-profile{display:flex;align-items:center;gap:13px}.cow-profile h2{margin:0 0 6px;font-size:1.2rem}.cow-profile-tag{font-size:1.55rem;font-weight:900;border-radius:14px;padding:12px 15px;background:var(--surface2);border:1px solid var(--line)}
+.app-icon{width:1.28em;height:1.28em;display:inline-block;vertical-align:-.22em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}.top-tools{display:flex;align-items:center;gap:8px}.top-action{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:38px;height:38px;padding:0 8px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--ink)}.top-action .app-icon{width:19px;height:19px}.top-action:disabled{opacity:.35;cursor:not-allowed}.undo-action span{font-size:.72rem}.top-action[hidden]{display:none}.hub-icon .app-icon{width:30px;height:30px}.hub-mini-icon .app-icon{width:21px;height:21px}.home-tile-icon .app-icon{width:27px;height:27px}
 </style>
 </head>
 <body>
 
 <div class="wrap" dir="rtl" lang="fa">
-  <header class="top"><div style="display:flex;align-items:center;gap:10px;min-width:0"><img class="brand" src="icon-192.png" alt="ZARE"><div style="min-width:0"><h1 id="ttl">گاوداری</h1><div class="date" id="tdate"></div></div></div><a class="gear" href="#more" aria-label="بیشتر"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg></a></header>
+  <header class="top"><div style="display:flex;align-items:center;gap:9px;min-width:0"><button id="backBtn" class="top-action" data-act="goBack" aria-label="بازگشت" hidden><svg class="app-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6M9 12h12"/></svg></button><img class="brand" src="icon-192.png" alt="ZARE"><div style="min-width:0"><h1 id="ttl">گاوداری</h1><div class="date" id="tdate"></div></div></div><div class="top-tools"><button id="undoBtn" class="top-action undo-action" data-act="undo" aria-label="بازگردانی آخرین تغییر" disabled><svg class="app-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h9a7 7 0 0 1 0 14h-2"/></svg><span>برگشت</span></button><a class="gear" href="#more" aria-label="بیشتر"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg></a></div></header>
   <main class="view" id="view"><div class="empty"><b>در حال بارگذاری…</b></div></main>
 </div>
 <nav class="tabs" dir="rtl" aria-label="بخش‌ها"><div class="in" id="tabs"></div></nav>
@@ -235,7 +236,7 @@ document.addEventListener('change',e=>{const df=e.target.closest('.df');if(!df)r
 
 /* ---------- state ---------- */
 const S={cows:[],events:[],rem:[],feeds:[],pay:[],rat:{},set:{},staff:[],exp:[],milk:{},att:{},evBy:{},info:{},ready:{},db:null,user:null,nodb:false,canWrite:true,err:null,slow:false,marketPrices:null,
-  ui:{filter:'all',q:'',showAll:false,evFilter:'all'}};
+  ui:{filter:'all',q:'',showAll:false,evFilter:'all',backHash:''},undoStack:[],undoBusy:false};
 S.ui.milkDate=today();S.ui.staffDate=today();
 {const j=jparts(today());S.ui.month=ytable(j.y).map[j.m*100+1];S.ui.expMonth=S.ui.month}
 const ET={heat:{n:'فحلی',c:'heat'},gnrh:{n:'گناد (GnRH)',c:'heat'},pgf:{n:'پیجی (PGF)',c:'heat'},insem:{n:'تلقیح',c:'info'},preg:{n:'تست آبستنی',c:'info'},dry:{n:'خشک‌کردن',c:'mute'},calving:{n:'زایمان',c:'ok'},treatment:{n:'درمان',c:'crit'},transfer:{n:'انتقال بهاربند',c:'info'}};
@@ -252,20 +253,27 @@ const ICON={
  staff:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.8 0 4.5 2 4.5 5"/>',
  money:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',
  feed:'<path d="M12 21V9M12 9c-2-1-3-3-3-5 2 0 3 2 3 5zm0 0c2-1 3-3 3-5-2 0-3 2-3 5zM12 15c-2-1-4-3-4-5 2 0 4 2 4 5zm0 0c2-1 4-3 4-5-2 0-4 2-4 5z"/>'};
+function appIcon(name){const p={home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',herd:'<path d="M4 8 2 5m18 3 2-3M5 8h14v8a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z"/><path d="M9 13h.01M15 13h.01M10 17h4"/>',grain:'<path d="M12 21V4m0 8C8 12 6 9 6 6c4 0 6 2 6 6Zm0-3c0-4 2-6 6-6 0 3-2 6-6 6Zm0 8c-4 0-6-3-6-6 4 0 6 2 6 6Zm0-3c0-4 2-6 6-6 0 3-2 6-6 6Z"/>',mix:'<path d="M7 3h10M9 3v5l-4 9a3 3 0 0 0 3 4h8a3 3 0 0 0 3-4l-4-9V3"/><path d="M7 14h10"/>',ration:'<path d="M4 7h16M6 7l1 13h10l1-13M9 7V4h6v3M9 12h6"/>',barn:'<path d="m3 10 9-7 9 7v10H3z"/><path d="M8 20v-7h8v7M3 10h18"/>',chart:'<path d="M4 20V4m0 16h17"/><path d="m7 15 4-4 3 2 6-7"/>',coins:'<ellipse cx="9" cy="7" rx="6" ry="3"/><path d="M3 7v5c0 1.7 2.7 3 6 3s6-1.3 6-3V7M15 10c3.3 0 6 1.3 6 3s-2.7 3-6 3M15 16v3c0 1.1 1.8 2 4 2s4-.9 4-2v-6"/>',milk:'<path d="M9 3h6l2 4-1 14H8L7 7z"/><path d="M7 7h10M10 3v4m4-4v4"/>',staff:'<circle cx="9" cy="8" r="3"/><path d="M3 21v-2a6 6 0 0 1 12 0v2m2-11a3 3 0 1 0 0-6m1 9a5 5 0 0 1 3 5v1"/>',money:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 9h.01M18 15h.01"/>',dna:'<path d="M7 3c0 6 10 12 10 18M17 3C17 9 7 15 7 21M8 7h8M6 12h12M8 17h8"/>',clipboard:'<rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V3h6v2M8 10h8M8 14h8M8 18h5"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="m19 13 2 1-2 4-2-1-2 1v2H9v-2l-2-1-2 1-2-4 2-1v-2l-2-1 2-4 2 1 2-1V4h6v2l2 1 2-1 2 4-2 1z"/>',file:'<path d="M6 3h8l5 5v13H6z"/><path d="M14 3v6h5M9 13h7M9 17h7"/>',back:'<path d="m15 18-6-6 6-6M9 12h12"/>',undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h9a7 7 0 0 1 0 14h-2"/>'};return '<svg class="app-icon" viewBox="0 0 24 24" aria-hidden="true">'+(p[name]||p.file)+'</svg>'}
 const TABS=[['home','خانه'],['cows','گاوها'],['milk','شیر'],['staff','کارکنان'],['feed','جیره'],['money','مخارج']];
 function orderedTabs(){const order=Array.isArray(S.set.tabOrder)?S.set.tabOrder:[];return TABS.slice().sort((a,b)=>{const x=order.indexOf(a[0]),y=order.indexOf(b[0]);return (x<0?999:x)-(y<0?999:y)})}
 
 function toast(msg){const t=$('#toast');t.innerHTML=`<span>${esc(msg)}</span>`;clearTimeout(toast.t);toast.t=setTimeout(()=>t.innerHTML='',3200)}
 
 /* ---------- data layer ---------- */
+const UNDO_KEY='zare-undo-v1';
+function loadUndoStack(){try{const a=JSON.parse(localStorage.getItem(UNDO_KEY)||'[]');S.undoStack=Array.isArray(a)?a.slice(-30):[]}catch(_){S.undoStack=[]}}
+function saveUndoStack(){try{localStorage.setItem(UNDO_KEY,JSON.stringify(S.undoStack.slice(-30)))}catch(_){try{S.undoStack=S.undoStack.slice(-10);localStorage.setItem(UNDO_KEY,JSON.stringify(S.undoStack))}catch(__){}}updateUndoButton()}
+function recordUndo(entry){if(S.undoBusy)return;try{if(JSON.stringify(entry).length>70000)return;S.undoStack.push({...entry,at:Date.now()});if(S.undoStack.length>30)S.undoStack.shift();saveUndoStack()}catch(_){}}
+function updateUndoButton(){const b=$('#undoBtn');if(!b)return;b.disabled=!S.undoStack.length||S.undoBusy;b.title=S.undoStack.length?'بازگردانی آخرین تغییر':'تغییری برای بازگردانی نیست';b.setAttribute('aria-label',b.title)}
+loadUndoStack();
 const col=n=>S.db.collection(n);
 const newId=n=>col(n).doc().id;
-async function put(c,id,data){try{await S.db.doc(`${c}/${id}`).set(data)}catch(e){toast('ذخیره نشد. حافظه گوشی پر است یا مرورگر ذخیره را مسدود کرده.');throw e}}
-async function del(c,id){try{await S.db.doc(`${c}/${id}`).delete()}catch(e){toast('حذف نشد.');throw e}}
+async function put(c,id,data){const ref=S.db.doc(`${c}/${id}`);try{const old=await ref.get(),exists=!!old.exists,previous=exists?old.data():null;await ref.set(data);recordUndo({c,id,exists,data:previous})}catch(e){toast('ذخیره نشد. حافظه گوشی پر است یا مرورگر ذخیره را مسدود کرده.');throw e}}
+async function del(c,id){const ref=S.db.doc(`${c}/${id}`);try{const old=await ref.get(),exists=!!old.exists,previous=exists?old.data():null;await ref.delete();if(exists)recordUndo({c,id,exists:true,data:previous})}catch(e){toast('حذف نشد.');throw e}}
 const Q={};
 function qdo(key,fn){Q[key]=(Q[key]||Promise.resolve()).then(fn).catch(()=>toast('ذخیره نشد. حافظه گوشی پر است یا مرورگر ذخیره را مسدود کرده.'));return Q[key]}
-function saveRow(c,date,key,vals){return qdo(c+date,async()=>{const ref=S.db.doc(`${c}/${date}`);const s=await ref.get();
-  if(s.exists)await ref.update({rows:{[key]:vals}});else await ref.set({date,rows:{[key]:vals}})})}
+function saveRow(c,date,key,vals){return qdo(c+date,async()=>{const ref=S.db.doc(`${c}/${date}`),s=await ref.get(),exists=!!s.exists,previous=exists?s.data():null;
+  if(exists)await ref.update({rows:{[key]:vals}});else await ref.set({date,rows:{[key]:vals}});recordUndo({c,id:date,exists,data:previous})})}
 const sumM=r=>r?(r.total!==undefined&&r.total!==null?Number(r.total)||0:(r.m||0)+(r.n||0)+(r.e||0)):0;
 const milkOf=(cowId,date)=>sumM(S.milk[date]?.rows?.[cowId]);
 const dayTotal=date=>{const r=S.milk[date]?.rows;return r?Object.values(r).reduce((a,x)=>a+sumM(x),0):0};
@@ -622,10 +630,10 @@ function vMoney(){
 /* ---------- render ---------- */
 function route(){const h=location.hash.replace('#','');if(h.startsWith('cow-'))return{v:'cow',id:h.slice(4)};if(h.startsWith('worker-'))return{v:'worker',id:h.slice(7)};if(h.startsWith('rationpen-')){let n=h.slice(10);try{n=decodeURIComponent(n)}catch(e){}return{v:'rationPen',name:n}}if(h.startsWith('pen-')){let n=h.slice(4);try{n=decodeURIComponent(n)}catch(e){}return{v:'pen',name:n}}return{v:['herd','cows','pens','milk','staff','money','feed','more','reports','help','repro','cull'].includes(h)?h:'home'}}
 const TITLES={home:'گاوداری زارع',herd:'آمار کل گله',cows:'گاوها',pens:'بهاربندها',pen:'گاوهای بهاربند',rationPen:'جزئیات جیره بهاربند',milk:'ثبت شیر',staff:'کارکنان',money:'مخارج',feed:'جیره و سودآوری',cow:'پرونده گاو',worker:'پرونده کارگر',more:'بیشتر',reports:'گزارش‌ها',help:'راهنما',repro:'تابلوی تلقیح',cull:'حذف و کشتارگاه'};
-const PAGE_ICONS={home:'🏡',herd:'📊',cows:'🐄',pens:'🏠',pen:'🐮',rationPen:'🥣',milk:'🥛',staff:'👷',money:'💰',feed:'🌾',cow:'🐄',worker:'👤',more:'⚙️',reports:'📈',help:'💡',repro:'🧬',cull:'🚩'};
+const PAGE_ICONS={home:'home',herd:'chart',cows:'herd',pens:'barn',pen:'herd',rationPen:'ration',milk:'milk',staff:'staff',money:'money',feed:'grain',cow:'herd',worker:'staff',more:'settings',reports:'chart',help:'file',repro:'dna',cull:'clipboard'};
 function render(){
   const r=route();
-  $('#ttl').textContent=(PAGE_ICONS[r.v]||'📋')+'  '+TITLES[r.v];$('#tdate').textContent=`${wday(today())} ${fdate(today(),true)} · ${pd(nowT())}`;
+  $('#ttl').innerHTML=appIcon(PAGE_ICONS[r.v]||'file')+' '+TITLES[r.v];const back=$('#backBtn');if(back)back.hidden=(r.v==='home'&&!(r.v==='feed'&&(S.ui.feedTab||'home')!=='home'));updateUndoButton();$('#tdate').textContent=`${wday(today())} ${fdate(today(),true)} · ${pd(nowT())}`;
   $('#tabs').innerHTML=orderedTabs().map(([k,n])=>`<a href="#${k}" ${(r.v===k||(k==='cows'&&r.v==='cow')||(k==='staff'&&r.v==='worker'))?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>${n}</a>`).join('');
   const v=$('#view');
   if(S.nodb){v.innerHTML=emptyBox('ذخیره‌سازی در دسترس نیست','مرورگر ذخیره‌سازی را اجازه نمی‌دهد. حالت خصوصی (Private) مرورگر را خاموش کنید.');return}
