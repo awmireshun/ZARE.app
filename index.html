@@ -588,7 +588,7 @@ const milkPrice=()=>S.set.milkPrice||0,otherCost=()=>S.set.otherCost||0;
 const smoney=n=>(n<0?'− ':'')+money(Math.abs(n));
 const feedById=id=>S.feeds.find(f=>f.id===id);
 function cowRationKey(c){return c&&c.group==='milking'&&c.milkingClass?'milking_'+c.milkingClass:(c?.group||'milking')}
-function rationRows(g){const own=S.rat[g]?.rows;if(own&&own.length)return own;if(String(g).startsWith('milking_'))return S.rat.milking?.rows||[];return own||[]}
+function rationRows(g){const own=S.rat[g];if(own&&Array.isArray(own.rows))return own.rows;if(String(g).startsWith('milking_'))return S.rat.milking?.rows||[];return own?.rows||[]}
 function rationLabel(g){if(String(g).startsWith('milking_'))return 'شیرده · '+(MILK_CLASSES[g.slice(8)]||'');return GROUPS[g]||g}
 function currentRationKey(){const g=S.ui.rGroup||'milking';return g==='milking'&&S.ui.rMilkClass?'milking_'+S.ui.rMilkClass:g}
 function rationCost(g,mode){return rationRows(g).reduce((a,x)=>{const f=feedById(x.feedId);return a+(f?(x.kg||0)*(mode==='buy'?(f.buyPrice||0):(f.price||0)):0)},0)}
