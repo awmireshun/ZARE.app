@@ -381,11 +381,47 @@ function vPens(){
   activeCows().forEach(c=>{const name=(c.penName||'').trim()||'بدون بهاربند';groups[name]=(groups[name]||0)+1});
   const names=Object.keys(groups).sort((a,b)=>a.localeCompare(b,'fa'));
   const transfers=S.events.filter(e=>e.type==='transfer').sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.createdAt||0)-(a.createdAt||0)).slice(0,30);
-  return `<section class="sec"><div class="btns"><a class="btn" href="#cows">← فهرست همه گاوها</a></div>
+  return `<section class="sec"><div class="btns"><a class="btn" href="#cows">← فهرست همه گاوها</a><a class="btn primary" href="#herd">آمار تفکیکی کل گله</a></div>
     <div class="stats"><div class="stat"><b>${fa(activeCows().length)}</b><span>کل دام فعال</span></div><div class="stat"><b>${fa(names.length)}</b><span>تعداد بهاربندها</span></div></div>
     <div class="panel-box">${names.length?names.map(n=>`<a class="row" href="#pen-${encodeURIComponent(n)}"><span class="grow"><b>${esc(n)}</b><div class="small">مشاهده گاوهای این بهاربند</div></span><span class="tag">${fa(groups[n])}</span><span>‹</span></a>`).join(''):emptyBox('هنوز گاوی ثبت نشده','برای شروع، گاوها را ثبت و نام بهاربندشان را مشخص کنید.')}</div>
   </section>
   <section class="sec"><h2>گزارش انتقال‌ها</h2><div class="panel-box">${transfers.length?transfers.map(e=>{const c=S.cows.find(x=>x.id===e.cowId);return `<div class="row"><span class="grow"><b>گاو ${esc(c?.tag||e.cowTag||'—')}</b><div class="small">${esc(e.fromPen||'بدون بهاربند')} ← ${esc(e.toPen||'بدون بهاربند')}<br>${fdate(e.date,true)} · علت: ${esc(e.reason||'—')}</div></span></div>`}).join(''):emptyBox('انتقالی ثبت نشده','گزارش هر انتقال پس از ثبت در این بخش نمایش داده می‌شود.')}</div></section>`;
+}
+function vHerdCount(){
+  const cows=activeCows(),infos=cows.map(c=>({c,i:S.info[c.id]}));
+  const females=infos.filter(x=>x.c.sex!=='m');
+  const males=infos.filter(x=>x.c.sex==='m');
+  const waiting=x=>x.i.repro==='pregnant'&&x.i.due&&diff(x.i.due,today())<=20;
+  const femaleWait=females.filter(waiting);
+  const femaleCalves=females.filter(x=>x.i.group==='calf');
+  const femaleMilking=females.filter(x=>x.i.group==='milking'&&!waiting(x));
+  const femaleDry=females.filter(x=>x.i.group==='dry'&&!waiting(x));
+  const femaleHeifers=females.filter(x=>x.i.group==='heifer'&&!waiting(x));
+  const otherFemales=females.filter(x=>!['calf','milking','dry','heifer'].includes(x.i.group)&&!waiting(x));
+  const maleCalves=males.filter(x=>x.i.group==='calf');
+  const maleFattening=males.filter(x=>x.i.group!=='calf');
+  const pregnant=females.filter(x=>x.i.group!=='calf'&&x.i.repro==='pregnant').length;
+  const open=females.filter(x=>x.i.group!=='calf'&&x.i.repro==='open').length;
+  const stat=(n,label)=>`<div class="stat"><b>${fa(n)}</b><span>${label}</span></div>`;
+  const line=(n,label)=>`<div class="row"><span class="grow">${label}</span><b class="num">${fa(n)} رأس</b></div>`;
+  return `<section class="sec">
+    <div class="btns"><a class="btn" href="#pens">← فهرست بهاربندها</a><a class="btn" href="#cows">فهرست دام‌ها</a></div>
+    <div class="stats">${stat(cows.length,'جمع کل گله')}${stat(females.length,'کل ماده')}${stat(males.length,'کل نر')}</div>
+  </section>
+  <section class="sec"><h2>دام‌های ماده</h2><div class="panel-box">
+    ${line(femaleMilking.length,'دوشا / شیرده')}
+    ${line(femaleDry.length,'خشک')}
+    ${line(femaleHeifers.length,'تلیسه')}
+    ${line(femaleWait.length,'انتظار زایش (۲۰ روز مانده یا موعد گذشته)')}
+    ${line(femaleCalves.length,'گوساله ماده')}
+    ${otherFemales.length?line(otherFemales.length,'سایر ماده‌ها / نیازمند تعیین گروه'):''}
+    <div class="pad"><div class="small" style="font-weight:700;margin-bottom:8px">وضعیت آبستنی ماده‌های بالغ</div><div class="stats">${stat(pregnant,'حامله / آبستن')}${stat(open,'خالی / غیرحامله')}</div><div class="small" style="margin-top:8px">این دو عدد وضعیت تولیدمثلی را نشان می‌دهند و زیرمجموعه تعداد ماده‌ها هستند؛ با گروه‌های بالا جمع نمی‌شوند.</div></div>
+  </div></section>
+  <section class="sec"><h2>دام‌های نر</h2><div class="panel-box">
+    ${line(maleCalves.length,'گوساله نر')}
+    ${line(maleFattening.length,'پرواربند / نر بالغ')}
+  </div></section>
+  <section class="sec"><div class="panel-box pad small">آمار فقط از دام‌های فعال محاسبه می‌شود؛ دام‌های خارج‌شده از گله در جمع کل نیستند. «انتظار زایش» بر اساس موعد زایمان ثبت‌شده و ۲۰ روز پایانی آبستنی محاسبه می‌شود.</div></section>`;
 }
 function vPen(name){
   const pen=name==='بدون بهاربند'?'':name;
@@ -519,8 +555,8 @@ function vMoney(){
    <div class="small">هزینه درمان هر گاو و پرداخت به کارگران را در پرونده خودشان بنویسید؛ به‌صورت خودکار در جمع بالا حساب می‌شود و دوباره ثبتشان نکنید.</div></section>`}
 
 /* ---------- render ---------- */
-function route(){const h=location.hash.replace('#','');if(h.startsWith('cow-'))return{v:'cow',id:h.slice(4)};if(h.startsWith('worker-'))return{v:'worker',id:h.slice(7)};if(h.startsWith('pen-')){let n=h.slice(4);try{n=decodeURIComponent(n)}catch(e){}return{v:'pen',name:n}}return{v:['cows','pens','milk','staff','money','feed','more','reports','help','repro','cull'].includes(h)?h:'home'}}
-const TITLES={home:'گاوداری زارع',cows:'گاوها',pens:'بهاربندها',pen:'گاوهای بهاربند',milk:'ثبت شیر',staff:'کارکنان',money:'مخارج',feed:'جیره و سودآوری',cow:'پرونده گاو',worker:'پرونده کارگر',more:'بیشتر',reports:'گزارش‌ها',help:'راهنما',repro:'تابلوی تلقیح',cull:'حذف و کشتارگاه'};
+function route(){const h=location.hash.replace('#','');if(h.startsWith('cow-'))return{v:'cow',id:h.slice(4)};if(h.startsWith('worker-'))return{v:'worker',id:h.slice(7)};if(h.startsWith('pen-')){let n=h.slice(4);try{n=decodeURIComponent(n)}catch(e){}return{v:'pen',name:n}}return{v:['herd','cows','pens','milk','staff','money','feed','more','reports','help','repro','cull'].includes(h)?h:'home'}}
+const TITLES={home:'گاوداری زارع',herd:'آمار کل گله',cows:'گاوها',pens:'بهاربندها',pen:'گاوهای بهاربند',milk:'ثبت شیر',staff:'کارکنان',money:'مخارج',feed:'جیره و سودآوری',cow:'پرونده گاو',worker:'پرونده کارگر',more:'بیشتر',reports:'گزارش‌ها',help:'راهنما',repro:'تابلوی تلقیح',cull:'حذف و کشتارگاه'};
 function render(){
   const r=route();
   $('#ttl').textContent=TITLES[r.v];$('#tdate').textContent=`${wday(today())} ${fdate(today(),true)} · ${pd(nowT())}`;
@@ -531,7 +567,7 @@ function render(){
   if(!need.every(k=>S.ready[k])){v.innerHTML=emptyBox(S.err?'خطا در بارگذاری اطلاعات':'در حال بارگذاری…',S.slow?'اتصال کند است. اطلاعات ممکن است کامل نباشد.':'');if(!S.err&&!S.slow)return}
   rebuild();
   const ban=S.canWrite===false?'<div class="banner">فقط اجازه مشاهده دارید. برای ثبت اطلاعات باید دسترسی «مشارکت‌کننده» بگیرید.</div>':'';
-  v.innerHTML=ban+(r.v==='home'?homeBanners():'')+({home:vHome,cows:vCows,pens:vPens,pen:()=>vPen(r.name),milk:vMilk,staff:vStaff,money:vMoney,feed:vFeed,cow:()=>vCow(r.id),worker:()=>vWorker(r.id),more:vMore,reports:vReports,help:vHelp,repro:vRepro,cull:vCull})[r.v]();
+  v.innerHTML=ban+(r.v==='home'?homeBanners():'')+({home:vHome,herd:vHerdCount,cows:vCows,pens:vPens,pen:()=>vPen(r.name),milk:vMilk,staff:vStaff,money:vMoney,feed:vFeed,cow:()=>vCow(r.id),worker:()=>vWorker(r.id),more:vMore,reports:vReports,help:vHelp,repro:vRepro,cull:vCull})[r.v]();
   if(r.v==='cow')loadGallery(r.id);if(r.v==='more')fillStorage();
 }
 let pend=false;
