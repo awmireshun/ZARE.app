@@ -318,6 +318,7 @@ const reproChip=i=>i.repro==='pregnant'?`<span class="chip info">آبستن${i.g
 function chipsOf(i){let h=`<span class="chip ${i.group==='milking'?'ok':''}">${GROUPS[i.group]||'—'}${i.dim!=null?` · ${fa(i.dim)} روز`:''}</span>`+reproChip(i);
   if(i.group==='milking'&&i.cow.milkingClass&&MILK_CLASSES[i.cow.milkingClass])h+=`<span class="chip info">${MILK_CLASSES[i.cow.milkingClass]}</span>`;
   if(i.sick)h+='<span class="chip crit">بیمار</span>';
+  if(i.cow.penName)h+=`<span class="chip">بهاربند ${esc(i.cow.penName)}</span>`;
   if(i.cow.pen)h+=`<span class="chip ${i.cow.pen==='super'?'ok':'warn'}">${i.cow.pen==='super'?'گروه سوپر':'گروه جداشده'}</span>`;
   if(i.withdrawUntil)h+='<span class="chip warn">منع مصرف شیر</span>';
   if(i.flags.some(f=>f.sev==='heat'))h+='<span class="chip heat">فحلی</span>';
@@ -686,8 +687,8 @@ function feedHerdSection(){
   return `<section class="sec"><h2>مصرف روزانه خوراک کل گاوداری</h2>
    <div class="stats"><div class="stat"><b>${fa(H.totalKg)} کیلو</b><span>وزن کل خوراک تمام بهاربندها</span></div><div class="stat"><b>${money(H.totalCost)}</b><span>هزینه کل با قیمت روز</span></div><div class="stat"><b>${money(H.totalBuy)}</b><span>هزینه کل با قیمت خرید ثبت‌شده</span></div></div>
    <div class="small">محاسبه بر اساس جیره روزانه هر گروه و تعداد دام‌های فعال است. دام بدون نام بهاربند در ردیف جداگانه محاسبه می‌شود.</div>
-   <div class="panel-box tablewrap"><table><thead><tr><th>بهاربند</th><th class="n">تعداد رأس</th><th class="n">کیلو در روز</th><th class="n">هزینه روزانه</th><th class="n">هزینه خرید</th></tr></thead><tbody>
-   ${H.pens.map(p=>`<tr><td>${esc(p.name)}</td><td class="n">${fa(p.heads)}</td><td class="n">${fa(p.kg)}</td><td class="n">${money(p.cost)}</td><td class="n">${money(p.buy)}</td></tr>`).join('')||'<tr><td colspan="5">هنوز دامی ثبت نشده است.</td></tr>'}</tbody></table></div>
+   <div class="panel-box tablewrap"><table><thead><tr><th>بهاربند</th><th class="n">تعداد رأس</th><th class="n">کیلو کل</th><th class="n">کیلو هر رأس</th><th class="n">هزینه کل روزانه</th><th class="n">هزینه هر رأس</th><th class="n">هزینه خرید کل</th></tr></thead><tbody>
+   ${H.pens.map(p=>`<tr><td>${esc(p.name)}</td><td class="n">${fa(p.heads)}</td><td class="n">${fa(p.kg)}</td><td class="n">${fa(p.heads?p.kg/p.heads:0)}</td><td class="n">${money(p.cost)}</td><td class="n">${money(p.heads?p.cost/p.heads:0)}</td><td class="n">${money(p.buy)}</td></tr>`).join('')||'<tr><td colspan="5">هنوز دامی ثبت نشده است.</td></tr>'}</tbody></table></div>
   </section>`;
 }
 function vFeedMain(){
