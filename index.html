@@ -274,6 +274,7 @@ function cowInfo(cow){
     if(li){
       const pr=ev.filter(e=>e.type==='preg'&&e.date>=li.date);const lp=pr[pr.length-1];
       const heatAfter=lh&&lh.date>li.date;
+      info.lastPreg=lp||null;
       if(lp&&lp.result==='pos'&&!(heatAfter&&lh.date>lp.date)){info.repro='pregnant';info.gest=diff(t,li.date);info.due=addDays(li.date,283);info.dryDate=addDays(li.date,223)}
       else if((lp&&lp.result==='neg')||heatAfter)info.repro='open';
       else{info.repro='inseminated';info.sinceIns=diff(t,li.date)}
@@ -295,6 +296,7 @@ function cowInfo(cow){
     else if(info.dim!==null&&info.dim>=60&&info.repro==='open')F('info',`${fa(info.dim)} روز از زایمان گذشته و تلقیحی ثبت نشده`);
   }
   if(info.repro==='inseminated'&&info.sinceIns>=35)F('warn',`${fa(info.sinceIns)} روز از تلقیح گذشته. تست آبستنی انجام شود`);
+  if(info.repro==='pregnant'&&info.lastPreg?.stage!=='confirm'&&info.gest>=60)F('warn','تست تأییدی آبستنی موعدش رسیده؛ نتیجه را ثبت کنید');
   if(info.repro==='pregnant'){
     const dd=diff(info.due,t);
     if(dd<=21&&dd>=-10)F('warn',dd>=0?`نزدیک زایمان (حدود ${fdate(info.due)}، ${fa(dd)} روز مانده)`:`از موعد زایمان ${fa(-dd)} روز گذشته`);
@@ -405,6 +407,7 @@ function vCow(id){
   <section class="sec"><h2>ثبت رویداد جدید</h2><div class="btns">${Object.keys(ET).map(k=>`<button class="btn sm" data-act="newEv" data-t="${k}" data-id="${id}">+ ${ET[k].n}</button>`).join('')}</div></section>
   ${econSection(i)}
   <section class="sec"><h2>شیر ۱۴ روز اخیر (لیتر)</h2><div class="panel-box">${rec.length?bars(mv):emptyBox('هنوز شیری برای این گاو ثبت نشده','از بخش «شیر» ثبت کنید.')}</div></section>
+  <section class="sec"><h2>عملیات تولیدمثل</h2><div class="btns"><button class="btn" data-act="quickEv" data-t="insem" data-id="${id}">+ ثبت تلقیح</button><button class="btn" data-act="quickEv" data-t="preg" data-id="${id}">+ ثبت تست آبستنی</button></div></section>
   <section class="sec"><h2>سابقه</h2><div class="filters">${[['all','همه'],...Object.keys(ET).map(k=>[k,ET[k].n])].map(([k,n])=>`<button data-act="evFilter" data-k="${k}" aria-pressed="${S.ui.evFilter===k}">${n}</button>`).join('')}</div>
    <div class="panel-box">${evs.length?evs.map(e=>`<button class="row" data-act="editEv" data-id="${e.id}"><span class="chip ${ET[e.type]?.c||''}">${ET[e.type]?.n||e.type}</span><span class="grow">${esc(evLine(e))}<div class="small">${fdate(e.date,true)}${e.time?` · ساعت ${pd(e.time)}`:''}</div></span></button>`).join(''):emptyBox('رویدادی ثبت نشده')}</div></section>`}
 function evLine(e){
@@ -412,7 +415,7 @@ function evLine(e){
   if(e.type==='treatment')return `${e.disease||'درمان'}${e.drug?` · ${e.drug}`:''}${e.done===false?' · ادامه دارد':' · پایان یافته'}${e.withdraw?` · منع مصرف ${fa(e.withdraw)} روز`:''}${e.cost?` · ${money(e.cost)}`:''}${e.vet?` · ${e.vet}`:''}${e.note?` · ${e.note}`:''}`;
   if(e.type==='insem')return `${e.semen?`اسپرم ${e.semen}`:'تلقیح'}${e.tech?` · ${e.tech}`:''}${e.note?` · ${e.note}`:''}`;
   if(e.type==='gnrh'||e.type==='pgf')return `${e.drug||ET[e.type].n}${e.note?` · ${e.note}`:''}`;
-  if(e.type==='preg')return e.result==='pos'?'آبستن است':'آبستن نیست';
+  if(e.type==='preg')return `${e.stage==='confirm'?'تست تأییدی':'تست اول'}: ${e.result==='pos'?'آبستن است':e.result==='neg'?'آبستن نیست':'مشکوک'}${e.method?` · ${({ultrasound:'سونوگرافی',rectal:'رکتال',blood:'خون',milk:'شیر',other:'سایر'})[e.method]||''}`:''}`;
   return e.note||'';}
 
 function vMilk(){
@@ -464,8 +467,8 @@ function vMoney(){
    <div class="small">هزینه درمان هر گاو و پرداخت به کارگران را در پرونده خودشان بنویسید؛ به‌صورت خودکار در جمع بالا حساب می‌شود و دوباره ثبتشان نکنید.</div></section>`}
 
 /* ---------- render ---------- */
-function route(){const h=location.hash.replace('#','');if(h.startsWith('cow-'))return{v:'cow',id:h.slice(4)};if(h.startsWith('worker-'))return{v:'worker',id:h.slice(7)};return{v:['cows','milk','staff','money','feed','more','reports','help'].includes(h)?h:'home'}}
-const TITLES={home:'گاوداری زارع',cows:'گاوها',milk:'ثبت شیر',staff:'کارکنان',money:'مخارج',feed:'جیره و سودآوری',cow:'پرونده گاو',worker:'پرونده کارگر',more:'بیشتر',reports:'گزارش‌ها',help:'راهنما'};
+function route(){const h=location.hash.replace('#','');if(h.startsWith('cow-'))return{v:'cow',id:h.slice(4)};if(h.startsWith('worker-'))return{v:'worker',id:h.slice(7)};return{v:['cows','milk','staff','money','feed','more','reports','help','repro'].includes(h)?h:'home'}}
+const TITLES={home:'گاوداری زارع',cows:'گاوها',milk:'ثبت شیر',staff:'کارکنان',money:'مخارج',feed:'جیره و سودآوری',cow:'پرونده گاو',worker:'پرونده کارگر',more:'بیشتر',reports:'گزارش‌ها',help:'راهنما',repro:'تابلوی تلقیح'};
 function render(){
   const r=route();
   $('#ttl').textContent=TITLES[r.v];$('#tdate').textContent=`${wday(today())} ${fdate(today(),true)} · ${pd(nowT())}`;
@@ -476,7 +479,7 @@ function render(){
   if(!need.every(k=>S.ready[k])){v.innerHTML=emptyBox(S.err?'خطا در بارگذاری اطلاعات':'در حال بارگذاری…',S.slow?'اتصال کند است. اطلاعات ممکن است کامل نباشد.':'');if(!S.err&&!S.slow)return}
   rebuild();
   const ban=S.canWrite===false?'<div class="banner">فقط اجازه مشاهده دارید. برای ثبت اطلاعات باید دسترسی «مشارکت‌کننده» بگیرید.</div>':'';
-  v.innerHTML=ban+(r.v==='home'?homeBanners():'')+({home:vHome,cows:vCows,milk:vMilk,staff:vStaff,money:vMoney,feed:vFeed,cow:()=>vCow(r.id),worker:()=>vWorker(r.id),more:vMore,reports:vReports,help:vHelp})[r.v]();
+  v.innerHTML=ban+(r.v==='home'?homeBanners():'')+({home:vHome,cows:vCows,milk:vMilk,staff:vStaff,money:vMoney,feed:vFeed,cow:()=>vCow(r.id),worker:()=>vWorker(r.id),more:vMore,reports:vReports,help:vHelp,repro:vRepro})[r.v]();
   if(r.v==='cow')loadGallery(r.id);if(r.v==='more')fillStorage();
 }
 let pend=false;
@@ -517,7 +520,7 @@ function openCowSheet(c){
     if(!c)location.hash='#cow-'+id;return true},
    onDelete:c?async()=>{for(const e of (S.evBy[c.id]||[]))await del('events',e.id);await del('cows',c.id);location.hash='#cows';return true}:null})}
 
-function evForm(type,e,cowId){e=e||{};const cowSel=cowId?'':fld('گاو',sel('f_cow',[['','انتخاب کنید…'],...activeCows().filter(c=>c.sex!=='m').sort((a,b)=>String(a.tag).localeCompare(String(b.tag),'fa',{numeric:true})).map(c=>[c.id,cowName(c)])],''));
+function evForm(type,e,cowId,opts={}){e={...(e||{}),...opts};const cowSel=cowId?'':fld('گاو',sel('f_cow',[['','انتخاب کنید…'],...activeCows().filter(c=>c.sex!=='m').sort((a,b)=>String(a.tag).localeCompare(String(b.tag),'fa',{numeric:true})).map(c=>[c.id,cowName(c)])],''));
   let x='';
   if(type==='calving')x=`<div class="two">${fld('جنس گوساله',sel('f_sex',[['f','ماده'],['m','نر'],['x','مرده‌زا']],e.sex||'f'))}${fld('نوع زایمان',sel('f_ease',[['normal','عادی'],['assisted','با کمک'],['hard','سخت']],e.ease||'normal'))}</div>${fld('شماره گوش گوساله',inp('f_calf',e.calfTag))}
      ${e.id?'':`<label class="check"><input type="checkbox" id="f_addcalf" checked> گوساله را به‌عنوان دام جدید هم ثبت کن</label>`}`;
@@ -526,18 +529,18 @@ function evForm(type,e,cowId){e=e||{};const cowSel=cowId?'':fld('گاو',sel('f_
      ${fld('روز منع مصرف شیر',inp('f_wd',e.withdraw?pd(e.withdraw):'','اگر ندارد خالی بماند','inputmode="numeric" dir="ltr"'))}
      <label class="check"><input type="checkbox" id="f_done"${e.done!==false&&e.id?' checked':''}> درمان تمام شده</label>`;
   if(type==='insem')x=`<div class="two">${fld('اسپرم / پدر',inp('f_semen',e.semen))}${fld('تلقیح‌کننده',inp('f_tech',e.tech))}</div>`;
-  if(type==='preg')x=fld('نتیجه تست',sel('f_res',[['pos','آبستن است'],['neg','آبستن نیست']],e.result||'pos'));
+  if(type==='preg')x=`<div class="two">${fld('مرحله تست',sel('f_stage',[['first','تست اول (حدود روز ۳۵)'],['confirm','تست تأییدی (حدود روز ۶۰)']],e.stage||'first'))}${fld('روش تشخیص',sel('f_method',[['ultrasound','سونوگرافی'],['rectal','معاینه / رکتال'],['blood','آزمایش خون'],['milk','آزمایش شیر'],['other','سایر']],e.method||'ultrasound'))}</div>${fld('نتیجه تست',sel('f_res',[['pos','آبستن است'],['neg','آبستن نیست'],['uncertain','مشکوک / نیاز به تکرار']],e.result||'pos'))}`;
   if(type==='gnrh'||type==='pgf')x=fld('نام دارو و دوز',inp('f_drug',e.drug,type==='pgf'?'مثلاً کلوپروستنول ۲ میلی‌لیتر':'مثلاً بوسرلین ۲ میلی‌لیتر'));
   return `<div class="form">${cowSel}<div class="two">${fld('تاریخ',dateField('f_date',e.date||today()))}${fld('ساعت',`<input type="time" id="f_time" value="${e.time||nowT()}">`)}</div>${x}${fld('یادداشت',`<textarea id="f_note">${esc(e.note||'')}</textarea>`)}</div>`}
-function openEvSheet(type,cowId,e){
-  openSheet((e?'ویرایش ':'ثبت ')+ET[type].n,evForm(type,e,cowId),{noFocus:!!cowId,onSave:async()=>{
+function openEvSheet(type,cowId,e,opts={}){
+  openSheet((e?'ویرایش ':'ثبت ')+ET[type].n,evForm(type,e,cowId,opts),{noFocus:!!cowId,onSave:async()=>{
     const cid=cowId||val('f_cow');if(!cid){toast('گاو را انتخاب کنید.');return false}
     const d={cowId:cid,type,date:dval('f_date'),time:val('f_time')||nowT(),note:val('f_note'),createdAt:e?.createdAt||Date.now()};
     if(type==='gnrh'||type==='pgf')d.drug=val('f_drug');
     if(type==='calving'){d.sex=val('f_sex');d.ease=val('f_ease');d.calfTag=val('f_calf')}
     if(type==='treatment'){d.disease=val('f_dis');d.drug=val('f_drug');d.vet=val('f_vet');d.cost=toNum(val('f_cost'),true);d.withdraw=Math.round(toNum(val('f_wd')));d.done=!!$('#f_done').checked}
     if(type==='insem'){d.semen=val('f_semen');d.tech=val('f_tech')}
-    if(type==='preg')d.result=val('f_res');
+    if(type==='preg'){d.result=val('f_res');d.stage=val('f_stage')||'first';d.method=val('f_method')||'ultrasound'}
     await put('events',e?.id||newId('events'),d);
     if(!e)await autoRem(d);
     if(type==='calving'&&!e&&$('#f_addcalf')?.checked&&d.calfTag&&d.sex!=='x'){
@@ -784,8 +787,13 @@ async function autoRem(d){
   const info=S.info[d.cowId];let n=0;const t=d.time||'08:00';
   const mk=async o=>{if(await addRem({cowId:d.cowId,auto:true,...o}))n++};
   if(d.type==='heat'&&info&&info.repro!=='pregnant')await mk({kind:'insem',title:'تلقیح (حدود ۱۲ ساعت پس از شروع فحلی)',...addMin(d.date,t,720)});
-  if(d.type==='insem'){await mk({kind:'preg',title:'تست آبستنی',date:addDays(d.date,35),time:'08:00'});await mk({kind:'custom',title:'مراقب فحلی برگشتی باشید',date:addDays(d.date,21),time:'06:00'})}
-  if(d.type==='preg'&&d.result==='pos'&&info?.lastInsem)await mk({kind:'dry',title:'خشک‌کردن (حدود ۶۰ روز مانده به زایمان)',date:addDays(info.lastInsem.date,223),time:'08:00'});
+  if(d.type==='insem'){await mk({kind:'preg',stage:'first',title:'تست اول آبستنی (حدود ۳۵ روز پس از تلقیح)',date:addDays(d.date,35),time:'08:00'});await mk({kind:'custom',title:'مراقب فحلی برگشتی باشید',date:addDays(d.date,21),time:'06:00'})}
+  if(d.type==='preg'&&info?.lastInsem){
+    const stage=d.stage||'first';
+    if(d.result==='pos'&&stage==='first'){const standard=addDays(info.lastInsem.date,60),next=standard>today()?standard:addDays(today(),7);await mk({kind:'preg',stage:'confirm',title:'تست تأییدی آبستنی (حدود روز ۶۰)',date:next,time:'08:00'})}
+    else if(d.result==='uncertain')await mk({kind:'preg',stage:stage==='confirm'?'confirm':'first',title:'تکرار تست آبستنی (نتیجه قبلی مشکوک)',date:addDays(d.date,7),time:'08:00'});
+    else if(d.result==='pos'&&stage==='confirm')await mk({kind:'dry',title:'خشک‌کردن (حدود ۶۰ روز مانده به زایمان)',date:addDays(info.lastInsem.date,223),time:'08:00'});
+  }
   if(d.type==='calving')await mk({kind:'custom',title:'معاینه رحم و کنترل پس از زایمان',date:addDays(d.date,30),time:'08:00'});
   if(n)toast(`${fa(n)} یادآوری ساخته شد.`)}
 function remSection(cowId){
@@ -829,7 +837,7 @@ document.addEventListener('click',async e=>{
     case 'addCow':openCowSheet();break;
     case 'editCow':openCowSheet(S.cows.find(c=>c.id===id));break;
     case 'newEv':openEvSheet(b.dataset.t,id);break;
-    case 'quickEv':openEvSheet(b.dataset.t,null);break;
+    case 'quickEv':openEvSheet(b.dataset.t,b.dataset.id||null);break;
     case 'editEv':{const ev=S.events.find(x=>x.id===id);if(ev)openEvSheet(ev.type,ev.cowId,ev);break}
     case 'summary':{const txt=summaryText(id);openSheet('خلاصه پرونده',`<textarea id="sumtxt" readonly style="min-height:260px">${esc(txt)}</textarea>`,{extra:'<button class="btn primary" data-act="copy">کپی متن</button>'});break}
     case 'copy':{const ta=$('#sumtxt');ta.select();try{await navigator.clipboard.writeText(ta.value);toast('کپی شد.')}catch(_){toast('متن انتخاب شد. کپی کنید.')}break}
@@ -845,7 +853,7 @@ document.addEventListener('click',async e=>{
       await put('reminders',id,{...r,done:true,doneAt:Date.now()});
       if(r.cowId&&['gnrh','pgf','dry','insem'].includes(r.kind)){const ev={cowId:r.cowId,type:r.kind,date:today(),time:nowT()};
         await put('events',newId('events'),{...ev,note:'ثبت از یادآوری',createdAt:Date.now()});toast('انجام شد و در پرونده ثبت شد.');await autoRem(ev)}
-      else if(r.cowId&&r.kind==='preg')openEvSheet('preg',r.cowId);else toast('انجام شد.')}catch(_){}break}
+      else if(r.cowId&&r.kind==='preg')openEvSheet('preg',r.cowId,null,{stage:r.stage||'first',date:r.date});else toast('انجام شد.')}catch(_){}break}
     case 'addPhoto':$('#photoIn')?.click();break;
     case 'photo':{const p=(S.gal||[]).find(x=>x.id===id);if(!p)break;openSheet('عکس گاو',`<img src="${p.data}" alt="عکس گاو" style="width:100%;border-radius:10px">`,{onDelete:async()=>{await del('photos',id);loadGallery(route().id);return true}});break}
     case 'feedTab':S.ui.feedTab=b.dataset.k;render();break;
@@ -1020,8 +1028,15 @@ async function fillStorage(){
     const mb=x=>fa(x/1048576);
     el.innerHTML=`حجم اطلاعات: ${mb(e.usage||0)} مگابایت از حدود ${mb(e.quota||0)} مگابایت<br>${p?'ذخیره‌سازی دائمی فعال است.':'مرورگر ممکن است در کمبود فضا اطلاعات را پاک کند. برنامه را روی صفحه اصلی نصب کنید و فایل پشتیبان بگیرید.'}`}
   catch(_){el.textContent='اطلاعات فضا در این مرورگر در دسترس نیست.'}}
+function vRepro(){
+  const rows=activeCows().filter(c=>S.info[c.id]?.female).map(c=>{const i=S.info[c.id],ins=i.lastInsem,tests=ins?i.ev.filter(e=>e.type==='preg'&&e.date>=ins.date):[];const first=tests.filter(e=>e.stage!=='confirm').slice(-1)[0],confirm=tests.filter(e=>e.stage==='confirm').slice(-1)[0];return{c,i,ins,first,confirm}}).sort((a,b)=>a.ins&&b.ins?b.ins.date.localeCompare(a.ins.date):a.ins?-1:b.ins?1:String(a.c.tag).localeCompare(String(b.c.tag),'fa',{numeric:true}));
+  const result=e=>!e?'ثبت نشده':e.result==='pos'?'آبستن':e.result==='neg'?'خالی':'مشکوک';
+  return `<section class="sec"><div class="panel-box pad"><div class="small">برنامه پیشنهادی: تست اول ۳۵ روز بعد از تلقیح؛ در صورت مثبت شدن، تست تأییدی حدود روز ۶۰؛ خشکی حدود ۶۰ روز پیش از زایمان. زمان دقیق تشخیص را دامپزشک و روش تست تعیین می‌کند.</div><div class="btns" style="margin-top:10px"><button class="btn primary" data-act="quickEv" data-t="insem">+ ثبت تلقیح</button><button class="btn" data-act="remNew">+ یادآوری</button></div></div></section>
+  <section class="sec"><h2>گاوها و وضعیت تلقیح</h2><div class="panel-box">${rows.length?rows.map(({c,i,ins,first,confirm})=>`<div class="row" style="align-items:flex-start"><div class="grow"><b>گاو ${esc(c.tag)}${c.name?` · ${esc(c.name)}`:''}</b><div class="small">آخرین تلقیح: ${ins?fdate(ins.date,true):'ثبت نشده'}${ins?.semen?` · اسپرم ${esc(ins.semen)}`:''}${ins?.tech?` · ${esc(ins.tech)}`:''}</div><div class="chips" style="margin-top:5px"><span class="chip info">تست اول: ${result(first)}</span><span class="chip ${confirm?.result==='pos'?'ok':'info'}">تأییدی: ${result(confirm)}</span>${i.repro==='pregnant'?'<span class="chip ok">آبستن</span>':i.repro==='inseminated'?'<span class="chip warn">در انتظار تست</span>':'<span class="chip">خالی</span>'}</div><div class="small">موعد تست اول: ${ins?fdate(addDays(ins.date,35),true):'—'} · تست تأییدی: ${ins?fdate(addDays(ins.date,60),true):'—'}<br>موعد زایمان: ${i.due?fdate(i.due,true):'—'} · خشکی: ${i.dryDate?fdate(i.dryDate,true):'—'}</div></div><div class="btns" style="flex-direction:column"><button class="btn sm" data-act="quickEv" data-t="insem" data-id="${c.id}">تلقیح</button><button class="btn sm" data-act="quickEv" data-t="preg" data-id="${c.id}">تست</button><a class="btn sm" href="#cow-${c.id}">پرونده</a></div></div>`).join(''):emptyBox('دام ماده‌ای ثبت نشده','ابتدا دام ماده را در بخش گاوها ثبت کنید.')}</div></section>
+  ${remSection()}`}
 function vMore(){
   return `<section class="sec"><div class="panel-box">
+   <a class="row" href="#repro"><span class="grow"><b>تابلوی تلقیح و آبستنی</b><div class="small">تاریخ تلقیح، تست اول و تأییدی، نتیجه، موعد زایمان و خشکی</div></span><span>‹</span></a>
    <a class="row" href="#reports"><span class="grow"><b>گزارش‌ها</b><div class="small">روزانه، هفتگی و ماهانه: شیر، مخارج، حضور و غیاب، رویدادها</div></span><span>‹</span></a>
    <button class="row" data-act="bk"><span class="grow"><b>پشتیبان‌گیری و بازیابی</b><div class="small">فایل پشتیبان و انتقال به گوشی دیگر</div></span><span>‹</span></button>
    <a class="row" href="#help"><span class="grow"><b>راهنمای نصب و کار بدون اینترنت</b></span><span>‹</span></a></div></section>
