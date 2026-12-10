@@ -454,12 +454,12 @@ function vCow(id){
     ${fact('سلامت',i.sick?'در درمان':i.withdrawUntil?`منع مصرف تا ${fdate(i.withdrawUntil)}`:'سالم')}
   </div>${c.note?`<div class="small">${esc(c.note)}</div>`:''}</section>
   ${remSection(id)}
-  <section class="sec"><h2>ثبت رویداد جدید</h2><div class="btns">${Object.keys(ET).map(k=>`<button class="btn sm" data-act="newEv" data-t="${k}" data-id="${id}">+ ${ET[k].n}</button>`).join('')}</div></section>
+  <section class="sec"><h2>ثبت رویداد جدید</h2><div class="btns">${Object.keys(ET).filter(k=>k!=='transfer').map(k=>`<button class="btn sm" data-act="newEv" data-t="${k}" data-id="${id}">+ ${ET[k].n}</button>`).join('')}</div></section>
   ${econSection(i)}
   <section class="sec"><h2>شیر ۱۴ روز اخیر (لیتر)</h2><div class="panel-box">${rec.length?bars(mv):emptyBox('هنوز شیری برای این گاو ثبت نشده','از بخش «شیر» ثبت کنید.')}</div></section>
   <section class="sec"><h2>عملیات تولیدمثل</h2><div class="btns"><button class="btn" data-act="quickEv" data-t="insem" data-id="${id}">+ ثبت تلقیح</button><button class="btn" data-act="quickEv" data-t="preg" data-id="${id}">+ ثبت تست آبستنی</button></div></section>
   <section class="sec"><h2>سابقه</h2><div class="filters">${[['all','همه'],...Object.keys(ET).map(k=>[k,ET[k].n])].map(([k,n])=>`<button data-act="evFilter" data-k="${k}" aria-pressed="${S.ui.evFilter===k}">${n}</button>`).join('')}</div>
-   <div class="panel-box">${evs.length?evs.map(e=>`<button class="row" data-act="editEv" data-id="${e.id}"><span class="chip ${ET[e.type]?.c||''}">${ET[e.type]?.n||e.type}</span><span class="grow">${esc(evLine(e))}<div class="small">${fdate(e.date,true)}${e.time?` · ساعت ${pd(e.time)}`:''}</div></span></button>`).join(''):emptyBox('رویدادی ثبت نشده')}</div></section>`}
+   <div class="panel-box">${evs.length?evs.map(e=>e.type==='transfer'?`<div class="row"><span class="chip info">انتقال بهاربند</span><span class="grow">${esc(evLine(e))}<div class="small">${fdate(e.date,true)}</div></span></div>`:`<button class="row" data-act="editEv" data-id="${e.id}"><span class="chip ${ET[e.type]?.c||''}">${ET[e.type]?.n||e.type}</span><span class="grow">${esc(evLine(e))}<div class="small">${fdate(e.date,true)}${e.time?` · ساعت ${pd(e.time)}`:''}</div></span></button>`).join(''):emptyBox('رویدادی ثبت نشده')}</div></section>`}
 function evLine(e){
   if(e.type==='transfer')return `انتقال از ${e.fromPen||'بدون بهاربند'} به ${e.toPen||'بدون بهاربند'} · علت: ${e.reason||'—'}`;
   if(e.type==='calving')return `گوساله ${e.sex==='f'?'ماده':e.sex==='m'?'نر':'مرده‌زا'}${e.calfTag?` · شماره ${e.calfTag}`:''}${e.ease&&e.ease!=='normal'?` · زایمان ${e.ease==='hard'?'سخت':'کمکی'}`:''}${e.note?` · ${e.note}`:''}`;
