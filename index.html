@@ -233,7 +233,7 @@ S.ui.milkDate=today();S.ui.staffDate=today();
 const ET={heat:{n:'فحلی',c:'heat'},gnrh:{n:'گناد (GnRH)',c:'heat'},pgf:{n:'پیجی (PGF)',c:'heat'},insem:{n:'تلقیح',c:'info'},preg:{n:'تست آبستنی',c:'info'},dry:{n:'خشک‌کردن',c:'mute'},calving:{n:'زایمان',c:'ok'},treatment:{n:'درمان',c:'crit'}};
 const NEED=['cows','events','staff','exp','milk','attendance','rem','feeds','rat','set','pay'];
 const GROUPS={milking:'شیرده',dry:'خشک',heifer:'تلیسه',calf:'گوساله',bull:'گاو نر'};
-const MILK_CLASSES={high:'پرشیر',first:'شکم‌اول',low:'کم‌شیر'};
+const MILK_CLASSES={high:'پرشیر',first:'شکم‌یک',low:'کم‌شیر'};
 const MIX_TYPES={dairy:'گاو شیری',fattening:'گاو پرواری',dry:'گاو خشک',heifer:'تلیسه'};
 const CATS=['خوراک و علوفه','دارو و دامپزشک','حقوق و دستمزد','برق، آب و سوخت','تعمیرات و تجهیزات','تلقیح و اسپرم','سایر'];
 const ATT={p:'حاضر',a:'غایب',l:'مرخصی',h:'نیم‌روز'};
@@ -363,7 +363,7 @@ function vCows(){
    <input type="search" id="q" placeholder="جست‌وجوی شماره یا نام" value="${esc(S.ui.q)}" aria-label="جست‌وجو">
    <div class="filters" id="flt">${[['all','همه'],['milking','شیرده'],['dry','خشک'],['heifer','تلیسه'],['calf','گوساله'],['pregnant','آبستن'],['heat','فحل'],['sick','بیمار'],['out','خارج‌شده']].map(([k,n])=>`<button data-act="filter" data-k="${k}" aria-pressed="${S.ui.filter===k}">${n}</button>`).join('')}</div>${cowMilkSubFilters()}
    <div class="panel-box" id="cowlist">${cowList()}</div></section>`}
-function cowMilkSubFilters(){if(S.ui.filter!=='milking')return '';return '<div class="filters" aria-label="زیرگروه شیرده">'+Object.entries(MILK_CLASSES).map(([k,n])=>'<button data-act="filter" data-k="'+k+'" aria-pressed="false">'+n+'</button>').join('')+'<button data-act="filter" data-k="milking" aria-pressed="true">همه شیرده‌ها</button></div>'}
+function cowMilkSubFilters(){if(S.ui.filter!=='milking'&&!MILK_CLASSES[S.ui.filter])return '';return '<div class="filters" aria-label="زیرگروه شیرده">'+Object.entries(MILK_CLASSES).map(([k,n])=>'<button data-act="filter" data-k="'+k+'" aria-pressed="'+(S.ui.filter===k)+'">'+n+'</button>').join('')+'<button data-act="filter" data-k="milking" aria-pressed="'+(S.ui.filter==='milking')+'">همه شیرده‌ها</button></div>'}
 function cowList(){
   const q=S.ui.q.trim(),f=S.ui.filter;
   const list=S.cows.filter(c=>{const i=S.info[c.id];
