@@ -226,7 +226,7 @@ document.addEventListener('change',e=>{const df=e.target.closest('.df');if(!df)r
   df.dispatchEvent(new CustomEvent('datechange',{bubbles:true,detail:iso}))});
 
 /* ---------- state ---------- */
-const S={cows:[],events:[],rem:[],feeds:[],pay:[],rat:{},set:{},staff:[],exp:[],milk:{},att:{},evBy:{},info:{},ready:{},db:null,user:null,nodb:false,canWrite:true,err:null,slow:false,
+const S={cows:[],events:[],rem:[],feeds:[],pay:[],rat:{},set:{},staff:[],exp:[],milk:{},att:{},evBy:{},info:{},ready:{},db:null,user:null,nodb:false,canWrite:true,err:null,slow:false,marketPrices:null,
   ui:{filter:'all',q:'',showAll:false,evFilter:'all'}};
 S.ui.milkDate=today();S.ui.staffDate=today();
 {const j=jparts(today());S.ui.month=ytable(j.y).map[j.m*100+1];S.ui.expMonth=S.ui.month}
@@ -691,6 +691,24 @@ function feedHerdSection(){
    ${H.pens.map(p=>`<tr><td>${esc(p.name)}</td><td class="n">${fa(p.heads)}</td><td class="n">${fa(p.kg)}</td><td class="n">${fa(p.heads?p.kg/p.heads:0)}</td><td class="n">${money(p.cost)}</td><td class="n">${money(p.heads?p.cost/p.heads:0)}</td><td class="n">${money(p.buy)}</td></tr>`).join('')||'<tr><td colspan="5">هنوز دامی ثبت نشده است.</td></tr>'}</tbody></table></div>
   </section>`;
 }
+function marketPricesHTML(){
+  const p=S.marketPrices;
+  if(!p)return '<section class="sec"><h2>تابلوی قیمت مرجع نهاده‌ها</h2><div class="panel-box pad small">در حال دریافت آخرین داده ثبت‌شده…</div></section>';
+  const cards=(p.items||[]).map(x=>{
+    const refs=(x.references||[]).map(r=>'<div class="row"><span class="grow">'+esc(r.source)+'<div class="small">'+esc(r.date||'')+'</div></span><b class="num">'+money(r.price)+'</b></div>').join('');
+    const mg=(x.marketgah||[]).map(r=>'<div class="row"><span class="grow">'+esc(r.product)+'<div class="small">اعلام فروشنده بازارگاه · '+esc(r.date||'')+'</div></span><b class="num">'+money(r.price)+'</b></div>').join('');
+    return '<div class="panel-box pad" style="margin-bottom:10px"><div style="font-weight:700">'+esc(x.name)+'</div><div class="stats"><div class="stat"><b>'+money(x.average)+'</b><span>میانگین دو مرجع عمومی · تومان/کیلو</span></div><div class="stat"><b>'+fa((x.references||[]).length)+'</b><span>تعداد مرجع در میانگین</span></div></div><div class="small" style="font-weight:700;margin-top:8px">مراجع عمومی</div>'+refs+(mg?'<div class="small" style="font-weight:700;margin-top:8px">قیمت‌های اعلامی بازارگاه (جدا از میانگین)</div>'+mg:'')+'</div>';
+  }).join('');
+  return '<section class="sec"><h2>تابلوی قیمت مرجع نهاده‌ها</h2><div class="small">آخرین بررسی منابع: '+esc(p.updatedLabel||'—')+' · واحد همه قیمت‌ها تومان به‌ازای هر کیلوگرم</div>'+cards+
+    '<div class="small">میانگین، میانگین ساده نرخ دو مرجع عمومیِ درج‌شده است؛ نرخ‌های بازارگاه مربوط به محصول/مبدأ مشخص و اعلام فروشنده‌اند، بنابراین جدا نمایش داده می‌شوند و با قیمت ملی مخلوط نشده‌اند. قیمت خرید واقعی گاوداری همچنان جداست و مبنای هزینه واقعی جیره است.</div>'+
+    '<div class="btns" style="margin-top:10px"><button class="btn sm" data-act="priceRefresh">بازخوانی داده ثبت‌شده</button><a class="btn sm" href="https://dangram.ir/prices" target="_blank" rel="noopener">دان‌اپ</a><a class="btn sm" href="https://price.itpnews.com/dashboard/Domestic-prices" target="_blank" rel="noopener">ITPNews</a><a class="btn sm" href="https://telemoon.app/channel/kohantrade1/posts" target="_blank" rel="noopener">فهرست اعلامی بازارگاه</a><a class="btn sm" href="https://sps.bki.ir" target="_blank" rel="noopener">سامانه رسمی بازارگاه</a></div>'+
+    '<div class="small">توجه: سامانه رسمی بازارگاه برای مشاهده اطلاعات پنل ممکن است ورود بخواهد. فهرست عمومی فروشنده، تأییدیه رسمی معامله محسوب نمی‌شود.</div></section>';
+}
+async function loadMarketPrices(){
+  try{const r=await fetch('./feed-prices.json?ts='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('price data unavailable');S.marketPrices=await r.json();schedule()}
+  catch(_){if(!S.marketPrices)S.marketPrices={updatedLabel:'داده قیمت در دسترس نیست',items:[]};schedule()}
+}
+
 function vFeedMain(){
   const g=S.ui.rGroup||'milking',mp=milkPrice(),oc=otherCost(),rows=S.rat[g]?.rows||[];
   const tCur=rationCost(g),tBuy=rationCost(g,'buy'),H=herdEcon();
@@ -702,7 +720,7 @@ function vFeedMain(){
   <section class="sec"><h2>قیمت شیر و هزینه‌های دیگر <button class="btn sm" data-act="setEdit">ویرایش</button></h2>
    <div class="facts"><div class="fact"><span>قیمت هر لیتر شیر</span><b>${mp?money(mp):'وارد نشده'}</b></div><div class="fact"><span>هزینه دیگر هر راس در روز</span><b>${oc?money(oc):'وارد نشده'}</b></div></div>
    <div class="small">هزینه دیگر یعنی دستمزد، دارو، برق، سوخت و مواردی که هر روز روی هر راس می‌افتد.</div></section>
-  <section class="sec"><h2>مرجع قیمت روز نهاده‌ها</h2><div class="panel-box pad"><div class="small">برای مقایسه نرخ‌های روز نهاده‌ها، جدول قیمت با داده‌های ITPNews را ببین. قیمت مرجع را با قیمت خرید واقعی اشتباه نگیر؛ خرید ثبت‌شده تو همچنان مبنای هزینه واقعی جیره است.</div><a class="btn sm" href="https://zeitoonisfahan.ir/feed-prices" target="_blank" rel="noopener">مشاهده قیمت روز نهاده‌ها و منبع ITPNews</a><div class="small">اتصال خودکار مستقیم به ZARE هنوز فعال نیست؛ این منبع API عمومیِ قابل‌تأیید برای دریافت برنامه‌ای در اختیار نگذاشته و اتصال بدون API پایدار ممکن است با تغییر سایت قطع شود.</div></div></section>
+  ${marketPricesHTML()}
   <section class="sec"><h2>خوراک‌ها <button class="btn sm" data-act="feedNew">+ خوراک</button></h2><div class="panel-box">${S.feeds.length?S.feeds.slice().sort((a,b)=>a.name.localeCompare(b.name,'fa')).map(f=>{const ch=f.buyPrice>0?(f.price-f.buyPrice)/f.buyPrice*100:0;
     return `<button class="row" data-act="feedEdit" data-id="${f.id}"><span class="grow"><b>${esc(f.name)}</b><div class="small">خرید: ${money(f.buyPrice)} · امروز: ${money(f.price)} (هر کیلو)</div></span>${Math.abs(ch)>=0.5?`<span class="chip ${ch>0?'crit':'ok'}">${ch>0?'+':'−'}${fa(Math.abs(ch))}٪</span>`:''}</button>`}).join(''):emptyBox('خوراکی ثبت نشده','یونجه، سیلو، کنسانتره و ... را با قیمت هر کیلو وارد کنید.')}</div></section>
   <section class="sec"><h2>جیره روزانه هر راس</h2><div class="filters">${Object.entries(GROUPS).map(([k,n])=>`<button data-act="rGroup" data-k="${k}" aria-pressed="${g===k}">${n}</button>`).join('')}</div>
@@ -892,6 +910,7 @@ document.addEventListener('click',async e=>{
     case 'addPhoto':$('#photoIn')?.click();break;
     case 'photo':{const p=(S.gal||[]).find(x=>x.id===id);if(!p)break;openSheet('عکس گاو',`<img src="${p.data}" alt="عکس گاو" style="width:100%;border-radius:10px">`,{onDelete:async()=>{await del('photos',id);loadGallery(route().id);return true}});break}
     case 'feedTab':S.ui.feedTab=b.dataset.k;render();break;
+    case 'priceRefresh':await loadMarketPrices();toast('داده ثبت‌شده قیمت بازخوانی شد.');break;
     case 'mixType':S.ui.mixType=b.dataset.k;render();break;
     case 'mixAdd':openMixAdd();break;
     case 'mixDel':{const type=S.ui.mixType||'dairy';await put('rations','mix_'+type,{rows:mixRows(type).filter(x=>x.feedId!==id)});break;}
@@ -1144,6 +1163,7 @@ function hideSplash(){const s=$('#splash');if(!s)return;setTimeout(()=>{s.style.
 function sub(name,coll,q,fn){q.onSnapshot(s=>{fn(s.docs.map(d=>({id:d.id,...d.data()})));S.ready[name]=true;S.err=null;schedule()},er=>{S.err=er.code||'x';schedule()})}
 (async()=>{
   render();
+  loadMarketPrices();
   try{await LocalDB.init()}catch(e){S.nodb=true;render();hideSplash();return}
   S.db=LocalDB;
   try{S.lastBackup=await LocalDB.metaGet('lastBackup')}catch(e){}
