@@ -628,9 +628,10 @@ function vMoney(){
 /* ---------- render ---------- */
 function route(){const h=location.hash.replace('#','');if(h.startsWith('cow-'))return{v:'cow',id:h.slice(4)};if(h.startsWith('worker-'))return{v:'worker',id:h.slice(7)};if(h.startsWith('rationpen-')){let n=h.slice(10);try{n=decodeURIComponent(n)}catch(e){}return{v:'rationPen',name:n}}if(h.startsWith('pen-')){let n=h.slice(4);try{n=decodeURIComponent(n)}catch(e){}return{v:'pen',name:n}}return{v:['herd','cows','pens','milk','staff','money','feed','more','reports','help','repro','cull'].includes(h)?h:'home'}}
 const TITLES={home:'گاوداری زارع',herd:'آمار کل گله',cows:'گاوها',pens:'بهاربندها',pen:'گاوهای بهاربند',rationPen:'جزئیات جیره بهاربند',milk:'ثبت شیر',staff:'کارکنان',money:'مخارج',feed:'جیره و سودآوری',cow:'پرونده گاو',worker:'پرونده کارگر',more:'بیشتر',reports:'گزارش‌ها',help:'راهنما',repro:'تابلوی تلقیح',cull:'حذف و کشتارگاه'};
+const PAGE_ICONS={home:'🏡',herd:'📊',cows:'🐄',pens:'🏠',pen:'🐮',rationPen:'🥣',milk:'🥛',staff:'👷',money:'💰',feed:'🌾',cow:'🐄',worker:'👤',more:'⚙️',reports:'📈',help:'💡',repro:'🧬',cull:'🚩'};
 function render(){
   const r=route();
-  $('#ttl').textContent=TITLES[r.v];$('#tdate').textContent=`${wday(today())} ${fdate(today(),true)} · ${pd(nowT())}`;
+  $('#ttl').textContent=(PAGE_ICONS[r.v]||'📋')+'  '+TITLES[r.v];$('#tdate').textContent=`${wday(today())} ${fdate(today(),true)} · ${pd(nowT())}`;
   $('#tabs').innerHTML=orderedTabs().map(([k,n])=>`<a href="#${k}" ${(r.v===k||(k==='cows'&&r.v==='cow')||(k==='staff'&&r.v==='worker'))?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>${n}</a>`).join('');
   const v=$('#view');
   if(S.nodb){v.innerHTML=emptyBox('ذخیره‌سازی در دسترس نیست','مرورگر ذخیره‌سازی را اجازه نمی‌دهد. حالت خصوصی (Private) مرورگر را خاموش کنید.');return}
