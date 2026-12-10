@@ -175,6 +175,7 @@ nav.tabs a[aria-current="page"]{color:var(--accent);font-weight:700}
 
 .cow-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;position:sticky;top:0;z-index:5;padding:7px;background:var(--bg);border-bottom:1px solid var(--line);margin:0 0 14px}.cow-tab{min-width:0;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--muted);padding:9px 3px;display:flex;flex-direction:column;align-items:center;gap:4px}.cow-tab span{font-size:1.15rem}.cow-tab small{font-size:.68rem;white-space:nowrap}.cow-tab.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:800}.cow-profile{display:flex;align-items:center;gap:13px}.cow-profile h2{margin:0 0 6px;font-size:1.2rem}.cow-profile-tag{font-size:1.55rem;font-weight:900;border-radius:14px;padding:12px 15px;background:var(--surface2);border:1px solid var(--line)}
 .app-icon{width:1.28em;height:1.28em;display:inline-block;vertical-align:-.22em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}.top-tools{display:flex;align-items:center;gap:8px}.top-action{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:38px;height:38px;padding:0 8px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--ink)}.top-action .app-icon{width:19px;height:19px}.top-action:disabled{opacity:.35;cursor:not-allowed}.undo-action span{font-size:.72rem}.top-action[hidden]{display:none}.hub-icon .app-icon{width:30px;height:30px}.hub-mini-icon .app-icon{width:21px;height:21px}.home-tile-icon .app-icon{width:27px;height:27px}
+.cow-tab .app-icon{width:21px;height:21px}
 </style>
 </head>
 <body>
@@ -389,7 +390,7 @@ function vHome(){
    <details class="home-fold"><summary><span>${appIcon('milk')}</span><b>شیر ۷ روز اخیر</b><span class="home-fold-arrow">⌄</span></summary><div class="home-fold-body"><div class="panel-box">${bars(mv)}
     <div class="row"><span class="grow">امروز</span><b class="num">${fa(tm)} لیتر</b></div><div class="row"><span class="grow">دیروز</span><b class="num">${fa(ym)} لیتر</b></div></div></div>
    </details>
-   <details class="home-fold"><summary><span>🗓️</span><b>امروز و این ماه</b><span class="home-fold-arrow">⌄</span></summary><div class="home-fold-body"><div class="stats">
+   <details class="home-fold"><summary><span>${appIcon('clipboard')}</span><b>امروز و این ماه</b><span class="home-fold-arrow">⌄</span></summary><div class="home-fold-body"><div class="stats">
     <a class="stat" href="#staff"><b>${fa(present)} از ${fa(ac.length)}</b><span>کارگر حاضر امروز</span></a>
     <a class="stat" href="#money"><b style="font-size:1.05rem">${money(mexp)}</b><span>مخارج ${MN[mr.m-1]}</span></a></div></div>
    </details>
@@ -546,8 +547,8 @@ function vCow(id){
   const rec=mv.filter(x=>x.v>0);
   const avg7=(()=>{const a=days.slice(7).map(d=>milkOf(id,d)).filter(x=>x>0);return a.length?a.reduce((p,q)=>p+q,0)/a.length:0})();
   const fact=(l,v)=>`<div class="fact"><span>${l}</span><b>${v}</b></div>`;
-  const tabs=[['overview','نمای کلی','📋'],['health','سلامت و درمان','🩺'],['repro','تولیدمثل','🧬'],['milk','تولید شیر','🥛'],['history','سوابق','🗂️']];
-  const tabbar=`<nav class="cow-tabs" aria-label="بخش‌های پرونده">${tabs.map(([k,n,ic])=>`<button class="cow-tab ${tab===k?'active':''}" data-act="cowTab" data-k="${k}" aria-pressed="${tab===k}"><span>${ic}</span><small>${n}</small></button>`).join('')}</nav>`;
+  const tabs=[['overview','نمای کلی','file'],['health','سلامت و درمان','medical'],['repro','تولیدمثل','dna'],['milk','تولید شیر','milk'],['history','سوابق','clipboard']];
+  const tabbar=`<nav class="cow-tabs" aria-label="بخش‌های پرونده">${tabs.map(([k,n,ic])=>`<button class="cow-tab ${tab===k?'active':''}" data-act="cowTab" data-k="${k}" aria-pressed="${tab===k}"><span>${appIcon(ic)}</span><small>${n}</small></button>`).join('')}</nav>`;
   const identity=`<section class="sec"><div class="cow-profile panel-box pad"><div class="cow-profile-tag">${esc(c.tag)}</div><div class="grow"><h2>${esc(c.name||'بدون نام')}</h2><div class="chips">${chipsOf(i)}${c.out?`<span class="chip crit">خارج شده${c.outReason?`: ${esc(c.outReason)}`:''}</span>`:''}</div><div class="small">${esc(c.breed||'نژاد ثبت نشده')} · ${esc(c.penName||'تخصیص‌نیافته')}</div></div></div><div class="btns" style="margin-top:9px"><a class="btn sm" href="#cows">← فهرست گاوها</a><button class="btn sm" data-act="editCow" data-id="${id}">ویرایش مشخصات</button><button class="btn sm" data-act="summary" data-id="${id}">خلاصه برای ارسال</button></div></section>${tabbar}`;
   let body='';
   if(tab==='overview'){
