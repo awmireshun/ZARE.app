@@ -114,7 +114,7 @@ textarea{min-height:76px;resize:vertical}
 .df.nod{grid-template-columns:1.3fr 1fr}.df.nod [data-p=d]{display:none}
 .datebar{display:flex;gap:8px;align-items:center}
 .datebar .df{flex:1}
-.mrow{display:grid;grid-template-columns:minmax(0,1.2fr) repeat(3,minmax(0,.8fr)) 48px;gap:6px;align-items:end;padding:10px 12px;border-bottom:1px solid var(--line)}
+.mrow{display:grid;grid-template-columns:minmax(0,1.1fr) repeat(4,minmax(0,.75fr)) 48px;gap:6px;align-items:end;padding:10px 12px;border-bottom:1px solid var(--line);min-width:560px}.panel-box:has(.mrow){overflow-x:auto;overscroll-behavior-x:contain}
 .mrow:last-child{border-bottom:0}
 .mrow label{display:flex;flex-direction:column;font-size:.72rem;color:var(--muted);gap:2px}
 .mrow input{width:100%;min-height:42px;text-align:center;padding:4px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-variant-numeric:tabular-nums}
@@ -166,7 +166,7 @@ nav.tabs a[aria-current="page"]{color:var(--accent);font-weight:700}
 .pf .btn.primary{flex:1}
 #toast{position:fixed;inset-inline:0;bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:50;display:flex;justify-content:center;pointer-events:none}
 #toast span{background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:.92rem;max-width:90%}
-@media (max-width:380px){.mrow{grid-template-columns:minmax(0,1fr) repeat(3,minmax(0,.9fr))}.mrow .sum{grid-column:1/-1;text-align:start;padding:0}}
+@media (max-width:380px){.mrow{grid-template-columns:minmax(0,1.1fr) repeat(4,minmax(0,.75fr));min-width:560px}.mrow .sum{grid-column:auto;text-align:center;padding:0}}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 </style>
 </head>
