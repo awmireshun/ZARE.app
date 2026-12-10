@@ -170,6 +170,8 @@ nav.tabs a[aria-current="page"]{color:var(--accent);font-weight:700}
 #toast span{background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:.92rem;max-width:90%}
 @media (max-width:380px){.mrow{grid-template-columns:minmax(0,1.1fr) repeat(4,minmax(0,.75fr));min-width:560px}.mrow .sum{grid-column:auto;text-align:center;padding:0}}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+.home-welcome{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.home-welcome h2{margin:3px 0 0}.home-welcome-icon{width:48px;height:48px;border-radius:16px;background:var(--surface2);display:grid;place-items:center;font-size:1.8rem}.home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.home-tile{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-height:112px;padding:13px;border:1px solid var(--line);border-radius:15px;background:var(--surface);text-decoration:none;color:var(--text);min-width:0}.home-tile:active{background:var(--surface2)}.home-tile-icon{width:40px;height:40px;border-radius:12px;background:var(--surface2);display:grid;place-items:center;font-size:1.35rem;margin-bottom:2px}.home-tile b{font-size:.92rem}.home-tile small{font-size:.72rem;color:var(--muted);line-height:1.4}.home-tile-arrow{position:absolute;left:12px;top:15px;color:var(--muted);font-size:1.2rem}.home-fold{border:1px solid var(--line);border-radius:13px;background:var(--surface);margin:9px 0;overflow:hidden}.home-fold>summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:54px;padding:10px 13px;cursor:pointer}.home-fold>summary::-webkit-details-marker{display:none}.home-fold>summary>span:first-child{width:32px;height:32px;border-radius:10px;background:var(--surface2);display:grid;place-items:center;font-size:1.05rem}.home-fold>summary b{flex:1;font-size:.92rem}.home-fold-arrow{color:var(--muted);transition:transform .2s}.home-fold[open] .home-fold-arrow{transform:rotate(180deg)}.home-fold-body{padding:0 12px 12px}.home-fold-body>.sec{margin:0}.home-fold-body>.sec>h2{display:none}.home-fold-body .home-fold{margin:6px 0}
+@media(max-width:390px){.home-grid{gap:8px}.home-tile{padding:10px;min-height:106px}.home-tile-icon{width:36px;height:36px;font-size:1.2rem}.home-tile b{font-size:.86rem}}
 </style>
 </head>
 <body>
@@ -335,6 +337,7 @@ const emptyBox=(t,s)=>`<div class="empty"><b>${t}</b>${s||''}</div>`;
 function bars(vals){const mx=Math.max(1,...vals.map(v=>v.v));
   return `<div class="bars">${vals.map(v=>`<div class="bar${v.today?' today':''}">${v.v?`<em>${fa(v.v)}</em>`:''}<i style="height:${Math.max(2,v.v/mx*88)}%"></i></div>`).join('')}</div><div class="barlabels">${vals.map(v=>`<span>${esc(v.l)}</span>`).join('')}</div>`}
 
+function homeTile(icon,title,sub,href){return `<a class="home-tile" href="#${href}"><span class="home-tile-icon">${icon}</span><b>${title}</b><small>${sub}</small><span class="home-tile-arrow">‹</span></a>`}
 function vHome(){
   const t=today(),cows=activeCows(),infos=cows.map(c=>S.info[c.id]);
   const milking=infos.filter(i=>i.group==='milking').length,preg=infos.filter(i=>i.repro==='pregnant').length,sick=infos.filter(i=>i.sick).length;
@@ -347,22 +350,40 @@ function vHome(){
   const mr=monthRange(t),mexp=expTotal(mr);
   const att=S.att[t]?.rows||{},ac=S.staff.filter(s=>!s.out);const present=ac.filter(s=>att[s.id]&&(att[s.id].s==='p'||att[s.id].s==='h')).length;
   return `
-  <section class="sec"><h2>نیازمند توجه <span class="chip ${alerts.length?'warn':'ok'}">${fa(alerts.length)}</span></h2>
-   <div class="panel-box">${alerts.length?shown.map(({i,f})=>`<a class="alert ${f.sev}" href="#cow-${i.cow.id}"><span class="tag">${esc(i.cow.tag)}</span><span class="grow">${i.cow.name?`<b>${esc(i.cow.name)}</b><br>`:''}${esc(f.text)}</span></a>`).join('')
-     :emptyBox(cows.length?'همه‌چیز مرتب است':'هنوز گاوی ثبت نشده','برای شروع از بخش «گاوها» اولین گاو را اضافه کنید.')}
-   ${alerts.length>8?`<button class="row" data-act="alertsAll"><span class="grow">${S.ui.showAll?'نمایش کمتر':`نمایش همه ${fa(alerts.length)} مورد`}</span></button>`:''}</div></section>
-  ${remSection()}
-  <section class="sec"><h2>ثبت سریع</h2><div class="btns">${Object.keys(ET).map(k=>`<button class="btn" data-act="quickEv" data-t="${k}">${ET[k].n}</button>`).join('')}</div></section>
-  <section class="sec"><h2>وضعیت گله</h2><div class="stats">
+  <section class="sec home-launcher"><div class="home-welcome"><div><div class="small">داشبورد مدیریت گاوداری</div><h2>از کجا شروع کنیم؟</h2></div><span class="home-welcome-icon">🐄</span></div>
+   <div class="home-grid">
+    ${homeTile('🐄','گاوها','پرونده و وضعیت دام','cows')}
+    ${homeTile('🏠','بهاربندها','گروه‌بندی و انتقال دام','pens')}
+    ${homeTile('🥛','ثبت شیر','ثبت وعده یا مجموع روز','milk')}
+    ${homeTile('🌾','خوراک و جیره','اقلام، کنسانتره و جیره‌ها','feed')}
+    ${homeTile('👷','کارکنان','حضور و غیاب و حقوق','staff')}
+    ${homeTile('💰','مخارج','هزینه‌ها و پرداخت‌ها','money')}
+    ${homeTile('📈','گزارش‌ها','عملکرد روزانه و ماهانه','reports')}
+    ${homeTile('🧬','تولیدمثل','تلقیح و آبستنی','repro')}
+    ${homeTile('🚩','حذف دام','ثبت حذف و برگه کشتارگاه','cull')}
+    ${homeTile('📊','آمار گله','نمای کلی تعداد دام','herd')}
+   </div>
+  </section>
+  <section class="sec home-panels">
+   <details class="home-fold" open><summary><span>🔔</span><b>نیازمند توجه</b><span class="chip ${alerts.length?'warn':'ok'}">${fa(alerts.length)}</span></summary>
+    <div class="home-fold-body"><div class="panel-box">${alerts.length?shown.map(({i,f})=>`<a class="alert ${f.sev}" href="#cow-${i.cow.id}"><span class="tag">${esc(i.cow.tag)}</span><span class="grow">${i.cow.name?`<b>${esc(i.cow.name)}</b><br>`:''}${esc(f.text)}</span></a>`).join(''):emptyBox(cows.length?'همه‌چیز مرتب است':'هنوز گاوی ثبت نشده','برای شروع از بخش گاوها اولین گاو را اضافه کنید.')}
+    ${alerts.length>8?`<button class="row" data-act="alertsAll"><span class="grow">${S.ui.showAll?'نمایش کمتر':`نمایش همه ${fa(alerts.length)} مورد`}</span></button>`:''}</div></div>
+   </details>
+   <details class="home-fold"><summary><span>⏰</span><b>یادآوری‌ها</b><span class="home-fold-arrow">⌄</span></summary><div class="home-fold-body">${remSection()}</div></details>
+   <details class="home-fold"><summary><span>⚡</span><b>ثبت سریع رویداد</b><span class="home-fold-arrow">⌄</span></summary><div class="home-fold-body"><div class="btns">${Object.keys(ET).map(k=>`<button class="btn" data-act="quickEv" data-t="${k}">${ET[k].n}</button>`).join('')}</div></div></details>
+   <details class="home-fold"><summary><span>🐄</span><b>وضعیت گله</b><span class="home-fold-arrow">⌄</span></summary><div class="home-fold-body"><div class="stats">
     <div class="stat"><b>${fa(cows.length)}</b><span>کل دام</span></div><div class="stat"><b>${fa(milking)}</b><span>شیرده</span></div>
     <div class="stat"><b>${fa(preg)}</b><span>آبستن</span></div><div class="stat"><b>${fa(sick)}</b><span>بیمار</span></div>
-    ${(()=>{if(!milkPrice()||!rationCost('milking'))return`<a class="stat" href="#feed"><b style="font-size:.95rem">تنظیم کنید</b><span>سود روزانه گله</span></a>`;const h=herdEcon();return `<a class="stat" href="#feed"><b style="font-size:1rem;color:var(--${h.net>=0?'ok':'crit'})">${smoney(h.net)}</b><span>سود یا زیان روزانه گله</span></a>`})()}</div></section>
-  <section class="sec"><h2>شیر ۷ روز اخیر (لیتر)</h2><div class="panel-box">${bars(mv)}
-    <div class="row"><span class="grow">امروز</span><b class="num">${fa(tm)} لیتر</b></div><div class="row"><span class="grow">دیروز</span><b class="num">${fa(ym)} لیتر</b></div></div></section>
-  <section class="sec"><h2>امروز و این ماه</h2><div class="stats">
+    ${(()=>{if(!milkPrice()||!rationCost('milking'))return`<a class="stat" href="#feed"><b style="font-size:.95rem">تنظیم کنید</b><span>سود روزانه گله</span></a>`;const h=herdEcon();return `<a class="stat" href="#feed"><b style="font-size:1rem;color:var(--${h.net>=0?'ok':'crit'})">${smoney(h.net)}</b><span>سود یا زیان روزانه گله</span></a>`})()}</div></div>
+   </details>
+   <details class="home-fold"><summary><span>🥛</span><b>شیر ۷ روز اخیر</b><span class="home-fold-arrow">⌄</span></summary><div class="home-fold-body"><div class="panel-box">${bars(mv)}
+    <div class="row"><span class="grow">امروز</span><b class="num">${fa(tm)} لیتر</b></div><div class="row"><span class="grow">دیروز</span><b class="num">${fa(ym)} لیتر</b></div></div></div>
+   </details>
+   <details class="home-fold"><summary><span>🗓️</span><b>امروز و این ماه</b><span class="home-fold-arrow">⌄</span></summary><div class="home-fold-body"><div class="stats">
     <a class="stat" href="#staff"><b>${fa(present)} از ${fa(ac.length)}</b><span>کارگر حاضر امروز</span></a>
-    <a class="stat" href="#money"><b style="font-size:1.05rem">${money(mexp)}</b><span>مخارج ${MN[mr.m-1]}</span></a></div></section>`}
-
+    <a class="stat" href="#money"><b style="font-size:1.05rem">${money(mexp)}</b><span>مخارج ${MN[mr.m-1]}</span></a></div></div>
+   </details>
+  </section>`}
 function vCows(){
   const names=[...new Set([...penNames(),'بدون بهاربند'])];
   const counts={};activeCows().forEach(c=>{const n=(c.penName||'').trim()||'بدون بهاربند';counts[n]=(counts[n]||0)+1});
