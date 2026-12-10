@@ -230,6 +230,8 @@ S.ui.milkDate=today();S.ui.staffDate=today();
 const ET={heat:{n:'فحلی',c:'heat'},gnrh:{n:'گناد (GnRH)',c:'heat'},pgf:{n:'پیجی (PGF)',c:'heat'},insem:{n:'تلقیح',c:'info'},preg:{n:'تست آبستنی',c:'info'},dry:{n:'خشک‌کردن',c:'mute'},calving:{n:'زایمان',c:'ok'},treatment:{n:'درمان',c:'crit'}};
 const NEED=['cows','events','staff','exp','milk','attendance','rem','feeds','rat','set','pay'];
 const GROUPS={milking:'شیرده',dry:'خشک',heifer:'تلیسه',calf:'گوساله',bull:'گاو نر'};
+const MILK_CLASSES={high:'پرشیر',first:'شکم‌اول',low:'کم‌شیر'};
+const MIX_TYPES={dairy:'گاو شیری',fattening:'گاو پرواری',dry:'گاو خشک',heifer:'تلیسه'};
 const CATS=['خوراک و علوفه','دارو و دامپزشک','حقوق و دستمزد','برق، آب و سوخت','تعمیرات و تجهیزات','تلقیح و اسپرم','سایر'];
 const ATT={p:'حاضر',a:'غایب',l:'مرخصی',h:'نیم‌روز'};
 const ICON={
@@ -309,6 +311,7 @@ const activeCows=()=>S.cows.filter(c=>!c.out);
 const cowName=c=>c?(c.tag+(c.name?` · ${c.name}`:'')):'؟';
 const reproChip=i=>i.repro==='pregnant'?`<span class="chip info">آبستن${i.gest!=null?` · ${fa(i.gest)} روزه`:''}</span>`:i.repro==='inseminated'?'<span class="chip info">تلقیح‌شده</span>':i.repro==='open'&&i.female?'<span class="chip">خالی</span>':'';
 function chipsOf(i){let h=`<span class="chip ${i.group==='milking'?'ok':''}">${GROUPS[i.group]||'—'}${i.dim!=null?` · ${fa(i.dim)} روز`:''}</span>`+reproChip(i);
+  if(i.group==='milking'&&i.cow.milkingClass&&MILK_CLASSES[i.cow.milkingClass])h+=`<span class="chip info">${MILK_CLASSES[i.cow.milkingClass]}</span>`;
   if(i.sick)h+='<span class="chip crit">بیمار</span>';
   if(i.cow.pen)h+=`<span class="chip ${i.cow.pen==='super'?'ok':'warn'}">${i.cow.pen==='super'?'گروه سوپر':'گروه جداشده'}</span>`;
   if(i.withdrawUntil)h+='<span class="chip warn">منع مصرف شیر</span>';
@@ -352,14 +355,14 @@ function vCows(){
   const infos=activeCows().length;
   return `<section class="sec"><div class="btns"><button class="btn primary" data-act="addCow">+ گاو جدید</button></div>
    <input type="search" id="q" placeholder="جست‌وجوی شماره یا نام" value="${esc(S.ui.q)}" aria-label="جست‌وجو">
-   <div class="filters" id="flt">${[['all','همه'],['milking','شیرده'],['dry','خشک'],['heifer','تلیسه'],['calf','گوساله'],['pregnant','آبستن'],['heat','فحل'],['sick','بیمار'],['out','خارج‌شده']].map(([k,n])=>`<button data-act="filter" data-k="${k}" aria-pressed="${S.ui.filter===k}">${n}</button>`).join('')}</div>
+   <div class="filters" id="flt">${[['all','همه'],['milking','شیرده'],['high','پرشیر'],['first','شکم‌اول'],['low','کم‌شیر'],['dry','خشک'],['heifer','تلیسه'],['calf','گوساله'],['pregnant','آبستن'],['heat','فحل'],['sick','بیمار'],['out','خارج‌شده']].map(([k,n])=>`<button data-act="filter" data-k="${k}" aria-pressed="${S.ui.filter===k}">${n}</button>`).join('')}</div>
    <div class="panel-box" id="cowlist">${cowList()}</div></section>`}
 function cowList(){
   const q=S.ui.q.trim(),f=S.ui.filter;
   const list=S.cows.filter(c=>{const i=S.info[c.id];
     if(f==='out')return c.out; if(c.out)return false;
     if(q&&!(c.tag+' '+(c.name||'')).includes(q))return false;
-    if(f==='all')return true; if(f==='pregnant')return i.repro==='pregnant'; if(f==='heat')return i.flags.some(x=>x.sev==='heat'); if(f==='sick')return i.sick; return i.group===f})
+    if(f==='all')return true; if(MILK_CLASSES[f])return i.group==='milking'&&c.milkingClass===f; if(f==='pregnant')return i.repro==='pregnant'; if(f==='heat')return i.flags.some(x=>x.sev==='heat'); if(f==='sick')return i.sick; return i.group===f})
    .sort((a,b)=>String(a.tag).localeCompare(String(b.tag),'fa',{numeric:true}));
   if(!list.length)return emptyBox(S.cows.length?'موردی پیدا نشد':'هنوز گاوی ثبت نشده','با دکمه «+ گاو جدید» شروع کنید.');
   return list.map(c=>{const i=S.info[c.id];const ml=milkOf(c.id,today())||milkOf(c.id,addDays(today(),-1));
@@ -495,7 +498,7 @@ const val=id=>($('#'+id)?.value??'').trim();
 const dval=id=>$('#'+id)?.dataset.v||today();
 
 function cowForm(c){c=c||{};
-  return `<div class="form">${fld('شماره گوش / پلاک',inp('f_tag',c.tag,'مثلاً ۱۲۳','inputmode="text"'))}${fld('نام (اختیاری)',inp('f_name',c.name))}
+  return `<div class="form">${fld('شماره گوش / پلاک',inp('f_tag',c.tag,'مثلاً ۱۲۳','inputmode="text"'))}${fld('نام (اختیاری)',inp('f_name',c.name))}${fld('دسته گاو دوشا (برای گاوهای شیرده)',sel('f_milkingClass',[['','انتخاب نشده'],...Object.entries(MILK_CLASSES)],c.milkingClass||''))}
    <div class="two">${fld('وضعیت',sel('f_group',Object.entries(GROUPS),c.group||'milking'))}${fld('جنس',sel('f_sex',[['f','ماده'],['m','نر']],c.sex||'f'))}</div>
    <div class="two">${fld('نژاد',inp('f_breed',c.breed,'مثلاً هلشتاین'))}${fld('رنگ و نشانه‌ها',inp('f_color',c.color,'مثلاً سیاه و سفید'))}</div>
    <div class="two">${fld('پدر (اسپرم)',inp('f_sire',c.sire))}${fld('شماره مادر',inp('f_dam',c.dam))}</div>
@@ -509,7 +512,7 @@ function openCowSheet(c){
     const tag=val('f_tag');if(!tag){toast('شماره گوش را بنویسید.');return false}
     if(S.cows.some(x=>x.tag===tag&&(!c||x.id!==c.id))){toast('این شماره قبلاً ثبت شده.');return false}
     const id=c?.id||newId('cows');
-    await put('cows',id,{...(c||{}),tag,name:val('f_name'),group:val('f_group'),sex:val('f_sex'),note:val('f_note'),breed:val('f_breed'),color:val('f_color'),sire:val('f_sire'),dam:val('f_dam'),nid:val('f_nid'),origin:val('f_origin'),buyPrice:toNum(val('f_buy'),true),birth:$('#f_hb').checked?dval('f_birth'):'',createdAt:c?.createdAt||Date.now(),
+    await put('cows',id,{...(c||{}),tag,name:val('f_name'),group:val('f_group'),sex:val('f_sex'),milkingClass:val('f_milkingClass'),note:val('f_note'),breed:val('f_breed'),color:val('f_color'),sire:val('f_sire'),dam:val('f_dam'),nid:val('f_nid'),origin:val('f_origin'),buyPrice:toNum(val('f_buy'),true),birth:$('#f_hb').checked?dval('f_birth'):'',createdAt:c?.createdAt||Date.now(),
       ...(c?{out:!!$('#f_out')?.checked,outReason:val('f_reason')}:{out:false})});
     if(!c)location.hash='#cow-'+id;return true},
    onDelete:c?async()=>{for(const e of (S.evBy[c.id]||[]))await del('events',e.id);await del('cows',c.id);location.hash='#cows';return true}:null})}
@@ -656,7 +659,7 @@ function vRank(){
    ${D.list.map(r=>`<tr><td class="n">${fa(r.rank)}</td><td><a href="#cow-${r.c.id}" style="color:var(--accent);font-weight:500">${esc(r.c.tag)}${r.c.name?` · ${esc(r.c.name)}`:''}</a></td><td class="n">${fa(r.e.liters)}</td><td class="n">${r.pct>=0?'+':'−'}${fa(Math.abs(r.pct))}٪</td><td><span class="chip ${TIER[r.tier].c}">${TIER[r.tier].n}</span></td></tr>`).join('')}</tbody></table></div>
    ${D.noMilk.length?`<div class="small">${fa(D.noMilk.length)} گاو شیرده در ۷ روز اخیر شیر ثبت‌شده ندارند و در رده‌بندی نیامده‌اند.</div>`:''}</section>`}
 function vFeed(){const t=S.ui.feedTab||'main';
-  return `<div class="filters"><button data-act="feedTab" data-k="main" aria-pressed="${t==='main'}">جیره و قیمت‌ها</button><button data-act="feedTab" data-k="rank" aria-pressed="${t==='rank'}">رده‌بندی گاوها</button></div>`+(t==='rank'?vRank():vFeedMain())}
+  return `<div class="filters"><button data-act="feedTab" data-k="main" aria-pressed="${t==='main'}">جیره و قیمت‌ها</button><button data-act="feedTab" data-k="mix" aria-pressed="${t==='mix'}">فرمول کنسانتره</button><button data-act="feedTab" data-k="rank" aria-pressed="${t==='rank'}">رده‌بندی گاوها</button></div>`+(t==='rank'?vRank():t==='mix'?vMix():vFeedMain())}
 function vFeedMain(){
   const g=S.ui.rGroup||'milking',mp=milkPrice(),oc=otherCost(),rows=S.rat[g]?.rows||[];
   const tCur=rationCost(g),tBuy=rationCost(g,'buy'),H=herdEcon();
@@ -686,6 +689,28 @@ function vFeedMain(){
      ${sorted.map(({c,e})=>`<tr><td><a href="#cow-${c.id}" style="color:var(--accent);font-weight:500">${esc(c.tag)}${c.name?` · ${esc(c.name)}`:''}</a></td><td class="n">${e.liters?fa(e.liters):'—'}</td><td class="n">${e.liters?fa(e.income):'—'}</td><td class="n">${fa(e.cost)}</td><td class="n">${e.liters?`<span class="chip ${e.profit>=0?'ok':'crit'}">${smoney(e.profit)}</span>`:'<span class="small">بدون شیر ثبت‌شده</span>'}</td></tr>`).join('')}</tbody></table></div>
      <div class="small">میانگین شیر ۷ روز اخیر در نظر گرفته شده. درآمد فقط فروش شیر است و فروش گوساله یا دام را شامل نمی‌شود.</div>`
    :`<div class="banner">برای محاسبه، قیمت هر لیتر شیر را وارد کنید و جیره «شیرده» را کامل کنید.</div>`}</section>`}
+
+
+function mixRows(type){return S.rat['mix_'+type]?.rows||[]}
+function vMix(){
+ const type=S.ui.mixType||'dairy',rows=mixRows(type);
+ const valid=rows.map(x=>({...x,f:feedById(x.feedId)})).filter(x=>x.f);
+ const kg=valid.reduce((a,x)=>a+(x.kg||0),0),cost=valid.reduce((a,x)=>a+(x.kg||0)*(x.f.price||0),0),buy=valid.reduce((a,x)=>a+(x.kg||0)*(x.f.buyPrice||0),0);
+ return `<section class="sec"><h2>فرمول کنسانتره</h2><div class="small">مواد اولیه را ابتدا در «خوراک‌ها» با قیمت هر کیلو ثبت کن؛ سپس مقدار هر ماده را برای یک بچ مخلوط وارد کن. هزینه و قیمت هر کیلو خودکار محاسبه می‌شود.</div>
+ <div class="filters">${Object.entries(MIX_TYPES).map(([k,n])=>`<button data-act="mixType" data-k="${k}" aria-pressed="${type===k}">${n}</button>`).join('')}</div>
+ <div class="facts"><div class="fact"><span>وزن کل مخلوط</span><b>${fa(kg)} کیلو</b></div><div class="fact"><span>هزینه با قیمت روز</span><b>${money(cost)}</b></div><div class="fact"><span>قیمت هر کیلو مخلوط</span><b>${kg?money(cost/kg):'—'}</b></div><div class="fact"><span>هزینه با قیمت خرید</span><b>${money(buy)}</b></div></div>
+ <div class="panel-box">${valid.length?valid.map(x=>`<div class="rrow"><span>${esc(x.f.name)} <button class="x" style="width:30px;height:30px" data-act="mixDel" data-id="${x.feedId}" aria-label="حذف ماده">×</button></span><input data-mixrk="${x.feedId}" inputmode="decimal" dir="ltr" value="${pd(x.kg||0)}"><span class="num">${money((x.kg||0)*x.f.price)}</span><span class="num">${money((x.kg||0)*x.f.buyPrice)}</span></div>`).join(''):`<div class="empty">برای این فرمول هنوز ماده اولیه‌ای ثبت نشده.</div>`}</div>
+ <div class="btns"><button class="btn primary" data-act="mixAdd">+ افزودن ماده اولیه</button></div>
+ <div class="small">مقدارها برحسب کیلوگرم برای کل یک نوبت ساخت مخلوط هستند، نه مصرف روزانه هر گاو. مجموع مقدارها وزن بچ کنسانتره را نشان می‌دهد.</div></section>`
+}
+function openMixAdd(){
+ const type=S.ui.mixType||'dairy',have=mixRows(type).map(x=>x.feedId),avail=S.feeds.filter(f=>!have.includes(f.id));
+ if(!avail.length){toast(S.feeds.length?'همه مواد اولیه در این فرمول هستند.':'اول مواد اولیه را در بخش خوراک‌ها ثبت کن.');return}
+ openSheet('افزودن ماده به فرمول '+MIX_TYPES[type],`<div class="form">${fld('ماده اولیه',sel('f_mixFeed',avail.map(f=>[f.id,f.name]),''))}${fld('مقدار در کل مخلوط (کیلوگرم)',inp('f_mixKg','','مثلاً ۲۵۰','inputmode="decimal" dir="ltr"'))}</div>`,{noFocus:true,onSave:async()=>{
+ const amount=toNum(val('f_mixKg'));if(!(amount>0)){toast('مقدار را به کیلوگرم وارد کن.');return false}
+ await put('rations','mix_'+type,{rows:[...mixRows(type),{feedId:val('f_mixFeed'),kg:amount}]});return true
+ }})
+}
 
 function openSettings(){const sg=overheadSuggest();
   openSheet('قیمت شیر و هزینه‌ها',`<div class="form">${fld('قیمت هر لیتر شیر (تومان)',inp('f_mp',S.set.milkPrice?pd(S.set.milkPrice):'','','inputmode="numeric" dir="ltr"'))}
@@ -824,6 +849,9 @@ document.addEventListener('click',async e=>{
     case 'addPhoto':$('#photoIn')?.click();break;
     case 'photo':{const p=(S.gal||[]).find(x=>x.id===id);if(!p)break;openSheet('عکس گاو',`<img src="${p.data}" alt="عکس گاو" style="width:100%;border-radius:10px">`,{onDelete:async()=>{await del('photos',id);loadGallery(route().id);return true}});break}
     case 'feedTab':S.ui.feedTab=b.dataset.k;render();break;
+    case 'mixType':S.ui.mixType=b.dataset.k;render();break;
+    case 'mixAdd':openMixAdd();break;
+    case 'mixDel':{const type=S.ui.mixType||'dairy';await put('rations','mix_'+type,{rows:mixRows(type).filter(x=>x.feedId!==id)});break;}
     case 'pen':{const c=S.cows.find(x=>x.id===id);if(c)try{await put('cows',id,{...c,pen:c.pen===b.dataset.v?'':b.dataset.v});toast(c.pen===b.dataset.v?'به گله برگشت.':'جدا شد و در پرونده ثبت شد.')}catch(_){}break}
     case 'rp':S.ui.rp=b.dataset.k;render();break;
     case 'bk':openBackup();break;
@@ -863,6 +891,8 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',e=>{const row=e.target.closest('.mrow');if(row&&e.target.dataset.k){clearTimeout(row._t);commitMilk(row)}
   if(e.target.dataset.rk){const g=S.ui.rGroup||'milking',fid=e.target.dataset.rk,kg=toNum(e.target.value);
     put('rations',g,{rows:(S.rat[g]?.rows||[]).map(x=>x.feedId===fid?{...x,kg}:x)}).catch(()=>{})}
+  if(e.target.dataset.mixrk){const type=S.ui.mixType||'dairy',fid=e.target.dataset.mixrk,kg=toNum(e.target.value);
+    put('rations','mix_'+type,{rows:mixRows(type).map(x=>x.feedId===fid?{...x,kg}:x)}).catch(()=>{})}
   if(e.target.dataset.ot){const id=e.target.dataset.ot,d=S.ui.staffDate,cur=S.att[d]?.rows?.[id]||{};saveRow('attendance',d,id,{s:cur.s||'',ot:toNum(e.target.value)})}});
 function commitMilk(row){const id=row.dataset.cow,d=S.ui.milkDate,v={};['m','n','e'].forEach(k=>v[k]=toNum(row.querySelector(`[data-k=${k}]`).value));
   const o=S.milk[d]?.rows?.[id]||{};if((o.m||0)===v.m&&(o.n||0)===v.n&&(o.e||0)===v.e)return;saveRow('milk',d,id,v)}
