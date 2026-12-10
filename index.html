@@ -260,7 +260,7 @@ const Q={};
 function qdo(key,fn){Q[key]=(Q[key]||Promise.resolve()).then(fn).catch(()=>toast('ذخیره نشد. حافظه گوشی پر است یا مرورگر ذخیره را مسدود کرده.'));return Q[key]}
 function saveRow(c,date,key,vals){return qdo(c+date,async()=>{const ref=S.db.doc(`${c}/${date}`);const s=await ref.get();
   if(s.exists)await ref.update({rows:{[key]:vals}});else await ref.set({date,rows:{[key]:vals}})})}
-const sumM=r=>r?(r.m||0)+(r.n||0)+(r.e||0):0;
+const sumM=r=>r?(r.total!==undefined&&r.total!==null?Number(r.total)||0:(r.m||0)+(r.n||0)+(r.e||0)):0;
 const milkOf=(cowId,date)=>sumM(S.milk[date]?.rows?.[cowId]);
 const dayTotal=date=>{const r=S.milk[date]?.rows;return r?Object.values(r).reduce((a,x)=>a+sumM(x),0):0};
 
@@ -534,9 +534,9 @@ function vMilk(){
    <div class="small">${wday(d)}${d===today()?' · امروز':''}</div>
    <div class="stats"><div class="stat"><b id="mtot">${fa(tot)}</b><span>کل شیر (لیتر)</span></div><div class="stat"><b id="mcnt">${fa(n)}</b><span>گاو ثبت‌شده از ${fa(cows.length)}</span></div><div class="stat"><b id="mavg">${n?fa(tot/n):'—'}</b><span>میانگین هر گاو</span></div></div>
    <div class="panel-box">${cows.length?cows.map(c=>{const r=rows[c.id]||{};return `<div class="mrow" data-cow="${c.id}"><div class="who"><b>${esc(c.tag)}</b><span class="small">${esc(c.name||'')}</span></div>
-     ${[['m','صبح'],['n','ظهر'],['e','شب']].map(([k,l])=>`<label>${l}<input data-k="${k}" inputmode="decimal" dir="ltr" autocomplete="off" value="${v(r[k])}"></label>`).join('')}<div class="sum">${r&&sumM(r)?fa(sumM(r)):'—'}</div></div>`}).join('')
+     ${[['m','صبح'],['n','ظهر'],['e','شب']].map(([k,l])=>`<label>${l}<input data-k="${k}" inputmode="decimal" dir="ltr" autocomplete="off" value="${v(r[k])}"></label>`).join('')}<label>مجموع روز (اختیاری)<input data-total inputmode="decimal" dir="ltr" autocomplete="off" value="${v(r.total)}" placeholder="جمع کل"></label><div class="sum">${r&&sumM(r)?fa(sumM(r)):'—'}</div></div>`}).join('')
      :emptyBox('گاو شیرده‌ای ثبت نشده','در بخش «گاوها» گاو را با وضعیت «شیرده» اضافه کنید.')}</div>
-   <div class="small">مقدار هر نوبت را به لیتر بنویسید. نوبتی که شیر نداده خالی بماند.</div></section>`}
+   <div class="small">مقدار هر وعده را جدا وارد کن؛ اگر وعده‌به‌وعده ثبت نکردی، فقط «مجموع روز» را وارد کن. برای هر گاو یکی از این دو روش را استفاده کن.</div></section>`}
 
 const attNote=(rows,s)=>rows&&rows[s.id];
 function vStaff(){
@@ -1097,19 +1097,20 @@ document.addEventListener('datechange',e=>{const id=e.target.id,iso=e.detail;
 document.addEventListener('input',e=>{
   if(e.target.id==='gq'){S.ui.gq=e.target.value;$('#gres').innerHTML=searchHTML();return}
   if(e.target.id==='q'){S.ui.q=e.target.value;$('#cowlist').innerHTML=cowList();return}
-  const row=e.target.closest('.mrow');if(row&&e.target.dataset.k){
-    const s=['m','n','e'].reduce((a,k)=>a+toNum(row.querySelector(`[data-k=${k}]`).value),0);row.querySelector('.sum').textContent=s?fa(s):'—';
-    let tot=0,n=0;document.querySelectorAll('.mrow').forEach(r=>{const v=['m','n','e'].reduce((a,k)=>a+toNum(r.querySelector(`[data-k=${k}]`).value),0);tot+=v;if(v>0)n++});
+  const row=e.target.closest('.mrow');if(row&&(e.target.dataset.k!==undefined||e.target.hasAttribute('data-total'))){
+    const daily=row.querySelector('[data-total]')?.value.trim()!=='';const s=daily?toNum(row.querySelector('[data-total]').value):['m','n','e'].reduce((a,k)=>a+toNum(row.querySelector(`[data-k=${k}]`).value),0);row.querySelector('.sum').textContent=s?fa(s):'—';
+    let tot=0,n=0;document.querySelectorAll('.mrow').forEach(r=>{const daily=r.querySelector('[data-total]')?.value.trim()!=='';const v=daily?toNum(r.querySelector('[data-total]').value):['m','n','e'].reduce((a,k)=>a+toNum(r.querySelector(`[data-k=${k}]`).value),0);tot+=v;if(v>0)n++});
     $('#mtot').textContent=fa(tot);$('#mcnt').textContent=fa(n);$('#mavg').textContent=n?fa(tot/n):'—';
     clearTimeout(row._t);row._t=setTimeout(()=>commitMilk(row),900)}});
-document.addEventListener('change',e=>{if(e.target.id==='rationPenSelect'){S.ui.rPen=e.target.value;render();return}const row=e.target.closest('.mrow');if(row&&e.target.dataset.k){clearTimeout(row._t);commitMilk(row)}
+document.addEventListener('change',e=>{if(e.target.id==='rationPenSelect'){S.ui.rPen=e.target.value;render();return}const row=e.target.closest('.mrow');if(row&&(e.target.dataset.k!==undefined||e.target.hasAttribute('data-total'))){clearTimeout(row._t);commitMilk(row)}
   if(e.target.dataset.rk){const g=currentRationGroup(),pen=S.ui.rPen||'بدون بهاربند',fid=e.target.dataset.rk,kg=toNum(e.target.value);
     put('rations',penRationKey(pen,g),{rows:rationRows(g,pen).map(x=>x.feedId===fid?{...x,kg}:x)}).catch(()=>{})}
   if(e.target.dataset.mixrk){const type=S.ui.mixType||'dairy',fid=e.target.dataset.mixrk,kg=toNum(e.target.value);
     put('rations','mix_'+type,{rows:mixRows(type).map(x=>x.feedId===fid?{...x,kg}:x)}).catch(()=>{})}
   if(e.target.dataset.ot){const id=e.target.dataset.ot,d=S.ui.staffDate,cur=S.att[d]?.rows?.[id]||{};saveRow('attendance',d,id,{s:cur.s||'',ot:toNum(e.target.value)})}});
-function commitMilk(row){const id=row.dataset.cow,d=S.ui.milkDate,v={};['m','n','e'].forEach(k=>v[k]=toNum(row.querySelector(`[data-k=${k}]`).value));
-  const o=S.milk[d]?.rows?.[id]||{};if((o.m||0)===v.m&&(o.n||0)===v.n&&(o.e||0)===v.e)return;saveRow('milk',d,id,v)}
+function commitMilk(row){const id=row.dataset.cow,d=S.ui.milkDate,v={};const daily=row.querySelector('[data-total]')?.value.trim()!=='';
+  if(daily)v.total=toNum(row.querySelector('[data-total]').value);else ['m','n','e'].forEach(k=>v[k]=toNum(row.querySelector(`[data-k=${k}]`).value));
+  const o=S.milk[d]?.rows?.[id]||{};if(daily?(o.total!==undefined&&Number(o.total)===v.total):(o.total===undefined&&(o.m||0)===v.m&&(o.n||0)===v.n&&(o.e||0)===v.e))return;saveRow('milk',d,id,v)}
 
 /* ---------- local storage engine: IndexedDB, works fully offline ---------- */
 const COLS=['cows','events','staff','expenses','milk','attendance','reminders','feeds','rations','settings','payments','photos'];
