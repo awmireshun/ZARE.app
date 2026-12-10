@@ -268,7 +268,8 @@ function cowInfo(cow){
   const last=ty=>{for(let i=ev.length-1;i>=0;i--)if(ev[i].type===ty)return ev[i]};
   let group=cow.group||'milking';
   ev.forEach(e=>{if(e.type==='calving'&&group!=='bull')group='milking';else if(e.type==='dry'&&group!=='bull')group='dry'});
-  const lc=last('calving'),ld=last('dry'),lh=last('heat');
+  const eventLc=last('calving'),manualLc=cow.lastCalvingDate?{type:'calving',date:cow.lastCalvingDate,manual:true}:null;
+  const lc=manualLc&&(!eventLc||manualLc.date>eventLc.date)?manualLc:eventLc,ld=last('dry'),lh=last('heat');
   const female=cow.sex!=='m'&&group!=='bull'&&group!=='calf';
   const info={cow,ev,group,female,lastCalving:lc,flags:[],dim:null,repro:null,due:null,gest:null,calvings:(Number(cow.priorCalvings)||0)+ev.filter(e=>e.type==='calving').length};
   if(group==='milking'&&lc)info.dim=diff(t,lc.date);
@@ -552,13 +553,18 @@ const val=id=>($('#'+id)?.value??'').trim();
 const dval=id=>$('#'+id)?.dataset.v||today();
 
 function cowForm(c){c=c||{};
+  const calvingEvents=c.id?(S.evBy[c.id]||[]).filter(e=>e.type==='calving'):[];
+  const totalCalvings=c.id?(S.info[c.id]?.calvings??((Number(c.priorCalvings)||0)+calvingEvents.length)):0;
+  const lastCalvingDate=c.id?(S.info[c.id]?.lastCalving?.date||c.lastCalvingDate||''):'';
   return `<div class="form">${fld('شماره گوش / پلاک',inp('f_tag',c.tag,'مثلاً ۱۲۳','inputmode="text"'))}${fld('نام (اختیاری)',inp('f_name',c.name))}
    <div class="two"><div class="field"><label>وضعیت</label>${sel('f_group',Object.entries(GROUPS),c.group||'milking')}<div id="milkClassWrap" style="margin-top:8px"${(c.group||'milking')==='milking'?'':' hidden'}><div class="small" style="margin-bottom:4px">زیرگروه شیرده</div>${sel('f_milkingClass',[['','انتخاب نشده'],...Object.entries(MILK_CLASSES)],c.milkingClass||'')}</div></div>${fld('جنس',sel('f_sex',[['f','ماده'],['m','نر']],c.sex||'f'))}</div>
    <div class="two">${fld('نژاد',inp('f_breed',c.breed,'مثلاً هلشتاین'))}${fld('رنگ و نشانه‌ها',inp('f_color',c.color,'مثلاً سیاه و سفید'))}</div>
    <div class="two">${fld('پدر (اسپرم)',inp('f_sire',c.sire))}${fld('شماره مادر',inp('f_dam',c.dam))}</div>
    <div class="two">${fld('پلاک ملی / شماره شناسنامه',inp('f_nid',c.nid,'','dir="ltr"'))}${fld('منشأ',sel('f_origin',[['born','متولد گله'],['bought','خریداری‌شده']],c.origin||'born'))}</div>
    ${fld('قیمت خرید (تومان، اگر خریداری شده)',inp('f_buy',c.buyPrice?pd(c.buyPrice):'','','inputmode="numeric" dir="ltr"'))}
-   ${fld('تعداد زایش‌های قبل از ثبت در برنامه',inp('f_priorCalvings',c.priorCalvings?pd(c.priorCalvings):'0','','inputmode="numeric" dir="ltr"'))}${fld('نام بهاربند',inp('f_penName',c.penName||'','مثلاً بهاربند ۱'))}
+   ${fld('تعداد کل زایش‌ها',inp('f_priorCalvings',pd(totalCalvings),'مثلاً ۳','inputmode="numeric" dir="ltr"'))}
+   <label class="check"><input type="checkbox" id="f_hlc"${lastCalvingDate?' checked':''}> تاریخ آخرین زایش را می‌دانم</label>${dateField('f_lastCalving',lastCalvingDate||today())}
+   ${fld('نام بهاربند',inp('f_penName',c.penName||'','مثلاً بهاربند ۱'))}
    <label class="check"><input type="checkbox" id="f_hb"${c.birth?' checked':''}> تاریخ تولد را می‌دانم</label>${dateField('f_birth',c.birth||today())}
    ${fld('یادداشت',`<textarea id="f_note">${esc(c.note||'')}</textarea>`)}
    ${c.id?`<label class="check"><input type="checkbox" id="f_out"${c.out?' checked':''}> از گله خارج شده (فروش، تلف، ...)</label>${fld('دلیل خروج',inp('f_reason',c.outReason,'مثلاً فروخته شد'))}`:''}</div>`}
@@ -567,7 +573,10 @@ function openCowSheet(c){
     const tag=val('f_tag');if(!tag){toast('شماره گوش را بنویسید.');return false}
     if(S.cows.some(x=>x.tag===tag&&(!c||x.id!==c.id))){toast('این شماره قبلاً ثبت شده.');return false}
     const id=c?.id||newId('cows');
-    await put('cows',id,{...(c||{}),tag,name:val('f_name'),group:val('f_group'),sex:val('f_sex'),milkingClass:val('f_milkingClass'),note:val('f_note'),breed:val('f_breed'),color:val('f_color'),sire:val('f_sire'),dam:val('f_dam'),nid:val('f_nid'),origin:val('f_origin'),buyPrice:toNum(val('f_buy'),true),priorCalvings:Math.max(0,Math.floor(toNum(val('f_priorCalvings')))),penName:val('f_penName'),birth:$('#f_hb').checked?dval('f_birth'):'',createdAt:c?.createdAt||Date.now(),
+    const enteredCalvings=Math.max(0,Math.floor(toNum(val('f_priorCalvings'))));
+    const recordedCalvings=c?(S.evBy[c.id]||[]).filter(e=>e.type==='calving').length:0;
+    if(enteredCalvings<recordedCalvings){toast('تعداد زایش نمی‌تواند کمتر از زایش‌های ثبت‌شده باشد.');return false}
+    await put('cows',id,{...(c||{}),tag,name:val('f_name'),group:val('f_group'),sex:val('f_sex'),milkingClass:val('f_milkingClass'),note:val('f_note'),breed:val('f_breed'),color:val('f_color'),sire:val('f_sire'),dam:val('f_dam'),nid:val('f_nid'),origin:val('f_origin'),buyPrice:toNum(val('f_buy'),true),priorCalvings:enteredCalvings-recordedCalvings,lastCalvingDate:$('#f_hlc').checked?dval('f_lastCalving'):'',penName:val('f_penName'),birth:$('#f_hb').checked?dval('f_birth'):'',createdAt:c?.createdAt||Date.now(),
       ...(c?{out:!!$('#f_out')?.checked,outReason:val('f_reason')}:{out:false})});
     if(!c)location.hash='#cow-'+id;return true},
    onDelete:c?async()=>{for(const e of (S.evBy[c.id]||[]))await del('events',e.id);await del('cows',c.id);location.hash='#cows';return true}:null})}
