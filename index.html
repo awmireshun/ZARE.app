@@ -694,7 +694,15 @@ function summaryText(id){const i=S.info[id],c=i.cow,t=today();
 /* ---------- economics: ration, milk price, break-even ---------- */
 const milkPrice=()=>S.set.milkPrice||0,otherCost=()=>S.set.otherCost||0;
 const smoney=n=>(n<0?'− ':'')+money(Math.abs(n));
-const feedById=id=>S.feeds.find(f=>f.id===id);
+function mixProduct(type){
+ const rows=mixRows(type),valid=rows.map(x=>({...x,f:S.feeds.find(f=>f.id===x.feedId)})).filter(x=>x.f);
+ const kg=valid.reduce((a,x)=>a+(x.kg||0),0);if(!kg)return null;
+ const cost=valid.reduce((a,x)=>a+(x.kg||0)*(x.f.price||0),0);
+ const buy=valid.reduce((a,x)=>a+(x.kg||0)*(x.f.buyPrice||x.f.price||0),0);
+ return{id:'mixproduct_'+type,name:'کنسانتره '+MIX_TYPES[type],price:cost/kg,buyPrice:buy/kg,mixProduct:true,mixType:type};
+}
+const mixProducts=()=>Object.keys(MIX_TYPES).map(mixProduct).filter(Boolean);
+const feedById=id=>S.feeds.find(f=>f.id===id)||mixProducts().find(f=>f.id===id);
 function cowRationKey(c){return c&&c.group==='milking'&&c.milkingClass?'milking_'+c.milkingClass:(c?.group||'milking')}
 function rationRows(g){const own=S.rat[g];if(own&&Array.isArray(own.rows))return own.rows;if(String(g).startsWith('milking_'))return S.rat.milking?.rows||[];return own?.rows||[]}
 function rationLabel(g){if(String(g).startsWith('milking_'))return 'شیرده · '+(MILK_CLASSES[g.slice(8)]||'');return GROUPS[g]||g}
@@ -843,7 +851,7 @@ function vFeedMain(){
    <div class="facts"><div class="fact"><span>قیمت هر لیتر شیر</span><b>${mp?money(mp):'وارد نشده'}</b></div><div class="fact"><span>هزینه دیگر هر راس در روز</span><b>${oc?money(oc):'وارد نشده'}</b></div></div>
    <div class="small">هزینه دیگر یعنی دستمزد، دارو، برق، سوخت و مواردی که هر روز روی هر راس می‌افتد.</div></section>
   <section class="sec"><h2>خوراک‌ها <button class="btn sm" data-act="feedNew">+ خوراک</button></h2><div class="panel-box">${S.feeds.length?S.feeds.slice().sort((a,b)=>a.name.localeCompare(b.name,'fa')).map(f=>{const ch=f.buyPrice>0?(f.price-f.buyPrice)/f.buyPrice*100:0;
-    return `<button class="row" data-act="feedEdit" data-id="${f.id}"><span class="grow"><b>${esc(f.name)}</b><div class="small">خرید: ${money(f.buyPrice)} · امروز: ${money(f.price)} (هر کیلو)</div></span>${Math.abs(ch)>=0.5?`<span class="chip ${ch>0?'crit':'ok'}">${ch>0?'+':'−'}${fa(Math.abs(ch))}٪</span>`:''}</button>`}).join(''):emptyBox('خوراکی ثبت نشده','یونجه، سیلو، کنسانتره و ... را با قیمت هر کیلو وارد کنید.')}</div></section>
+    return `<button class="row" data-act="feedEdit" data-id="${f.id}"><span class="grow"><b>${esc(f.name)}</b><div class="small">خرید: ${money(f.buyPrice)} · امروز: ${money(f.price)} (هر کیلو)</div></span>${Math.abs(ch)>=0.5?`<span class="chip ${ch>0?'crit':'ok'}">${ch>0?'+':'−'}${fa(Math.abs(ch))}٪</span>`:''}</button>`}).join(''):emptyBox('خوراکی ثبت نشده','یونجه، سیلو، کنسانتره و ... را با قیمت هر کیلو وارد کنید.')}</div>${mixProducts().length?`<div class="small" style="margin-top:8px">کنسانتره‌های ساخته‌شده (قیمت تمام‌شده هر کیلو):</div><div class="panel-box">${mixProducts().map(f=>`<div class="row"><span class="grow"><b>${esc(f.name)}</b><div class="small">${money(f.price)} تومان / کیلو</div></span><span class="chip ok">فرمول داخلی</span></div>`).join('')}</div>`:''}</section>
   <section class="sec"><h2>جیره روزانه هر راس</h2><div class="filters">${Object.entries(GROUPS).map(([k,n])=>`<button data-act="rGroup" data-k="${k}" aria-pressed="${g===k||g.startsWith('milking_')&&k==='milking'}">${n}</button>`).join('')}</div>${rationMilkSubFilters(g)}
    <div class="panel-box"><div class="rrow small"><span>خوراک</span><span>کیلو</span><span>قیمت روز</span><span>قیمت خرید</span></div>
    ${rows.map(x=>{const f=feedById(x.feedId);if(!f)return'';return `<div class="rrow"><span>${esc(f.name)} <button class="x" style="width:30px;height:30px;font-size:1.2rem;vertical-align:middle" data-act="ratDel" data-id="${x.feedId}" aria-label="حذف از جیره">×</button></span><input data-rk="${x.feedId}" inputmode="decimal" dir="ltr" value="${x.kg?pd(x.kg):''}"><span class="num">${fa((x.kg||0)*f.price)}</span><span class="num">${fa((x.kg||0)*f.buyPrice)}</span></div>`}).join('')||`<div class="empty">برای «${rationLabel(g)}» هنوز جیره‌ای نوشته نشده.</div>`}
@@ -865,12 +873,21 @@ function vFeedMain(){
 
 
 function mixRows(type){return S.rat['mix_'+type]?.rows||[]}
+function openMixCopy(){
+ const from=S.ui.mixType||'dairy',targets=Object.entries(MIX_TYPES).filter(([k])=>k!==from);
+ openSheet('کپی فرمول '+MIX_TYPES[from],`<div class="form"><div class="small">تمام مواد و مقدارهای این فرمول در دسته مقصد کپی می‌شود. فرمول مقصد جایگزین می‌شود و فرمول اصلی بدون تغییر می‌ماند.</div>${fld('کپی به',sel('f_mixTarget',targets.map(([k,n])=>[k,n]),targets[0]?.[0]||''))}</div>`,{noFocus:true,onSave:async()=>{
+  const to=val('f_mixTarget');if(!to||to===from)return false;
+  await put('rations','mix_'+to,{rows:mixRows(from).map(x=>({...x}))});
+  S.ui.mixType=to;toast('فرمول در '+MIX_TYPES[to]+' کپی شد.');return true;
+ }});
+}
 function vMix(){
  const type=S.ui.mixType||'dairy',rows=mixRows(type);
  const valid=rows.map(x=>({...x,f:feedById(x.feedId)})).filter(x=>x.f);
  const kg=valid.reduce((a,x)=>a+(x.kg||0),0),cost=valid.reduce((a,x)=>a+(x.kg||0)*(x.f.price||0),0),buy=valid.reduce((a,x)=>a+(x.kg||0)*(x.f.buyPrice||0),0);
  return `<section class="sec"><h2>فرمول کنسانتره</h2><div class="small">مواد اولیه را ابتدا در «خوراک‌ها» با قیمت هر کیلو ثبت کن؛ سپس مقدار هر ماده را برای یک بچ مخلوط وارد کن. هزینه و قیمت هر کیلو خودکار محاسبه می‌شود.</div>
  <div class="filters">${Object.entries(MIX_TYPES).map(([k,n])=>`<button data-act="mixType" data-k="${k}" aria-pressed="${type===k}">${n}</button>`).join('')}</div>
+ <div class="btns"><button class="btn" data-act="mixCopy">کپی این فرمول به گروه دیگر</button></div>
  <div class="facts"><div class="fact"><span>وزن کل مخلوط</span><b>${fa(kg)} کیلو</b></div><div class="fact"><span>هزینه با قیمت روز</span><b>${money(cost)}</b></div><div class="fact"><span>قیمت هر کیلو مخلوط</span><b>${kg?money(cost/kg):'—'}</b></div><div class="fact"><span>هزینه با قیمت خرید</span><b>${money(buy)}</b></div></div>
  <div class="panel-box">${valid.length?valid.map(x=>`<div class="rrow"><span>${esc(x.f.name)} <button class="x" style="width:30px;height:30px" data-act="mixDel" data-id="${x.feedId}" aria-label="حذف ماده">×</button></span><input data-mixrk="${x.feedId}" inputmode="decimal" dir="ltr" value="${pd(x.kg||0)}"><span class="num">${money((x.kg||0)*x.f.price)}</span><span class="num">${money((x.kg||0)*x.f.buyPrice)}</span></div>`).join(''):`<div class="empty">برای این فرمول هنوز ماده اولیه‌ای ثبت نشده.</div>`}</div>
  <div class="btns"><button class="btn primary" data-act="mixAdd">+ افزودن ماده اولیه</button></div>
@@ -901,7 +918,7 @@ function openFeedSheet(f){f=f||{};const hist=(f.history||[]).slice(-6).reverse()
     if(!f.id||price!==f.price)history.push({date:today(),price});
     await put('feeds',f.id||newId('feeds'),{name,buyPrice:buy||price,price,history:history.slice(-30),createdAt:f.createdAt||Date.now()});return true},
    onDelete:f.id?async()=>{for(const [g,r] of Object.entries(S.rat))if((r.rows||[]).some(x=>x.feedId===f.id))await put('rations',g,{rows:r.rows.filter(x=>x.feedId!==f.id)});await del('feeds',f.id);return true}:null})}
-function openRatAdd(){const g=currentRationKey(),have=rationRows(g).map(x=>x.feedId),avail=S.feeds.filter(f=>!have.includes(f.id));
+function openRatAdd(){const g=currentRationKey(),have=rationRows(g).map(x=>x.feedId),avail=[...S.feeds,...mixProducts()].filter(f=>!have.includes(f.id));
   if(!avail.length){toast(S.feeds.length?'همه خوراک‌ها در این جیره هستند.':'اول خوراک‌ها را ثبت کنید.');return}
   openSheet(`افزودن به جیره ${rationLabel(g)}`,`<div class="form">${fld('خوراک',sel('f_feed',avail.map(f=>[f.id,f.name]),''))}${fld('مقدار برای هر راس در روز (کیلوگرم)',inp('f_kg','','','inputmode="decimal" dir="ltr"'))}</div>`,{noFocus:true,onSave:async()=>{
     const kg=toNum(val('f_kg'));if(!kg){toast('مقدار را بنویسید.');return false}
@@ -1037,6 +1054,7 @@ document.addEventListener('click',async e=>{
     case 'priceRefresh':await loadMarketPrices();toast('داده ثبت‌شده قیمت بازخوانی شد.');break;
     case 'mixType':S.ui.mixType=b.dataset.k;render();break;
     case 'mixAdd':openMixAdd();break;
+    case 'mixCopy':openMixCopy();break;
     case 'mixDel':{const type=S.ui.mixType||'dairy';await put('rations','mix_'+type,{rows:mixRows(type).filter(x=>x.feedId!==id)});break;}
     case 'pen':{const c=S.cows.find(x=>x.id===id);if(c)try{await put('cows',id,{...c,pen:c.pen===b.dataset.v?'':b.dataset.v});toast(c.pen===b.dataset.v?'به گله برگشت.':'جدا شد و در پرونده ثبت شد.')}catch(_){}break}
     case 'rp':S.ui.rp=b.dataset.k;render();break;
