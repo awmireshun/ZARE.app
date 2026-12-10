@@ -921,6 +921,7 @@ document.addEventListener('click',async e=>{
     case 'editExp':openExpSheet(S.exp.find(x=>x.id===id));break;
   }});
 document.addEventListener('datechange',e=>{const id=e.target.id,iso=e.detail;
+  if(id==='f_birth'&&$('#f_hb'))$('#f_hb').checked=true;
   if(id==='mdf'){S.ui.milkDate=iso;render()}else if(id==='sdf'){S.ui.staffDate=iso;render()}
   else if(id==='rdf'){S.ui.rd=iso;render()}else if(id==='smf'){S.ui.month=iso;render()}else if(id==='emf'){S.ui.expMonth=iso;render()}});
 document.addEventListener('input',e=>{
