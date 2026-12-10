@@ -1065,9 +1065,9 @@ document.addEventListener('click',async e=>{
     case 'installX':try{localStorage.setItem('zare-install','1')}catch(_){}render();break;
     case 'rGroup':S.ui.rGroup=b.dataset.k;S.ui.rMilkClass='';render();break;
     case 'rMilkClass':S.ui.rGroup='milking';S.ui.rMilkClass=b.dataset.k==='all'?'':b.dataset.k;render();break;
-    case 'penRationMove':{const names=rationPenNames(),i=+b.dataset.i,j=i+(+b.dataset.d);if(j<0||j>=names.length)break;[names[i],names[j]]=[names[j],names[i]];await put('settings','main',{...S.set,rationPenOrder:names});render();break}
+    case 'penRationMove':{const names=feedHerdTotals().pens.map(p=>p.name),i=+b.dataset.i,j=i+(+b.dataset.d);if(j<0||j>=names.length)break;[names[i],names[j]]=[names[j],names[i]];await put('settings','main',{...S.set,rationPenOrder:names});render();break}
     case 'penRationCopy':openPenRationCopy();break;
-    case 'sectionMove':{const view=route().v,key=b.dataset.key,dir=+b.dataset.d,orders={...(S.set.sectionOrders||{})},arr=(orders[view]||[]).slice(),i=arr.indexOf(key),j=i+dir;if(i<0||j<0||j>=arr.length)break;[arr[i],arr[j]]=[arr[j],arr[i]];orders[view]=arr;await put('settings','main',{...S.set,sectionOrders:orders});render();break}
+    case 'sectionMove':{const view=route().v,key=b.dataset.key,dir=+b.dataset.d,orders={...(S.set.sectionOrders||{})},arr=(orders[view]||[...document.querySelectorAll('#view > .sec')].map(sec=>sec.dataset.sectionKey||sec.querySelector(':scope > h2')?.textContent?.trim()||'')).slice(),i=arr.indexOf(key),j=i+dir;if(i<0||j<0||j>=arr.length)break;[arr[i],arr[j]]=[arr[j],arr[i]];orders[view]=arr;await put('settings','main',{...S.set,sectionOrders:orders});render();break}
     case 'setEdit':openSettings();break;
     case 'fillOther':$('#f_oc').value=pd(b.dataset.v);break;
     case 'feedNew':openFeedSheet();break;
