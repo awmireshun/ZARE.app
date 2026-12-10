@@ -396,6 +396,33 @@ function openPenSheet(){
     toast('بهاربند ثبت شد.');return true
   }});
 }
+function openPenManageSheet(oldName){
+  if(!oldName||oldName==='بدون بهاربند'){toast('این مورد قابل ویرایش یا حذف نیست.');return}
+  const assigned=S.cows.filter(c=>(c.penName||'').trim()===oldName);
+  openSheet('مدیریت '+oldName,`<div class="form">${fld('نام بهاربند',inp('f_penRename',oldName))}<div class="small">با تغییر نام، تخصیص تمام گاوها و جیره‌های همین بهاربند هم منتقل می‌شود. جیره‌های قبلی حفظ می‌شوند.</div><div class="small">تعداد گاوهای متصل: ${fa(assigned.length)}</div><div class="small">برای ویرایش اقلام جیره، از صفحه جیره همین بهاربند وارد شوید.</div></div>`,{onSave:async()=>{
+    const name=val('f_penRename');
+    if(!name){toast('نام بهاربند را وارد کنید.');return false}
+    if(name===oldName)return true;
+    if(penNames().some(n=>n.toLocaleLowerCase('fa')===name.toLocaleLowerCase('fa'))){toast('این نام از قبل وجود دارد.');return false}
+    const cows=S.cows.filter(c=>(c.penName||'').trim()===oldName);
+    for(const c of cows)await put('cows',c.id,{...c,penName:name});
+    const prefix='pen__'+encodeURIComponent(oldName)+'__';
+    for(const [key,data] of Object.entries(S.rat)){if(key.startsWith(prefix)){const next=penRationKey(name,key.slice(prefix.length));await put('rations',next,{...data,rows:(data.rows||[]).map(x=>({...x}))});await del('rations',key)}}
+    const names=penNames().filter(n=>n!==oldName);if(!names.includes(name))names.push(name);
+    const order=(S.set.rationPenOrder||[]).map(n=>n===oldName?name:n);
+    await put('settings','main',{...S.set,pens:names,rationPenOrder:[...new Set(order)]});
+    if(S.ui.rPen===oldName)S.ui.rPen=name;
+    toast('نام بهاربند و جیره‌های وابسته منتقل شد.');return true
+  },onDelete:async()=>{
+    if(!window.confirm('بهاربند حذف شود؟ تمام گاوهای آن به «بدون بهاربند» منتقل می‌شوند و جیره‌های اختصاصی این بهاربند پاک می‌شوند.'))return false;
+    for(const c of assigned)await put('cows',c.id,{...c,penName:''});
+    const prefix='pen__'+encodeURIComponent(oldName)+'__';
+    for(const key of Object.keys(S.rat))if(key.startsWith(prefix))await del('rations',key);
+    const names=penNames().filter(n=>n!==oldName),order=(S.set.rationPenOrder||[]).filter(n=>n!==oldName);
+    await put('settings','main',{...S.set,pens:names,rationPenOrder:order});
+    toast('بهاربند حذف شد؛ گاوها بدون بهاربند ماندند.');location.hash='#pens';return true
+  }});
+}
 function vPens(){
   const groups={};
   activeCows().forEach(c=>{const name=(c.penName||'').trim()||'بدون بهاربند';groups[name]=(groups[name]||0)+1});
@@ -403,7 +430,7 @@ function vPens(){
   const transfers=S.events.filter(e=>e.type==='transfer').sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.createdAt||0)-(a.createdAt||0)).slice(0,30);
   return `<section class="sec"><div class="btns"><a class="btn" href="#cows">← فهرست همه گاوها</a><a class="btn primary" href="#herd">آمار تفکیکی کل گله</a><button class="btn primary" data-act="addPen">+ افزودن بهاربند</button></div>
     <div class="stats"><div class="stat"><b>${fa(activeCows().length)}</b><span>کل دام فعال</span></div><div class="stat"><b>${fa(names.length)}</b><span>تعداد بهاربندها</span></div></div>
-    <div class="panel-box">${names.length?names.map(n=>`<a class="row" href="#pen-${encodeURIComponent(n)}"><span class="grow"><b>${esc(n)}</b><div class="small">مشاهده گاوهای این بهاربند</div></span><span class="tag">${fa(groups[n])}</span><span>‹</span></a>`).join(''):emptyBox('هنوز گاوی ثبت نشده','برای شروع، گاوها را ثبت و نام بهاربندشان را مشخص کنید.')}</div>
+    <div class="panel-box">${names.length?names.map(n=>`<div class="row"><a class="grow" href="#pen-${encodeURIComponent(n)}"><b>${esc(n)}</b><div class="small">مشاهده گاوهای این بهاربند</div></a><span class="tag">${fa(groups[n]||0)}</span>${n!=='بدون بهاربند'?'<button class="btn sm" data-act="managePen" data-name="'+esc(n)+'">ویرایش / حذف</button>':''}<span>‹</span></div>`).join(''):emptyBox('هنوز گاوی ثبت نشده','برای شروع، گاوها را ثبت و نام بهاربندشان را مشخص کنید.')}</div>
   </section>
   <section class="sec"><h2>گزارش انتقال‌ها</h2><div class="panel-box">${transfers.length?transfers.map(e=>{const c=S.cows.find(x=>x.id===e.cowId);return `<div class="row"><span class="grow"><b>گاو ${esc(c?.tag||e.cowTag||'—')}</b><div class="small">${esc(e.fromPen||'بدون بهاربند')} ← ${esc(e.toPen||'بدون بهاربند')}<br>${fdate(e.date,true)} · علت: ${esc(e.reason||'—')}</div></span></div>`}).join(''):emptyBox('انتقالی ثبت نشده','گزارش هر انتقال پس از ثبت در این بخش نمایش داده می‌شود.')}</div></section>`;
 }
@@ -812,7 +839,7 @@ function feedHerdTotals(){const pens={};rationPenNames().forEach(name=>{pens[nam
  activeCows().forEach(c=>{const g=cowRationGroup(c),rows=cowRationRows(c),name=(c.penName||'').trim()||'بدون بهاربند';if(!pens[name])pens[name]={name,heads:0,kg:0,cost:0,buy:0,foods:{},groups:{}};const p=pens[name];p.heads++;p.groups[g]=(p.groups[g]||0)+1;rows.forEach(x=>{const f=feedById(x.feedId);if(!f)return;const q=Number(x.kg)||0;p.kg+=q;p.cost+=q*(f.price||0);p.buy+=q*(f.buyPrice||0);p.foods[x.feedId]=(p.foods[x.feedId]||0)+q});totalKg+=rows.reduce((z,x)=>z+(Number(x.kg)||0),0);totalCost+=rows.reduce((z,x)=>{const f=feedById(x.feedId);return z+(f?(Number(x.kg)||0)*(f.price||0):0)},0);totalBuy+=rows.reduce((z,x)=>{const f=feedById(x.feedId);return z+(f?(Number(x.kg)||0)*(f.buyPrice||0):0)},0);heads++});
  const order=rationPenNames().filter(n=>pens[n]);Object.keys(pens).forEach(n=>{if(!order.includes(n))order.push(n)});return{pens:order.map(n=>pens[n]),heads,totalKg,totalCost,totalBuy}}
 function feedHerdSection(){const H=feedHerdTotals();return `<section class="sec" data-section-key="pen-rations"><h2>جیره بهاربندها</h2><div class="pen-ration-list">${H.pens.map((p,i)=>`<div class="panel-box pad pen-ration-card"><div class="pen-ration-head"><a href="#rationpen-${encodeURIComponent(p.name)}">${esc(p.name)}</a><span class="btns"><button class="btn sm" data-act="penRationMove" data-i="${i}" data-d="-1" ${i===0?'disabled':''}>↑</button><button class="btn sm" data-act="penRationMove" data-i="${i}" data-d="1" ${i===H.pens.length-1?'disabled':''}>↓</button></span></div><a class="pen-ration-summary" href="#rationpen-${encodeURIComponent(p.name)}"><div><span>کل جیره</span><b>${fa(p.kg)} kg</b></div><div><span>هر گاو</span><b>${fa(p.heads?p.kg/p.heads:0)} kg</b></div><div><span>مبلغ به ازای هر گاو</span><b>${money(p.heads?p.cost/p.heads:0)}</b></div><div><span>مبلغ کل</span><b>${money(p.cost)}</b></div></a></div>`).join('')||'<div class="empty">هنوز بهاربندی ثبت نشده است.</div>'}</div></section><section class="sec" data-section-key="whole-herd-ration"><h2>جیره کل گاوداری</h2><div class="facts"><div class="fact"><span>وزن کل خوراک روزانه</span><b>${fa(H.totalKg)} کیلو</b></div><div class="fact"><span>قیمت کل روزانه</span><b>${money(H.totalCost)}</b></div><div class="fact"><span>قیمت با نرخ خرید</span><b>${money(H.totalBuy)}</b></div></div></section>`;}
-function vRationPen(name){const p=feedHerdTotals().pens.find(x=>x.name===name);if(!p)return `<section class="sec"><a class="btn" href="#feed">← بازگشت به جیره</a>${emptyBox('بهاربند پیدا نشد')}</section>`;const rows=Object.entries(p.foods).map(([id,q])=>{const f=feedById(id);if(!f)return '';const total=q*(f.price||0);return `<div class="row ration-detail-row"><span class="grow"><b>${esc(f.name)}</b><div class="small">${fa(p.heads?q/p.heads:0)} kg برای هر گاو</div></span><span class="num">${fa(q)} kg</span><b class="num">${money(total)}</b></div>`}).join('');return `<section class="sec"><div class="btns"><a class="btn sm" href="#feed">← بازگشت به جیره</a><a class="btn sm" href="#cows">رفتن به گاوها</a></div><h2 class="ration-detail-title">${esc(name)}</h2><div class="facts"><div class="fact"><span>کل جیره</span><b>${fa(p.kg)} kg</b></div><div class="fact"><span>هر گاو</span><b>${fa(p.heads?p.kg/p.heads:0)} kg</b></div><div class="fact"><span>مبلغ به ازای هر گاو</span><b>${money(p.heads?p.cost/p.heads:0)}</b></div><div class="fact"><span>مبلغ کل</span><b>${money(p.cost)}</b></div></div></section><section class="sec"><h2>جیره به تفکیک اقلام</h2><div class="panel-box">${rows||emptyBox('برای این بهاربند جیره‌ای ثبت نشده است.')} ${rows?`<div class="row ration-detail-total"><b class="grow">جمع اقلام</b><b>${fa(p.kg)} kg</b><b>${money(p.cost)}</b></div>`:''}</div><div class="small">مقدار هر قلم، مجموع مصرف روزانه همه گاوهای این بهاربند است؛ مقدار زیر نام هر قلم، سهم متوسط هر گاو است.</div></section>`;}
+function vRationPen(name){const p=feedHerdTotals().pens.find(x=>x.name===name);if(!p)return `<section class="sec"><a class="btn" href="#feed">← بازگشت به جیره</a>${emptyBox('بهاربند پیدا نشد')}</section>`;const rows=Object.entries(p.foods).map(([id,q])=>{const f=feedById(id);if(!f)return '';const total=q*(f.price||0);return `<div class="row ration-detail-row"><span class="grow"><b>${esc(f.name)}</b><div class="small">${fa(p.heads?q/p.heads:0)} kg برای هر گاو</div></span><span class="num">${fa(q)} kg</span><b class="num">${money(total)}</b></div>`}).join('');return `<section class="sec"><div class="btns"><a class="btn sm" href="#feed">← بازگشت به جیره</a><a class="btn sm" href="#cows">رفتن به گاوها</a><button class="btn sm" data-act="editPenRation" data-pen="${esc(name)}">ویرایش جیره</button>${name!=='بدون بهاربند'?'<button class="btn sm" data-act="managePen" data-name="'+esc(name)+'">مدیریت بهاربند</button>':''}</div><h2 class="ration-detail-title">${esc(name)}</h2><div class="facts"><div class="fact"><span>کل جیره</span><b>${fa(p.kg)} kg</b></div><div class="fact"><span>هر گاو</span><b>${fa(p.heads?p.kg/p.heads:0)} kg</b></div><div class="fact"><span>مبلغ به ازای هر گاو</span><b>${money(p.heads?p.cost/p.heads:0)}</b></div><div class="fact"><span>مبلغ کل</span><b>${money(p.cost)}</b></div></div></section><section class="sec"><h2>جیره به تفکیک اقلام</h2><div class="panel-box">${rows||emptyBox('برای این بهاربند جیره‌ای ثبت نشده است.')} ${rows?`<div class="row ration-detail-total"><b class="grow">جمع اقلام</b><b>${fa(p.kg)} kg</b><b>${money(p.cost)}</b></div>`:''}</div><div class="small">مقدار هر قلم، مجموع مصرف روزانه همه گاوهای این بهاربند است؛ مقدار زیر نام هر قلم، سهم متوسط هر گاو است.</div></section>`;}
 
 function marketPricesHTML(){
   const p=S.marketPrices;
@@ -1034,6 +1061,7 @@ document.addEventListener('click',async e=>{
     case 'evFilter':S.ui.evFilter=b.dataset.k;render();break;
     case 'addCow':openCowSheet();break;
     case 'addPen':openPenSheet();break;
+    case 'managePen':openPenManageSheet(b.dataset.name);break;
     case 'cullNew':openCullSheet();break;
     case 'editCow':openCowSheet(S.cows.find(c=>c.id===id));break;
     case 'transferCow':openTransferSheet(id);break;
