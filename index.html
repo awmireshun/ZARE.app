@@ -181,7 +181,7 @@ nav.tabs a[aria-current="page"]{color:var(--accent);font-weight:700}
 <body>
 
 <div class="wrap" dir="rtl" lang="fa">
-  <header class="top"><div style="display:flex;align-items:center;gap:9px;min-width:0"><button id="backBtn" class="top-action" data-act="goBack" aria-label="بازگشت" hidden><svg class="app-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6M9 12h12"/></svg></button><img class="brand" src="icon-192.png" alt="ZARE"><div style="min-width:0"><h1 id="ttl">گاوداری</h1><div class="date" id="tdate"></div></div></div><div class="top-tools"><button id="undoBtn" class="top-action undo-action" data-act="undo" aria-label="بازگردانی آخرین تغییر" disabled><svg class="app-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h9a7 7 0 0 1 0 14h-2"/></svg><span>برگشت</span></button><a class="gear" href="#more" aria-label="بیشتر"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg></a></div></header>
+  <header class="top"><div style="display:flex;align-items:center;gap:9px;min-width:0"><button id="backBtn" class="top-action" data-act="goBack" aria-label="بازگشت" hidden><svg class="app-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6M9 12h12"/></svg></button><img class="brand" src="icon-192.png" alt="ZARE"><div style="min-width:0"><h1 id="ttl">گاوداری</h1><div class="date" id="tdate"></div></div></div><div class="top-tools"><button id="undoBtn" class="top-action undo-action" data-act="undo" aria-label="بازگردانی آخرین تغییر" disabled><svg class="app-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h9a7 7 0 0 1 0 14h-2"/></svg><span>برگشت</span></button><button id="redoBtn" class="top-action" data-act="redo" aria-label="اعمال مجدد" disabled><svg class="app-icon" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5M20 9h-9a7 7 0 0 0 0 14h2"/></svg></button><a class="gear" href="#more" aria-label="بیشتر"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg></a></div></header>
   <main class="view" id="view"><div class="empty"><b>در حال بارگذاری…</b></div></main>
 </div>
 <nav class="tabs" dir="rtl" aria-label="بخش‌ها"><div class="in" id="tabs"></div></nav>
@@ -237,7 +237,7 @@ document.addEventListener('change',e=>{const df=e.target.closest('.df');if(!df)r
 
 /* ---------- state ---------- */
 const S={cows:[],events:[],rem:[],feeds:[],pay:[],rat:{},set:{},staff:[],exp:[],milk:{},att:{},evBy:{},info:{},ready:{},db:null,user:null,nodb:false,canWrite:true,err:null,slow:false,marketPrices:null,
-  ui:{filter:'all',q:'',showAll:false,evFilter:'all',backHash:''},undoStack:[],undoBusy:false};
+  ui:{filter:'all',q:'',showAll:false,evFilter:'all',backHash:''},undoStack:[],redoStack:[],undoBusy:false};
 S.ui.milkDate=today();S.ui.staffDate=today();
 {const j=jparts(today());S.ui.month=ytable(j.y).map[j.m*100+1];S.ui.expMonth=S.ui.month}
 const ET={heat:{n:'فحلی',c:'heat'},gnrh:{n:'گناد (GnRH)',c:'heat'},pgf:{n:'پیجی (PGF)',c:'heat'},insem:{n:'تلقیح',c:'info'},preg:{n:'تست آبستنی',c:'info'},dry:{n:'خشک‌کردن',c:'mute'},calving:{n:'زایمان',c:'ok'},treatment:{n:'درمان',c:'crit'},transfer:{n:'انتقال بهاربند',c:'info'}};
@@ -263,10 +263,10 @@ function toast(msg){const t=$('#toast');t.innerHTML=`<span>${esc(msg)}</span>`;c
 /* ---------- data layer ---------- */
 const UNDO_KEY='zare-undo-v1';
 function loadUndoStack(){try{const a=JSON.parse(localStorage.getItem(UNDO_KEY)||'[]');S.undoStack=Array.isArray(a)?a.slice(-30):[]}catch(_){S.undoStack=[]}}
-function saveUndoStack(){try{localStorage.setItem(UNDO_KEY,JSON.stringify(S.undoStack.slice(-30)))}catch(_){try{S.undoStack=S.undoStack.slice(-10);localStorage.setItem(UNDO_KEY,JSON.stringify(S.undoStack))}catch(__){}}updateUndoButton()}
-function recordUndo(entry){if(S.undoBusy)return;try{if(JSON.stringify(entry).length>70000)return;S.undoStack.push({...entry,at:Date.now()});if(S.undoStack.length>30)S.undoStack.shift();saveUndoStack()}catch(_){}}
-function updateUndoButton(){const b=$('#undoBtn');if(!b)return;b.disabled=!S.undoStack.length||S.undoBusy;b.title=S.undoStack.length?'بازگردانی آخرین تغییر':'تغییری برای بازگردانی نیست';b.setAttribute('aria-label',b.title)}
-loadUndoStack();
+function saveUndoStack(){try{localStorage.setItem("zare-redo-v1",JSON.stringify(S.redoStack.slice(-30)))}catch(_){}try{localStorage.setItem(UNDO_KEY,JSON.stringify(S.undoStack.slice(-30)))}catch(_){try{S.undoStack=S.undoStack.slice(-10);localStorage.setItem(UNDO_KEY,JSON.stringify(S.undoStack))}catch(__){}}updateUndoButton()}
+function recordUndo(entry){if(S.undoBusy)return;S.redoStack=[];saveUndoStack();try{if(JSON.stringify(entry).length>70000)return;S.undoStack.push({...entry,at:Date.now()});if(S.undoStack.length>30)S.undoStack.shift();saveUndoStack()}catch(_){}}
+function updateUndoButton(){const rb=$('#redoBtn');if(rb)rb.disabled=!S.redoStack.length||S.undoBusy;const b=$('#undoBtn');if(!b)return;b.disabled=!S.undoStack.length||S.undoBusy;b.title=S.undoStack.length?'بازگردانی آخرین تغییر':'تغییری برای بازگردانی نیست';b.setAttribute('aria-label',b.title)}
+loadUndoStack();try{const a=JSON.parse(localStorage.getItem("zare-redo-v1")||"[]");S.redoStack=Array.isArray(a)?a.slice(-30):[]}catch(_){}
 const col=n=>S.db.collection(n);
 const newId=n=>col(n).doc().id;
 async function put(c,id,data){const ref=S.db.doc(`${c}/${id}`);try{const old=await ref.get(),exists=!!old.exists,previous=exists?old.data():null;await ref.set(data);recordUndo({c,id,exists,data:previous})}catch(e){toast('ذخیره نشد. حافظه گوشی پر است یا مرورگر ذخیره را مسدود کرده.');throw e}}
@@ -512,18 +512,18 @@ function vPen(name){
     <div class="panel-box">${cows.length?cows.map(c=>`<div class="row"><a class="grow" href="#cow-${c.id}"><b>گاو ${esc(c.tag)}</b><div class="small">${esc(c.name||'بدون نام')} · ${GROUPS[S.info[c.id]?.group]||'—'}${S.info[c.id]?.group==='milking'&&c.milkingClass&&MILK_CLASSES[c.milkingClass]?' · '+MILK_CLASSES[c.milkingClass]:''}</div></a><button class="btn sm primary" data-act="transferCow" data-id="${c.id}">انتقال</button></div>`).join(''):emptyBox('گاو فعالی در این بهاربند نیست')}</div>
   </section>`;
 }
+document.addEventListener('change',e=>{if(e.target.id==='f_transferPen'){const box=$('#transferNewPen');if(box)box.hidden=e.target.value!=='__new_pen__'}});
 function openTransferSheet(id){
   const c=S.cows.find(x=>x.id===id);if(!c)return;
   const from=(c.penName||'').trim();
-  const options=[...new Set(activeCows().map(x=>(x.penName||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fa'));
+  const options=penNames().filter(n=>n!==from&&n!=='بدون بهاربند');
   openSheet('انتقال گاو '+c.tag,`<div class="form">
     <div class="facts"><div class="fact"><span>بهاربند فعلی</span><b>${esc(from||'تخصیص‌نیافته')}</b></div><div class="fact"><span>شماره گاو</span><b>${esc(c.tag)}</b></div></div>
-    ${fld('بهاربند مقصد',inp('f_transferPen',from,'نام بهاربند مقصد'))}
-    <div class="small">می‌توانید نام بهاربند جدید را هم وارد کنید.</div>
+    ${fld('بهاربند مقصد',sel('f_transferPen',[['','انتخاب بهاربند'],...options.map(n=>[n,n]),['__new_pen__','+ بهاربند جدید']],'') )}<div id="transferNewPen" hidden>${fld('نام بهاربند جدید',inp('f_transferNewPen','','نام بهاربند'))}</div>
     ${fld('تاریخ انتقال',dateField('f_transferDate',today()))}
     ${fld('علت انتقال',`<textarea id="f_transferReason" placeholder="مثلاً تغییر جیره، تفکیک دام، مدیریت تولید یا درمان…"></textarea>`)}
   </div>`,{noFocus:true,onSave:async()=>{
-    const to=val('f_transferPen').trim(),reason=val('f_transferReason');
+    const selected=val('f_transferPen'),to=(selected==='__new_pen__'?val('f_transferNewPen'):selected).trim(),reason=val('f_transferReason');
     if(!to){toast('بهاربند مقصد را انتخاب یا وارد کن.');return false}
     if(!reason){toast('علت انتقال را وارد کنید.');return false}
     if(to===from){toast('بهاربند مقصد با بهاربند فعلی یکسان است.');return false}
@@ -1117,7 +1117,7 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
   switch(a){
     case 'close':closeSheet();break;
-    case 'undo':{if(!S.undoStack.length||S.undoBusy)break;const item=S.undoStack.pop();S.undoBusy=true;updateUndoButton();try{const ref=S.db.doc(`${item.c}/${item.id}`);if(item.exists)await ref.set(item.data);else await ref.delete();saveUndoStack();toast('آخرین تغییر برگردانده شد.');render()}catch(_){S.undoStack.push(item);saveUndoStack();toast('بازگردانی انجام نشد.')}finally{S.undoBusy=false;updateUndoButton()}break}
+    case 'undo':case 'redo':{const redo=a==='redo',src=redo?S.redoStack:S.undoStack,dst=redo?S.undoStack:S.redoStack;if(!src.length||S.undoBusy)break;const item=src.pop();S.undoBusy=true;updateUndoButton();try{const ref=S.db.doc(`${item.c}/${item.id}`),old=await ref.get();const inverse={c:item.c,id:item.id,exists:!!old.exists,data:old.exists?old.data():null};if(item.exists)await ref.set(item.data);else await ref.delete();dst.push(inverse);if(dst.length>30)dst.shift();saveUndoStack();toast(redo?'تغییر دوباره اعمال شد.':'آخرین تغییر برگردانده شد.');render()}catch(_){src.push(item);saveUndoStack();toast('عملیات انجام نشد.')}finally{S.undoBusy=false;updateUndoButton()}break}
     case 'goBack':{const r=route();if(r.v==='feed'&&(S.ui.feedTab||'home')!=='home'){const k=S.ui.feedTab;S.ui.feedTab=(k==='ration'||k==='groups'||k==='mix')?'pens':'home';render();break}const fallback={cow:'#cows',worker:'#staff',pen:'#pens',rationPen:'#feed',herd:'#home',pens:'#home',cows:'#home',milk:'#home',staff:'#home',money:'#home',feed:'#home',more:'#home',reports:'#home',help:'#home',repro:'#home',cull:'#home'}[r.v]||'#home';const target=S.ui.backHash&&S.ui.backHash!==location.hash?S.ui.backHash:fallback;location.hash=target;break}
     case 'sheetSave':{b.disabled=true;try{if(await S.sheet.onSave())closeSheet()}catch(_){}b.disabled=false;break}
     case 'sheetDel':{if(!b.dataset.armed){b.dataset.armed='1';b.textContent='تأیید حذف';break}try{if(await S.sheet.onDelete())closeSheet()}catch(_){}break}
