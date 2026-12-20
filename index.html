@@ -1380,6 +1380,8 @@ document.addEventListener('click',async e=>{
     case 'managePen':openPenManageSheet(b.dataset.name);break;
     case 'cullNew':openCullSheet();break;
     case 'deathNew':openDeathSheet();break;
+    case 'deathFind':findDeathCow();break;
+    case 'deathPick':{const c=S.cows.find(x=>x.id===val('f_deathpick'));if(c)confirmDeathCow(c);break}
     case 'editCow':openCowSheet(S.cows.find(c=>c.id===id));break;
     case 'transferCow':openTransferSheet(id);break;
     case 'newEv':openEvSheet(b.dataset.t,id);break;
@@ -1631,11 +1633,30 @@ function openCullSheet(){
     await put('cows',cid,{...c,out:true,outType:'cull',outDate:dval('f_culldate'),outReason:val('f_cullreason'),slaughterhouse:val('f_slaughter'),cullNote:val('f_cullnote'),cullProof:proof,cullCreatedAt:Date.now()});location.hash='#cull';return true
   }});
 }
+function deathNumNorm(v){return String(v??'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[\\s\\-]/g,'').toLowerCase()}
 function openDeathSheet(){
-  const opts=activeCows().sort((a,b)=>String(a.tag).localeCompare(String(b.tag),'fa',{numeric:true})).map(c=>[c.id,cowName(c)]);
-  openSheet('ثبت تلفات دام','<div class="form">'+fld('گاو',sel('f_deadcow',[['','انتخاب کنید…'],...opts],''))+'<div class="two">'+fld('تاریخ تلفات',dateField('f_deaddate',today()))+fld('علت تلفات',sel('f_deadreason',[['بیماری','بیماری'],['عوارض زایمان','عوارض زایمان'],['حادثه','حادثه'],['مسمومیت','مسمومیت'],['ضعف و سوءتغذیه','ضعف و سوءتغذیه'],['نامشخص','نامشخص'],['سایر','سایر']],'بیماری'))+'</div>'+fld('توضیحات','<textarea id="f_deadnote" placeholder="جزئیات بیشتر (اختیاری)"></textarea>')+'<div class="small">با ثبت تلفات، دام از فهرست فعال و آمار تولید شیر خارج می‌شود؛ پرونده و سوابق قبلی آن حفظ خواهد شد.</div></div>',{noFocus:true,onSave:async()=>{
-    const cid=val('f_deadcow'),c=S.cows.find(x=>x.id===cid);if(!c){toast('گاو را انتخاب کنید.');return false}
-    await put('cows',cid,{...c,out:true,outType:'dead',outDate:dval('f_deaddate'),outReason:val('f_deadreason'),deadNote:val('f_deadnote'),deadCreatedAt:Date.now()});location.hash='#cull';return true
+  openSheet('ثبت تلفات دام','<div class="form">'+fld('شماره گوش / پلاک دام',inp('f_deadtag','','شماره دام را وارد کنید'))+'<button class="btn primary" type="button" data-act="deathFind">جست‌وجو در کل گله</button><div class="small">شماره دام را وارد کن؛ برنامه پرونده‌اش را در کل گله پیدا می‌کند. قبل از ثبت تلفات، مشخصات دام برای تأیید نمایش داده می‌شود.</div></div>',{noFocus:false});
+}
+function findDeathCow(){
+  const q=deathNumNorm(val('f_deadtag'));
+  if(!q){toast('شماره دام را وارد کن.');return}
+  const herd=activeCows();
+  let matches=herd.filter(c=>deathNumNorm(c.tag)===q);
+  if(!matches.length)matches=herd.filter(c=>deathNumNorm(c.tag).includes(q));
+  if(!matches.length){toast('دامی با این شماره در گله فعال پیدا نشد.');return}
+  if(matches.length===1){confirmDeathCow(matches[0]);return}
+  openSheet('انتخاب دام پیدا‌شده','<div class="form">'+fld('دام موردنظر',sel('f_deathpick',matches.map(c=>[c.id,cowName(c)]),matches[0].id))+'<div class="small">چند دام با این شماره یا بخشی از آن پیدا شد. دام درست را انتخاب کن.</div></div>',{extra:'<button class="btn primary" data-act="deathPick">ادامه و تأیید دام</button>'});
+}
+function confirmDeathCow(c){
+  if(!c)return;
+  if(!confirm('تأیید می‌کنی دام شماره '+c.tag+(c.name?' ('+c.name+')':'')+' تلف شده است؟'))return;
+  openDeathDetails(c);
+}
+function openDeathDetails(c){
+  openSheet('ثبت تلفات · '+cowName(c),'<div class="form"><div class="panel-box pad"><b>دام انتخاب‌شده: '+esc(cowName(c))+'</b><div class="small">پس از تأیید نهایی، این دام از گله فعال خارج می‌شود و سوابقش حفظ خواهد شد.</div></div><div class="two">'+fld('تاریخ تلفات',dateField('f_deaddate',today()))+fld('علت تلفات',sel('f_deadreason',[['بیماری','بیماری'],['عوارض زایمان','عوارض زایمان'],['حادثه','حادثه'],['مسمومیت','مسمومیت'],['ضعف و سوءتغذیه','ضعف و سوءتغذیه'],['نامشخص','نامشخص'],['سایر','سایر']],'بیماری'))+'</div>'+fld('توضیحات','<textarea id="f_deadnote" placeholder="جزئیات بیشتر (اختیاری)"></textarea>')+'</div>',{noFocus:true,saveLabel:'تأیید نهایی و ثبت تلفات',onSave:async()=>{
+    const current=S.cows.find(x=>x.id===c.id);if(!current||current.out){toast('این دام دیگر در گله فعال نیست.');return false}
+    if(!confirm('ثبت نهایی تلفات برای دام شماره '+current.tag+' انجام شود؟'))return false;
+    await put('cows',current.id,{...current,out:true,outType:'dead',outDate:dval('f_deaddate'),outReason:val('f_deadreason'),deadNote:val('f_deadnote'),deadCreatedAt:Date.now()});location.hash='#cull';return true
   }});
 }
 function vHelp(){
