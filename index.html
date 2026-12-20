@@ -1515,7 +1515,7 @@ function vMore(){
   const tabs=orderedTabs();
   return `<section class="sec"><h2>ترتیب آیکون‌های نوار پایین</h2><div class="small">با فلش‌ها جای آیکون‌های خانه، گاوها، شیر، کارکنان، جیره و مخارج را عوض کن. ترتیب روی گوشی ذخیره می‌شود.</div><div class="panel-box">${tabs.map(([k,n],i)=>`<div class="row"><span class="grow">${n}</span><span class="btns"><button class="btn sm" data-act="tabMove" data-i="${i}" data-d="-1" ${i===0?'disabled':''}>↑</button><button class="btn sm" data-act="tabMove" data-i="${i}" data-d="1" ${i===tabs.length-1?'disabled':''}>↓</button></span></div>`).join('')}</div></section>
    <section class="sec"><div class="panel-box">
-   <a class="row" href="#cull"><span class="grow"><b>ثبت حذف و کشتارگاه</b><div class="small">تاریخ حذف، علت و تصویر برگه تأیید کشتارگاه</div></span><span>‹</span></a>
+   <a class="row" href="#cull"><span class="grow"><b>تلفات و حذف دام</b><div class="small">ثبت جداگانه تاریخ و علت تلفات یا حذف دام</div></span><span>‹</span></a>
    <a class="row" href="#repro"><span class="grow"><b>تابلوی تلقیح و آبستنی</b><div class="small">تاریخ تلقیح، تست اول و تأییدی، نتیجه، موعد زایمان و خشکی</div></span><span>‹</span></a>
    <a class="row" href="#reports"><span class="grow"><b>گزارش‌ها</b><div class="small">روزانه، هفتگی و ماهانه: شیر، مخارج، حضور و غیاب، رویدادها</div></span><span>‹</span></a>
    <button class="row" data-act="bk"><span class="grow"><b>پشتیبان‌گیری و بازیابی</b><div class="small">فایل پشتیبان و انتقال به گوشی دیگر</div></span><span>‹</span></button>
