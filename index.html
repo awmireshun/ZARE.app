@@ -399,7 +399,7 @@ function vHome(){
  infos.forEach(i=>i.flags.forEach(f=>alerts.push({i,f})));
  const rank={crit:0,warn:1,heat:2,info:3};alerts.sort((a,b)=>rank[a.f.sev]-rank[b.f.sev]);
  const days=[...Array(7)].map((_,k)=>addDays(t,k-6)),mv=days.map(d=>({v:dayTotal(d),l:faD(jparts(d).d),today:d===t}));
- const tm=dayTotal(t),ym=dayTotal(addDays(t,-1)),delta=ym?Math.round((tm-ym)/ym*100):null,mr=monthRange(t),mexp=expTotal(mr);
+ const tm=dayTotal(t),ym=dayTotal(addDays(t,-1)),delta=null,mr=monthRange(t),mexp=expTotal(mr);
  const due=S.rem.filter(r=>!r.done&&r.date<=t).length,upcoming=S.rem.filter(r=>!r.done&&r.date>t&&r.date<=addDays(t,7)).length;
  const att=S.att[t]?.rows||{},ac=S.staff.filter(s=>!s.out),present=ac.filter(s=>att[s.id]&&(att[s.id].s==='p'||att[s.id].s==='h')).length;
  const pct=n=>cows.length?Math.round(n/cows.length*100):0;
@@ -415,7 +415,7 @@ function vHome(){
  '<div class="z-herd-legend"><span><i class="z-dot z-dot-milk"></i>شیرده <b>'+fa(milking)+'</b></span><span><i class="z-dot z-dot-dry"></i>خشک <b>'+fa(dry)+'</b></span><span><i class="z-dot z-dot-heifer"></i>تلیسه <b>'+fa(heifer)+'</b></span><span><i class="z-dot z-dot-other"></i>سایر <b>'+fa(other)+'</b></span></div>'+
  '<div class="z-hero-foot"><span>آبستن <b>'+fa(preg)+'</b></span><span>بیمار <b>'+fa(sick)+'</b></span><span>بر اساس پرونده‌های ثبت‌شده</span></div></div>'+
  '<div class="z-kpi-grid">'+
- '<a class="z-kpi" href="#milk"><span class="z-kpi-icon">'+appIcon('milk')+'</span><small>شیر امروز</small><strong>'+fa(tm)+' <em>لیتر</em></strong><span class="z-kpi-note">'+(delta===null?'مقایسه با دیروز موجود نیست':(delta>0?'▲ ':delta<0?'▼ ':'● ')+fa(Math.abs(delta))+'٪ نسبت به دیروز')+'</span></a>'+
+ '<a class="z-kpi" href="#milk"><span class="z-kpi-icon">'+appIcon('milk')+'</span><small>شیر ثبت‌شده امروز</small><strong>'+fa(tm)+' <em>لیتر</em></strong><span class="z-kpi-note">'+(delta===null?'رکوردگیری اختیاری':(delta>0?'▲ ':delta<0?'▼ ':'● ')+fa(Math.abs(delta))+'٪ نسبت به دیروز')+'</span></a>'+
  '<a class="z-kpi" href="#alerts"><span class="z-kpi-icon">'+appIcon('medical')+'</span><small>هشدارهای دام</small><strong>'+fa(alerts.length)+' <em>مورد</em></strong><span class="z-kpi-note">'+fa(due)+' یادآوری موعدرسیده</span></a>'+
  '<a class="z-kpi" href="#money"><span class="z-kpi-icon">'+appIcon('coins')+'</span><small>هزینه این ماه</small><strong>'+money(mexp)+'</strong><span class="z-kpi-note">'+MN[mr.m-1]+' · مخارج ثبت‌شده</span></a>'+
  '<a class="z-kpi" href="#staff"><span class="z-kpi-icon">'+appIcon('staff')+'</span><small>حضور کارکنان</small><strong>'+fa(present)+' <em>از '+fa(ac.length)+'</em></strong><span class="z-kpi-note">وضعیت ثبت‌شده امروز</span></a></div>'+
@@ -437,11 +437,11 @@ function vHome(){
  '<section class="sec z-insight-section"><div class="z-section-head"><div><h3>نبض امروز دامداری</h3><p>خلاصه هوشمند اطلاعات ثبت‌شده</p></div></div><div class="z-kpi-grid">'+
  '<a class="z-kpi" href="#alerts"><small>دام‌های نیازمند توجه</small><strong>'+fa(new Set(alerts.map(a=>a.i.cow.id)).size)+'</strong><span class="z-kpi-note">مشاهده پرونده و هشدارها</span></a>'+
  '<a class="z-kpi" href="#repro"><small>یادآوری‌های هفته آینده</small><strong>'+fa(upcoming)+'</strong><span class="z-kpi-note">برنامه‌های ثبت‌شده</span></a>'+
- '<a class="z-kpi" href="#milk"><small>میانگین شیر ۷ روز تقویمی</small><strong>'+fa(Math.round(mv.reduce((sum,d)=>sum+d.v,0)/7*10)/10)+' <em>لیتر</em></strong><span class="z-kpi-note">روزهای بدون ثبت، صفر محاسبه می‌شوند</span></a>'+
+ '<a class="z-kpi" href="#milk"><small>میانگین مجموع رکوردهای روزهای ثبت‌شده</small><strong>'+fa(Math.round(mv.reduce((sum,d)=>sum+d.v,0)/Math.max(1,mv.filter(d=>d.v>0).length)*10)/10)+' <em>لیتر</em></strong><span class="z-kpi-note">فقط روزهای دارای رکورد مثبت</span></a>'+
  '<a class="z-kpi" href="#money"><small>مخارج ثبت‌شده امروز</small><strong>'+money(expTotal({start:t,end:t}))+'</strong><span class="z-kpi-note">جزئیات هزینه‌ها</span></a></div></section>'+
  '<section class="sec z-insight-section"><details class="home-fold"><summary><span>'+appIcon('milk')+'</span><b>رتبه‌بندی شیر امروز</b><span class="chip">'+fa(milkRank.length)+'</span></summary><div class="home-fold-body"><div class="panel-box pad">'+(milkRank.length?'<h3>۵ تولیدکننده برتر</h3>'+milkRankRows(milkRank.slice(0,5))+'<h3>کمترین تولید ثبت‌شده</h3>'+milkRankRows(milkRank.slice(-5).reverse())+'<p class="small">فقط رکوردهای مثبت امروز؛ ثبت ناقص ممکن است رتبه را تغییر دهد.</p>':emptyBox('هنوز رکورد مثبت امروز ثبت نشده','از بخش شیر رکوردها را وارد کنید.'))+'</div></div></details>'+
  '<details class="home-fold"><summary><span>'+appIcon('clipboard')+'</span><b>تقویم کارهای هفت روز آینده</b><span class="chip">'+fa(weekPlan.reduce((a,x)=>a+x.n,0))+'</span></summary><div class="home-fold-body"><div class="panel-box">'+weekPlan.map(x=>'<a class="row" href="#alerts"><span class="grow">'+wday(x.d)+' · '+fdate(x.d,true)+'</span><b>'+fa(x.n)+' کار</b></a>').join('')+'</div></div></details></section>'+
- '<section class="sec z-production"><div class="z-section-head"><div><h3>روند تولید شیر</h3><p>نمای هفت روز اخیر</p></div><a href="#milk">جزئیات ‹</a></div>'+
+ '<section class="sec z-production"><div class="z-section-head"><div><h3>روند تولید شیر</h3><p>مقادیر ثبت‌شده؛ نه تولید کل گله</p></div><a href="#milk">جزئیات ‹</a></div>'+
  '<div class="z-production-card"><div class="z-production-today"><span>تولید امروز</span><strong>'+fa(tm)+' <small>لیتر</small></strong><span class="z-production-compare">'+(delta===null?'':(delta>0?'افزایش ':delta<0?'کاهش ':'بدون تغییر ')+fa(Math.abs(delta))+'٪ نسبت به دیروز')+'</span></div>'+bars(mv)+'<div class="z-production-bottom"><span>دیروز <b>'+fa(ym)+' لیتر</b></span><span>امروز <b>'+fa(tm)+' لیتر</b></span></div></div></section>'+
  '<section class="sec z-last-panels"><details class="home-fold"><summary><span>'+appIcon('chart')+'</span><b>وضعیت کامل گله</b><span class="home-fold-arrow">⌄</span></summary><div class="home-fold-body"><div class="stats"><div class="stat"><b>'+fa(cows.length)+'</b><span>کل دام</span></div><div class="stat"><b>'+fa(milking)+'</b><span>شیرده</span></div><div class="stat"><b>'+fa(dry)+'</b><span>خشک</span></div><div class="stat"><b>'+fa(heifer)+'</b><span>تلیسه</span></div><div class="stat"><b>'+fa(preg)+'</b><span>آبستن</span></div><div class="stat"><b>'+fa(sick)+'</b><span>بیمار</span></div></div></div></details>'+
  '<details class="home-fold"><summary><span>'+appIcon('staff')+'</span><b>کارکنان و مخارج ماهانه</b><span class="home-fold-arrow">⌄</span></summary><div class="home-fold-body"><div class="stats"><a class="stat" href="#staff"><b>'+fa(present)+' از '+fa(ac.length)+'</b><span>کارگر حاضر امروز</span></a><a class="stat" href="#money"><b style="font-size:1.05rem">'+money(mexp)+'</b><span>مخارج '+MN[mr.m-1]+'</span></a></div></div></details>'+
@@ -646,17 +646,22 @@ function evLine(e){
 
 function vMilk(){
   const d=S.ui.milkDate,rows=S.milk[d]?.rows||{};
-  const cows=activeCows().filter(c=>S.info[c.id].group==='milking').sort((a,b)=>String(a.tag).localeCompare(String(b.tag),'fa',{numeric:true}));
+  const all=activeCows().filter(c=>S.info[c.id].group==='milking').sort((a,b)=>String(a.tag).localeCompare(String(b.tag),'fa',{numeric:true}));
+  const ids=Array.isArray(S.set.lowMilkIds)?S.set.lowMilkIds:[];
+  const collective=S.ui.milkMode==='all';
+  const cows=collective?all:all.filter(c=>ids.includes(c.id));
   const tot=dayTotal(d),n=Object.values(rows).filter(r=>sumM(r)>0).length;
   const v=x=>x?pd(x):'';
-  return `<section class="sec"><div class="datebar"><button class="btn sm" data-act="mday" data-n="1" aria-label="روز بعد">›</button>${dateField('mdf',d)}<button class="btn sm" data-act="mday" data-n="-1" aria-label="روز قبل">‹</button></div>
+  return `<section class="sec"><div class="btns"><button class="btn ${collective?'':'primary'}" data-milk-mode="low">رکوردگیری زیر ۱۰ کیلو</button><button class="btn ${collective?'primary':''}" data-milk-mode="all">رکوردگیری جمعی</button></div>${collective?'':`<details class="home-fold"><summary>انتخاب دستی گاوهای پیگیری (${fa(cows.length)})</summary><div class="panel-box">${all.map(c=>`<label class="row"><input type="checkbox" data-low-milk="${esc(c.id)}" ${ids.includes(c.id)?'checked':''}><span class="grow">${esc(c.tag)} · ${esc(c.penName||'نامشخص')}</span></label>`).join('')}</div></details>`}<div class="datebar"><button class="btn sm" data-act="mday" data-n="1" aria-label="روز بعد">›</button>${dateField('mdf',d)}<button class="btn sm" data-act="mday" data-n="-1" aria-label="روز قبل">‹</button></div>
    <div class="small">${wday(d)}${d===today()?' · امروز':''}</div>
-   <div class="stats"><div class="stat"><b id="mtot">${fa(tot)}</b><span>کل شیر (لیتر)</span></div><div class="stat"><b id="mcnt">${fa(n)}</b><span>گاو ثبت‌شده از ${fa(cows.length)}</span></div><div class="stat"><b id="mavg">${n?fa(tot/n):'—'}</b><span>میانگین هر گاو</span></div></div>
+   <div class="stats"><div class="stat"><b id="mtot">${fa(tot)}</b><span>کل شیر (لیتر)</span></div><div class="stat"><b id="mcnt">${fa(n)}</b><span>گاو دارای رکورد در این تاریخ</span></div><div class="stat"><b id="mavg">${n?fa(tot/n):'—'}</b><span>میانگین هر گاو</span></div></div>
    <div class="panel-box">${cows.length?cows.map(c=>{const r=rows[c.id]||{};return `<div class="mrow" data-cow="${c.id}"><div class="who"><b>${esc(c.tag)}</b><span class="small">${esc(c.name||'')}</span></div>
      ${[['m','صبح'],['n','ظهر'],['e','شب']].map(([k,l])=>`<label>${l}<input data-k="${k}" inputmode="decimal" dir="ltr" autocomplete="off" value="${v(r[k])}"></label>`).join('')}<label>مجموع روز (اختیاری)<input data-total inputmode="decimal" dir="ltr" autocomplete="off" value="${v(r.total)}" placeholder="جمع کل"></label><div class="sum">${r&&sumM(r)?fa(sumM(r)):'—'}</div></div>`}).join('')
-     :emptyBox('گاو شیرده‌ای ثبت نشده','در بخش «گاوها» گاو را با وضعیت «شیرده» اضافه کنید.')}</div>
+     :emptyBox('دامی برای این حالت انتخاب نشده','برای پیگیری روزانه، گاوها را دستی انتخاب کنید.')}</div>
    <div class="small">مقدار هر وعده را جدا وارد کن؛ اگر وعده‌به‌وعده ثبت نکردی، فقط «مجموع روز» را وارد کن. برای هر گاو یکی از این دو روش را استفاده کن.</div></section>`}
 
+document.addEventListener('click',e=>{const b=e.target.closest('[data-milk-mode]');if(b){S.ui.milkMode=b.dataset.milkMode;render()}});
+document.addEventListener('change',async e=>{const b=e.target.closest('[data-low-milk]');if(!b)return;const ids=new Set(S.set.lowMilkIds||[]);if(b.checked)ids.add(b.dataset.lowMilk);else ids.delete(b.dataset.lowMilk);await put('settings','main',{...S.set,lowMilkIds:[...ids]});});
 const attNote=(rows,s)=>rows&&rows[s.id];
 function vStaff(){
   const d=S.ui.staffDate,rows=S.att[d]?.rows||{},st=S.staff.filter(s=>!s.out);
