@@ -268,8 +268,14 @@ function dfInner(iso){const j=jparts(iso),T=ytable(j.y),cy=jparts(today()).y;let
   for(let k=1200;k<=Math.max(cy+2,j.y);k++)y+=`<option value="${k}"${k===j.y?' selected':''}>${faD(k)}</option>`;
   return `<select data-p="d" aria-label="روز">${d}</select><select data-p="m" aria-label="ماه">${m}</select><select data-p="y" aria-label="سال">${y}</select>`}
 const dateField=(id,iso,nod)=>`<div class="df${nod?' nod':''}" id="${id}" data-v="${iso}">${dfInner(iso)}</div>`;
+function updateCowFormSections(){
+  const group=$('#f_group')?.value||'milking',sex=$('#f_sex')?.value||'f';
+  const w=$('#milkClassWrap');if(w)w.hidden=group!=='milking';
+  if(group!=='milking'&&$('#f_milkingClass'))$('#f_milkingClass').value='';
+  const rf=$('#reproductiveFields');if(rf)rf.hidden=group==='calf'||sex==='m';
+}
 document.addEventListener('change',e=>{
-  if(e.target.id==='f_group'){const w=$('#milkClassWrap');if(w)w.hidden=e.target.value!=='milking';if(e.target.value!=='milking'&&$('#f_milkingClass'))$('#f_milkingClass').value='';}
+  if(e.target.id==='f_group'||e.target.id==='f_sex')updateCowFormSections();
 });
 document.addEventListener('change',e=>{const df=e.target.closest('.df');if(!df)return;const g=p=>+df.querySelector(`[data-p=${p}]`).value;
   const y=g('y'),m=g('m'),T=ytable(y);const d=Math.min(g('d'),T.lens[m-1]);const iso=T.map[m*100+d];df.dataset.v=iso;df.innerHTML=dfInner(iso);
@@ -930,8 +936,10 @@ function cowForm(c){c=c||{};
    <div class="two">${fld('پدر (اسپرم)',inp('f_sire',c.sire))}${fld('شماره مادر',inp('f_dam',c.dam))}</div>
    <div class="two">${fld('پلاک ملی / شماره شناسنامه',inp('f_nid',c.nid,'','dir="ltr"'))}${fld('منشأ',sel('f_origin',[['born','متولد گله'],['bought','خریداری‌شده']],c.origin||'born'))}</div>
    ${fld('قیمت خرید (تومان، اگر خریداری شده)',inp('f_buy',c.buyPrice?pd(c.buyPrice):'','','inputmode="numeric" dir="ltr"'))}
+   <div id="reproductiveFields"${(c.group==='calf'||c.sex==='m')?' hidden':''}>
    ${fld('تعداد کل زایش‌ها',inp('f_priorCalvings',pd(totalCalvings),'مثلاً ۳','inputmode="numeric" dir="ltr"'))}
    <label class="check"><input type="checkbox" id="f_hlc"${lastCalvingDate?' checked':''}> تاریخ آخرین زایش را می‌دانم</label>${dateField('f_lastCalving',lastCalvingDate||today())}
+   </div>
    ${fld('انتخاب بهاربند',sel('f_penSelect',[['','انتخاب بهاربند'],...penNames().filter(n=>n!=='بدون بهاربند').map(n=>[n,n])],c.penName||''))}
    ${fld('یا ثبت بهاربند جدید',inp('f_penName', '', 'نام بهاربند جدید؛ در صورت نیاز'))}
    <div class="small">اگر نام جدید وارد کنید، هنگام ذخیره گاو، بهاربند هم ثبت و برای دام‌های بعدی قابل انتخاب می‌شود.</div>
