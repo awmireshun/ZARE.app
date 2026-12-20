@@ -182,6 +182,32 @@ html{background:var(--bg)}.panel-box,.stat,.facts,.btn,.home-tile,.home-fold{bor
 :root{color-scheme:light;--bg:#F3F6F4;--surface:#FFFFFF;--surface2:#E8F0EB;--ink:#163D30;--muted:#52685D;--line:#D9E4DD;--accent:#176047;--accent-ink:#FFFFFF;--accent-soft:#E0EFE6;--ok:#176047;--ok-bg:#E0EFE6;--warn:#805610;--warn-bg:#FFF2D8;--crit:#B52D32;--crit-bg:#FCE6E6;--info:#285B91;--info-bg:#E6EFFA;--heat:#963D70;--heat-bg:#F8E7F1;--mute:#52685D;--mute-bg:#E8F0EB}
 .z-overview{background:#163D30;border-color:#163D30}.home-tile,.panel-box,.home-fold,.stat{box-shadow:0 2px 8px #163d3008}.z-alert-link{background:#fff}
 .z-quick{padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:18px}.z-quick h2{font-size:1rem;margin-bottom:12px}.z-quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.z-quick-grid .btn{min-width:0;padding:8px;font-size:.86rem;background:var(--surface2);border-color:transparent}.z-quick-grid svg{width:20px;height:20px;flex:none}
+
+/* Refined jade dashboard */
+.z-dashboard,.z-insight-section,.z-production,.z-last-panels{display:flex;flex-direction:column;gap:14px}
+.z-dash-head{display:flex;align-items:center;justify-content:space-between;padding:4px 2px 2px}
+.z-eyebrow{font-size:.76rem;color:var(--accent);font-weight:800}.z-dash-head h2{font-size:1.35rem;margin:2px 0 0;color:var(--ink);font-weight:900}.z-date-line{font-size:.78rem;color:var(--muted)}
+.z-brand-mark{width:48px;height:48px;border-radius:17px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center}.z-brand-mark svg{width:27px;height:27px}
+.z-hero{position:relative;overflow:hidden;border-radius:23px;padding:19px 17px 15px;background:linear-gradient(135deg,#123f31 0%,#176047 58%,#24795a 100%);color:#fff;box-shadow:0 12px 30px #123f3120}
+.z-hero:after{content:"";position:absolute;width:190px;height:190px;border:1px solid #ffffff18;border-radius:50%;left:-85px;top:-105px;box-shadow:0 0 0 22px #ffffff08,0 0 0 46px #ffffff06;pointer-events:none}
+.z-hero-top{display:flex;justify-content:space-between;align-items:flex-start;position:relative;z-index:1}.z-hero-top>div{display:flex;flex-direction:column;gap:2px}.z-hero-top>div>span{font-size:.8rem;color:#d4e5dc}.z-hero-top strong{font-size:2.05rem;line-height:1.3;font-weight:900}.z-hero-top strong small{font-size:.9rem;font-weight:500;color:#d4e5dc}
+.z-live{font-size:.68rem;color:#e3f1e9;background:#ffffff18;border:1px solid #ffffff22;padding:4px 9px;border-radius:30px}.z-live i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#a8e5bd;margin-left:5px}
+.z-herd-bar{display:flex;direction:rtl;height:8px;overflow:hidden;border-radius:20px;background:#ffffff22;margin:17px 0 10px;position:relative;z-index:1}.z-herd-bar i{display:block;height:100%;min-width:0}.z-herd-bar i:nth-child(1){background:#a8dfbd}.z-herd-bar i:nth-child(2){background:#d4c58d}.z-herd-bar i:nth-child(3){background:#86b9a2}.z-herd-bar i:nth-child(4){background:#a6b8c2}
+.z-herd-legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 12px;position:relative;z-index:1;font-size:.73rem;color:#e1eee7}.z-herd-legend span{display:flex;align-items:center;gap:6px}.z-herd-legend b{color:#fff;margin-right:auto}
+.z-dot{width:7px;height:7px;border-radius:50%;display:inline-block}.z-dot-milk{background:#a8dfbd}.z-dot-dry{background:#d4c58d}.z-dot-heifer{background:#86b9a2}.z-dot-other{background:#a6b8c2}
+.z-hero-foot{display:flex;gap:14px;align-items:center;border-top:1px solid #ffffff25;margin-top:13px;padding-top:10px;font-size:.72rem;color:#d4e5dc;position:relative;z-index:1}.z-hero-foot b{color:#fff}.z-hero-foot span:last-child{margin-right:auto;font-size:.62rem;opacity:.8}
+.z-kpi-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.z-kpi{min-width:0;display:flex;flex-direction:column;gap:2px;padding:12px 13px;border:1px solid var(--line);border-radius:17px;background:var(--surface);text-decoration:none;color:var(--ink);box-shadow:0 3px 12px #163d3008}
+.z-kpi-icon{width:30px;height:30px;display:grid;place-items:center;border-radius:10px;background:var(--accent-soft);color:var(--accent);margin-bottom:4px}.z-kpi-icon svg{width:18px;height:18px}.z-kpi>small{font-size:.72rem;color:var(--muted)}.z-kpi>strong{font-size:1.13rem;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:900}.z-kpi>strong em{font-size:.68rem;font-style:normal;font-weight:500;color:var(--muted)}.z-kpi-note{font-size:.65rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.z-section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:5px 1px 0}.z-section-head h3{font-size:1rem;margin:0;font-weight:900;color:var(--ink)}.z-section-head p{font-size:.7rem;color:var(--muted);margin:0}.z-section-head>a{font-size:.75rem;color:var(--accent);text-decoration:none;font-weight:800;white-space:nowrap}
+.z-section-icon{color:var(--accent)}.z-section-icon svg{width:22px;height:22px}
+.z-action-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.z-action{appearance:none;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:12px 10px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--ink);text-align:right;text-decoration:none;font:inherit;cursor:pointer;box-shadow:0 3px 12px #163d3007}
+.z-action>span{width:32px;height:32px;display:grid;place-items:center;border-radius:11px;background:var(--accent-soft);color:var(--accent);margin-bottom:4px}.z-action svg{width:19px;height:19px}.z-action b{font-size:.76rem;font-weight:850}.z-action small{font-size:.61rem;color:var(--muted);line-height:1.4}.z-action-main{background:#e5f0e9;border-color:#d5e6db;color:#174b38}.z-action-main>span{background:#d1e6d9}
+.z-module-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.z-module-grid .home-tile{min-height:84px;border-radius:16px;border:1px solid var(--line);background:var(--surface);box-shadow:0 3px 12px #163d3007;padding:12px 42px 12px 10px}.z-module-grid .home-tile-icon{right:11px;width:25px;height:25px;color:var(--accent)}.z-module-grid .home-tile b{font-size:.78rem}.z-module-grid .home-tile small{font-size:.65rem}.z-module-grid .home-tile-arrow{left:10px}
+.z-attention-card{display:flex;align-items:center;gap:11px;padding:13px;border-radius:17px;background:var(--surface);border:1px solid var(--line);text-decoration:none;color:var(--ink)}.z-attention-icon{width:39px;height:39px;border-radius:13px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}.z-attention-icon svg{width:21px;height:21px}.z-attention-card .grow{display:flex;flex-direction:column}.z-attention-card b{font-size:.83rem}.z-attention-card small{font-size:.68rem;color:var(--muted)}.z-attention-arrow{font-size:1.5rem;color:var(--muted)}
+.z-rem-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.z-rem-summary>div{display:flex;flex-direction:column;gap:1px;background:var(--surface2);border-radius:13px;padding:10px 8px;text-align:center}.z-rem-summary b{font-size:1.05rem;color:var(--accent)}.z-rem-summary small{font-size:.62rem;color:var(--muted);line-height:1.5}
+.z-production-card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px}.z-production-today{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.z-production-today>span:first-child{font-size:.75rem;color:var(--muted)}.z-production-today strong{font-size:1.25rem}.z-production-today strong small{font-size:.7rem;color:var(--muted);font-weight:500}.z-production-compare{font-size:.68rem;color:var(--accent);margin-right:auto}.z-production-card .bars{margin-top:13px}.z-production-bottom{display:flex;justify-content:space-between;border-top:1px solid var(--line);margin-top:10px;padding-top:8px;font-size:.7rem;color:var(--muted)}.z-production-bottom b{color:var(--ink)}
+@media(min-width:560px){.z-kpi-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.z-action-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.z-module-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
 </style>
 </head>
 <body>
@@ -361,54 +387,49 @@ function vAlerts(){
  return '<section class="sec"><h2>هشدارهای دام</h2>'+groups.map(([k,n])=>{const a=alerts.filter(x=>x.f.sev===k);return '<details class="home-fold" '+(k==='crit'||k==='warn'?'open':'')+'><summary><b>'+n+'</b><span class="chip '+k+'">'+fa(a.length)+'</span></summary><div class="panel-box">'+(a.map(({c,f})=>'<a class="alert '+k+'" href="#cow-'+esc(c.id)+'"><span class="tag">'+esc(c.tag)+'</span><span class="grow">'+esc(f.text)+'</span></a>').join('')||'<div class="pad small">موردی نیست</div>')+'</div></details>'}).join('')+'</section>'+remSection();
 }
 function vHome(){
-  const t=today(),cows=activeCows(),infos=cows.map(c=>S.info[c.id]);
-  const milking=infos.filter(i=>i.group==='milking').length,preg=infos.filter(i=>i.repro==='pregnant').length,sick=infos.filter(i=>i.sick).length;
-  const alerts=[];infos.forEach(i=>i.flags.forEach(f=>alerts.push({i,f})));
-  const rank={crit:0,warn:1,heat:2,info:3};alerts.sort((a,b)=>rank[a.f.sev]-rank[b.f.sev]);
-  const shown=S.ui.showAll?alerts:alerts.slice(0,8);
-  const days=[...Array(7)].map((_,k)=>addDays(t,k-6));
-  const mv=days.map(d=>({v:dayTotal(d),l:faD(jparts(d).d),today:d===t}));
-  const tm=dayTotal(t),ym=dayTotal(addDays(t,-1));
-  const mr=monthRange(t),mexp=expTotal(mr);
-  const att=S.att[t]?.rows||{},ac=S.staff.filter(s=>!s.out);const present=ac.filter(s=>att[s.id]&&(att[s.id].s==='p'||att[s.id].s==='h')).length;
-  return `
-  <section class="sec home-launcher"><div class="home-welcome"><div><div class="small">داشبورد مدیریت گاوداری</div><h2>مدیریت روزانه گله</h2></div><span class="home-welcome-icon">${appIcon('herd')}</span></div>
-   <div class="z-overview"><div class="small">کل دام فعال</div><strong>${fa(cows.length)} رأس</strong><div class="z-metrics"><span>شیرده <b>${fa(milking)}</b></span><span>آبستن <b>${fa(preg)}</b></span><span>بیمار <b>${fa(sick)}</b></span></div></div>
-   <a class="z-alert-link" href="#alerts"><span>${appIcon('medical')} مرکز هشدارها</span><b>${fa(alerts.length)} هشدار · ${fa(S.rem.filter(r=>!r.done&&r.date<=t).length)} یادآوری موعدرسیده ‹</b></a>
-   <div class="z-quick"><h2>ثبت سریع</h2><div class="z-quick-grid"><a class="btn" href="#milk">${appIcon('milk')} ثبت شیر</a><button class="btn" data-act="quickEv" data-t="insem">${appIcon('dna')} تلقیح</button><button class="btn" data-act="quickEv" data-t="calving">${appIcon('herd')} زایمان</button><button class="btn" data-act="quickEv" data-t="preg">${appIcon('medical')} تست آبستنی</button><button class="btn" data-act="quickEv" data-t="transfer">${appIcon('barn')} انتقال دام</button><button class="btn" data-act="remNew">${appIcon('clipboard')} یادآوری</button></div></div>
-   <div class="home-grid">
-    ${homeTile('herd','گاوها','پرونده و وضعیت دام','cows')}
-    ${homeTile('barn','بهاربندها','گروه‌بندی و انتقال دام','pens')}
-    ${homeTile('milk','ثبت شیر','ثبت وعده یا مجموع روز','milk')}
-    ${homeTile('grain','خوراک و جیره','اقلام، کنسانتره و جیره‌ها','feed')}
-    ${homeTile('staff','کارکنان','حضور و غیاب و حقوق','staff')}
-    ${homeTile('money','مخارج','هزینه‌ها و پرداخت‌ها','money')}
-    ${homeTile('chart','گزارش‌ها','عملکرد روزانه و ماهانه','reports')}
-    ${homeTile('dna','تولیدمثل','تلقیح و آبستنی','repro')}
-    ${homeTile('clipboard','حذف دام','ثبت حذف و برگه کشتارگاه','cull')}
-    ${homeTile('chart','آمار گله','نمای کلی تعداد دام','herd')}
-   </div>
-  </section>
-  <section class="sec home-panels">
-   <details class="home-fold" open><summary><span>${appIcon('medical')}</span><b>نیازمند توجه</b><span class="chip ${alerts.length?'warn':'ok'}">${fa(alerts.length)}</span></summary>
-    <div class="home-fold-body"><div class="panel-box">${alerts.length?shown.map(({i,f})=>`<a class="alert ${f.sev}" href="#cow-${i.cow.id}"><span class="tag">${esc(i.cow.tag)}</span><span class="grow">${i.cow.name?`<b>${esc(i.cow.name)}</b><br>`:''}${esc(f.text)}</span></a>`).join(''):emptyBox(cows.length?'همه‌چیز مرتب است':'هنوز گاوی ثبت نشده','برای شروع از بخش گاوها اولین گاو را اضافه کنید.')}
-    ${alerts.length>8?`<button class="row" data-act="alertsAll"><span class="grow">${S.ui.showAll?'نمایش کمتر':`نمایش همه ${fa(alerts.length)} مورد`}</span></button>`:''}</div></div>
-   </details>
-   <details class="home-fold"><summary><span>${appIcon('clipboard')}</span><b>یادآوری‌ها</b><span class="home-fold-arrow">⌄</span></summary><div class="home-fold-body">${remSection()}</div></details>
-   <details class="home-fold"><summary><span>${appIcon('chart')}</span><b>ثبت سریع رویداد</b><span class="home-fold-arrow">⌄</span></summary><div class="home-fold-body"><div class="btns">${Object.keys(ET).map(k=>`<button class="btn" data-act="quickEv" data-t="${k}">${ET[k].n}</button>`).join('')}</div></div></details>
-   <details class="home-fold"><summary><span>${appIcon('herd')}</span><b>وضعیت گله</b><span class="home-fold-arrow">⌄</span></summary><div class="home-fold-body"><div class="stats">
-    <div class="stat"><b>${fa(cows.length)}</b><span>کل دام</span></div><div class="stat"><b>${fa(milking)}</b><span>شیرده</span></div>
-    <div class="stat"><b>${fa(preg)}</b><span>آبستن</span></div><div class="stat"><b>${fa(sick)}</b><span>بیمار</span></div>
-    ${(()=>{if(!milkPrice()||!rationCost('milking'))return`<a class="stat" href="#feed"><b style="font-size:.95rem">تنظیم کنید</b><span>سود روزانه گله</span></a>`;const h=herdEcon();return `<a class="stat" href="#feed"><b style="font-size:1rem;color:var(--${h.net>=0?'ok':'crit'})">${smoney(h.net)}</b><span>سود یا زیان روزانه گله</span></a>`})()}</div></div>
-   </details>
-   <details class="home-fold"><summary><span>${appIcon('milk')}</span><b>شیر ۷ روز اخیر</b><span class="home-fold-arrow">⌄</span></summary><div class="home-fold-body"><div class="panel-box">${bars(mv)}
-    <div class="row"><span class="grow">امروز</span><b class="num">${fa(tm)} لیتر</b></div><div class="row"><span class="grow">دیروز</span><b class="num">${fa(ym)} لیتر</b></div></div></div>
-   </details>
-   <details class="home-fold"><summary><span>${appIcon('clipboard')}</span><b>امروز و این ماه</b><span class="home-fold-arrow">⌄</span></summary><div class="home-fold-body"><div class="stats">
-    <a class="stat" href="#staff"><b>${fa(present)} از ${fa(ac.length)}</b><span>کارگر حاضر امروز</span></a>
-    <a class="stat" href="#money"><b style="font-size:1.05rem">${money(mexp)}</b><span>مخارج ${MN[mr.m-1]}</span></a></div></div>
-   </details>
-  </section>`}
+ const t=today(),cows=activeCows(),infos=cows.map(c=>S.info[c.id]);
+ const count=g=>infos.filter(i=>i.group===g).length,milking=count('milking'),dry=count('dry'),heifer=count('heifer'),other=count('calf')+count('bull');
+ const preg=infos.filter(i=>i.repro==='pregnant').length,sick=infos.filter(i=>i.sick).length,alerts=[];
+ infos.forEach(i=>i.flags.forEach(f=>alerts.push({i,f})));
+ const rank={crit:0,warn:1,heat:2,info:3};alerts.sort((a,b)=>rank[a.f.sev]-rank[b.f.sev]);
+ const days=[...Array(7)].map((_,k)=>addDays(t,k-6)),mv=days.map(d=>({v:dayTotal(d),l:faD(jparts(d).d),today:d===t}));
+ const tm=dayTotal(t),ym=dayTotal(addDays(t,-1)),delta=ym?Math.round((tm-ym)/ym*100):null,mr=monthRange(t),mexp=expTotal(mr);
+ const due=S.rem.filter(r=>!r.done&&r.date<=t).length,upcoming=S.rem.filter(r=>!r.done&&r.date>t&&r.date<=addDays(t,7)).length;
+ const att=S.att[t]?.rows||{},ac=S.staff.filter(s=>!s.out),present=ac.filter(s=>att[s.id]&&(att[s.id].s==='p'||att[s.id].s==='h')).length;
+ const pct=n=>cows.length?Math.round(n/cows.length*100):0;
+ const shown=S.ui.showAll?alerts:alerts.slice(0,6);
+ return '<section class="sec z-dashboard">'+
+ '<div class="z-dash-head"><div><div class="z-eyebrow">مدیریت هوشمند گاوداری</div><h2>مدیریت روزانه گله</h2><div class="z-date-line">'+wday(t)+' · '+fdate(t,true)+'</div></div><div class="z-brand-mark">'+appIcon('herd')+'</div></div>'+
+ '<div class="z-hero"><div class="z-hero-top"><div><span>گله فعال</span><strong>'+fa(cows.length)+' <small>رأس</small></strong></div><span class="z-live"><i></i> نمای زنده</span></div>'+
+ '<div class="z-herd-bar"><i style="width:'+pct(milking)+'%"></i><i style="width:'+pct(dry)+'%"></i><i style="width:'+pct(heifer)+'%"></i><i style="width:'+pct(other)+'%"></i></div>'+
+ '<div class="z-herd-legend"><span><i class="z-dot z-dot-milk"></i>شیرده <b>'+fa(milking)+'</b></span><span><i class="z-dot z-dot-dry"></i>خشک <b>'+fa(dry)+'</b></span><span><i class="z-dot z-dot-heifer"></i>تلیسه <b>'+fa(heifer)+'</b></span><span><i class="z-dot z-dot-other"></i>سایر <b>'+fa(other)+'</b></span></div>'+
+ '<div class="z-hero-foot"><span>آبستن <b>'+fa(preg)+'</b></span><span>بیمار <b>'+fa(sick)+'</b></span><span>بر اساس پرونده‌های ثبت‌شده</span></div></div>'+
+ '<div class="z-kpi-grid">'+
+ '<a class="z-kpi" href="#milk"><span class="z-kpi-icon">'+appIcon('milk')+'</span><small>شیر امروز</small><strong>'+fa(tm)+' <em>لیتر</em></strong><span class="z-kpi-note">'+(delta===null?'مقایسه با دیروز موجود نیست':(delta>0?'▲ ':delta<0?'▼ ':'● ')+fa(Math.abs(delta))+'٪ نسبت به دیروز')+'</span></a>'+
+ '<a class="z-kpi" href="#alerts"><span class="z-kpi-icon">'+appIcon('medical')+'</span><small>هشدارهای دام</small><strong>'+fa(alerts.length)+' <em>مورد</em></strong><span class="z-kpi-note">'+fa(due)+' یادآوری موعدرسیده</span></a>'+
+ '<a class="z-kpi" href="#money"><span class="z-kpi-icon">'+appIcon('coins')+'</span><small>هزینه این ماه</small><strong>'+money(mexp)+'</strong><span class="z-kpi-note">'+MN[mr.m-1]+' · مخارج ثبت‌شده</span></a>'+
+ '<a class="z-kpi" href="#staff"><span class="z-kpi-icon">'+appIcon('staff')+'</span><small>حضور کارکنان</small><strong>'+fa(present)+' <em>از '+fa(ac.length)+'</em></strong><span class="z-kpi-note">وضعیت ثبت‌شده امروز</span></a></div>'+
+ '<div class="z-section-head"><div><h3>ثبت سریع</h3><p>عملیات روزانه با چند لمس</p></div><span class="z-section-icon">'+appIcon('zap')+'</span></div>'+
+ '<div class="z-action-grid">'+
+ '<a class="z-action z-action-main" href="#milk"><span>'+appIcon('milk')+'</span><b>ثبت شیر</b><small>وعده یا مجموع روز</small></a>'+
+ '<button class="z-action" data-act="quickEv" data-t="insem"><span>'+appIcon('dna')+'</span><b>تلقیح</b><small>عملیات تولیدمثل</small></button>'+
+ '<button class="z-action" data-act="quickEv" data-t="calving"><span>'+appIcon('herd')+'</span><b>زایمان</b><small>ثبت زایش و گوساله</small></button>'+
+ '<button class="z-action" data-act="quickEv" data-t="treatment"><span>'+appIcon('medical')+'</span><b>درمان</b><small>ثبت درمان دام</small></button>'+
+ '<button class="z-action" data-act="quickEv" data-t="transfer"><span>'+appIcon('barn')+'</span><b>انتقال دام</b><small>تغییر بهاربند</small></button>'+
+ '<button class="z-action" data-act="remNew"><span>'+appIcon('clipboard')+'</span><b>یادآوری</b><small>ساخت کار جدید</small></button></div>'+
+ '<div class="z-section-head"><div><h3>دسترسی به بخش‌ها</h3><p>ابزارهای مدیریت گاوداری</p></div><a href="#more">بیشتر ‹</a></div>'+
+ '<div class="z-module-grid">'+homeTile('herd','گاوها','پرونده و سوابق دام','cows')+homeTile('barn','بهاربندها','گروه‌بندی و انتقال','pens')+homeTile('grain','خوراک و جیره',fa(S.feeds.length)+' قلم خوراک','feed')+homeTile('chart','گزارش‌ها','نمودار و عملکرد','reports')+homeTile('dna','تولیدمثل','تلقیح و آبستنی','repro')+homeTile('money','مخارج','هزینه و پرداخت','money')+'</div></section>'+
+ '<section class="sec z-insight-section"><div class="z-section-head"><div><h3>مرکز توجه و پیگیری</h3><p>موارد مهم را از دست نده</p></div><a href="#alerts">همه هشدارها ‹</a></div>'+
+ '<a class="z-attention-card" href="#alerts"><span class="z-attention-icon">'+appIcon('bell')+'</span><span class="grow"><b>مرکز هوشمند هشدارها</b><small>'+fa(alerts.length)+' هشدار دام · '+fa(due)+' یادآوری موعدرسیده</small></span><span class="z-attention-arrow">‹</span></a>'+
+ '<div class="z-rem-summary"><div><b>'+fa(upcoming)+'</b><small>یادآوری ۷ روز آینده</small></div><div><b>'+fa(due)+'</b><small>نیازمند اقدام امروز</small></div><div><b>'+fa(sick)+'</b><small>دام بیمار</small></div></div>'+
+ '<details class="home-fold" open><summary><span>'+appIcon('medical')+'</span><b>دام‌های نیازمند توجه</b><span class="chip '+(alerts.length?'warn':'ok')+'">'+fa(alerts.length)+'</span></summary><div class="home-fold-body"><div class="panel-box">'+(alerts.length?shown.map(({i,f})=>'<a class="alert '+f.sev+'" href="#cow-'+i.cow.id+'"><span class="tag">'+esc(i.cow.tag)+'</span><span class="grow">'+(i.cow.name?'<b>'+esc(i.cow.name)+'</b><br>':'')+esc(f.text)+'</span></a>').join(''):emptyBox(cows.length?'موردی برای پیگیری نیست':'هنوز گاوی ثبت نشده','برای شروع از بخش گاوها اولین گاو را اضافه کنید.'))+(alerts.length>6?'<button class="row" data-act="alertsAll"><span class="grow">'+(S.ui.showAll?'نمایش کمتر':'نمایش همه '+fa(alerts.length)+' مورد')+'</span></button>':'')+'</div></div></details>'+
+ '<details class="home-fold"><summary><span>'+appIcon('clipboard')+'</span><b>یادآوری‌ها و برنامه‌ها</b><span class="chip">'+fa(due+upcoming)+'</span></summary><div class="home-fold-body">'+remSection()+'</div></details></section>'+
+ '<section class="sec z-production"><div class="z-section-head"><div><h3>روند تولید شیر</h3><p>نمای هفت روز اخیر</p></div><a href="#milk">جزئیات ‹</a></div>'+
+ '<div class="z-production-card"><div class="z-production-today"><span>تولید امروز</span><strong>'+fa(tm)+' <small>لیتر</small></strong><span class="z-production-compare">'+(delta===null?'':(delta>0?'افزایش ':delta<0?'کاهش ':'بدون تغییر ')+fa(Math.abs(delta))+'٪ نسبت به دیروز')+'</span></div>'+bars(mv)+'<div class="z-production-bottom"><span>دیروز <b>'+fa(ym)+' لیتر</b></span><span>امروز <b>'+fa(tm)+' لیتر</b></span></div></div></section>'+
+ '<section class="sec z-last-panels"><details class="home-fold"><summary><span>'+appIcon('chart')+'</span><b>وضعیت کامل گله</b><span class="home-fold-arrow">⌄</span></summary><div class="home-fold-body"><div class="stats"><div class="stat"><b>'+fa(cows.length)+'</b><span>کل دام</span></div><div class="stat"><b>'+fa(milking)+'</b><span>شیرده</span></div><div class="stat"><b>'+fa(dry)+'</b><span>خشک</span></div><div class="stat"><b>'+fa(heifer)+'</b><span>تلیسه</span></div><div class="stat"><b>'+fa(preg)+'</b><span>آبستن</span></div><div class="stat"><b>'+fa(sick)+'</b><span>بیمار</span></div></div></div></details>'+
+ '<details class="home-fold"><summary><span>'+appIcon('staff')+'</span><b>کارکنان و مخارج ماهانه</b><span class="home-fold-arrow">⌄</span></summary><div class="home-fold-body"><div class="stats"><a class="stat" href="#staff"><b>'+fa(present)+' از '+fa(ac.length)+'</b><span>کارگر حاضر امروز</span></a><a class="stat" href="#money"><b style="font-size:1.05rem">'+money(mexp)+'</b><span>مخارج '+MN[mr.m-1]+'</span></a></div></div></details>'+
+ '<details class="home-fold"><summary><span>'+appIcon('clipboard')+'</span><b>ثبت سایر رویدادها</b><span class="home-fold-arrow">⌄</span></summary><div class="home-fold-body"><div class="btns">'+Object.keys(ET).map(k=>'<button class="btn" data-act="quickEv" data-t="'+k+'">'+ET[k].n+'</button>').join('')+'</div></div></details></section>';
+}
 function vCows(){
   const names=rationPenNames();
   const counts={};activeCows().forEach(c=>{const n=(c.penName||'').trim();if(n)counts[n]=(counts[n]||0)+1});
