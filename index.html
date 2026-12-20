@@ -394,6 +394,27 @@ function vAlerts(){
  const alerts=activeCows().flatMap(c=>(S.info[c.id]?.flags||[]).map(f=>({c,f})));
  return '<section class="sec"><h2>هشدارهای دام</h2>'+groups.map(([k,n])=>{const a=alerts.filter(x=>x.f.sev===k);return '<details class="home-fold" '+(k==='crit'||k==='warn'?'open':'')+'><summary><b>'+n+'</b><span class="chip '+k+'">'+fa(a.length)+'</span></summary><div class="panel-box">'+(a.map(({c,f})=>'<a class="alert '+k+'" href="#cow-'+esc(c.id)+'"><span class="tag">'+esc(c.tag)+'</span><span class="grow">'+esc(f.text)+'</span></a>').join('')||'<div class="pad small">موردی نیست</div>')+'</div></details>'}).join('')+'</section>'+remSection();
 }
+function reproductiveActionLists(){
+ const t=today(),infos=activeCows().map(c=>S.info[c.id]).filter(i=>i&&i.female);
+ const dry=infos.filter(i=>i.group==='milking'&&i.repro==='pregnant'&&i.dryDate&&diff(i.dryDate,t)<=30).sort((a,b)=>a.dryDate.localeCompare(b.dryDate));
+ const calving=infos.filter(i=>i.repro==='pregnant'&&i.due&&diff(i.due,t)<=30).sort((a,b)=>a.due.localeCompare(b.due));
+ const inseminate=infos.filter(i=>i.repro==='open'&&(i.flags.some(f=>f.sev==='heat')||(i.group==='milking'&&i.dim!==null&&i.dim>=60))).sort((a,b)=>{
+   const ah=a.flags.some(f=>f.sev==='heat')?0:1,bh=b.flags.some(f=>f.sev==='heat')?0:1;
+   return ah-bh||(b.dim||0)-(a.dim||0)||String(a.cow.tag).localeCompare(String(b.cow.tag),'fa',{numeric:true});
+ });
+ const list=(items,kind)=>items.length?'<div class="panel-box">'+items.map(i=>{
+   let detail='';
+   if(kind==='dry'){const n=diff(i.dryDate,t);detail=n<0?'موعد خشکی گذشته؛ '+fa(-n)+' روز تأخیر':n===0?'امروز موعد خشکی است':fa(n)+' روز تا موعد خشکی';}
+   if(kind==='calving'){const n=diff(i.due,t);detail=n<0?fa(-n)+' روز از موعد زایمان گذشته':n===0?'موعد زایمان امروز است':fa(n)+' روز تا زایمان';}
+   if(kind==='inseminate')detail=i.flags.some(f=>f.sev==='heat')?'فحل؛ آماده تلقیح':fa(i.dim)+' روز از زایمان گذشته و تلقیح ثبت نشده';
+   return '<a class="row" href="#cow-'+i.cow.id+'"><span class="tag">'+esc(i.cow.tag)+'</span><span class="grow"><b>'+esc(i.cow.penName||'نامشخص')+'</b><small class="small">'+detail+'</small></span><span class="chip '+(kind==='calving'?'warn':kind==='inseminate'?'heat':'info')+'">'+(kind==='dry'?'خشکی':kind==='calving'?'زایمان':'تلقیح')+'</span></a>';
+ }).join('')+'</div>':emptyBox('موردی برای پیگیری نیست','با ثبت و به‌روزرسانی اطلاعات تولیدمثل، این فهرست خودکار تکمیل می‌شود.');
+ return '<details class="home-fold" open><summary><span>'+appIcon('clipboard')+'</span><b>فهرست‌های عملیاتی دام</b><span class="chip">'+fa(dry.length+calving.length+inseminate.length)+'</span></summary><div class="home-fold-body">'+
+ '<h3>گاوهای نزدیک به خشکی <span class="chip">'+fa(dry.length)+'</span></h3>'+list(dry,'dry')+
+ '<h3>گاوهای نزدیک به زایمان <span class="chip">'+fa(calving.length)+'</span></h3>'+list(calving,'calving')+
+ '<h3>گاوهای نیازمند تلقیح <span class="chip">'+fa(inseminate.length)+'</span></h3>'+list(inseminate,'inseminate')+
+ '<div class="small">خشکی: تا ۳۰ روز مانده به تاریخ پیشنهادی خشکی یا موعد گذشته در حالی که گاو هنوز شیرده است. زایمان: تا ۳۰ روز مانده یا موعد گذشته. تلقیح: گاو فحل یا گاو شیرده خالی با حداقل ۶۰ روز از زایمان و بدون تلقیح ثبت‌شده.</div></div></details>';
+}
 function vHome(){
  const t=today(),cows=activeCows(),infos=cows.map(c=>S.info[c.id]);
  const count=g=>infos.filter(i=>i.group===g).length,milking=count('milking'),dry=count('dry'),heifer=count('heifer'),other=count('calf')+count('bull');
@@ -434,6 +455,7 @@ function vHome(){
  '<div class="z-module-grid">'+homeTile('herd','گاوها','پرونده و سوابق دام','cows')+homeTile('barn','بهاربندها','گروه‌بندی و انتقال','pens')+homeTile('grain','خوراک و جیره',fa(S.feeds.length)+' قلم خوراک','feed')+homeTile('chart','گزارش‌ها','نمودار و عملکرد','reports')+homeTile('dna','تولیدمثل','تلقیح و آبستنی','repro')+homeTile('money','مخارج','هزینه و پرداخت','money')+'</div></section>'+
  '<section class="sec z-insight-section"><div class="z-section-head"><div><h3>مرکز توجه و پیگیری</h3><p>موارد مهم را از دست نده</p></div><a href="#alerts">همه هشدارها ‹</a></div>'+
  '<a class="z-attention-card" href="#alerts"><span class="z-attention-icon">'+appIcon('bell')+'</span><span class="grow"><b>مرکز هوشمند هشدارها</b><small>'+fa(alerts.length)+' هشدار دام · '+fa(due)+' یادآوری موعدرسیده</small></span><span class="z-attention-arrow">‹</span></a>'+
+ reproductiveActionLists()+
  '<div class="z-rem-summary"><div><b>'+fa(upcoming)+'</b><small>یادآوری ۷ روز آینده</small></div><div><b>'+fa(due)+'</b><small>نیازمند اقدام امروز</small></div><div><b>'+fa(sick)+'</b><small>دام بیمار</small></div></div>'+
  '<details class="home-fold" open><summary><span>'+appIcon('medical')+'</span><b>دام‌های نیازمند توجه</b><span class="chip '+(alerts.length?'warn':'ok')+'">'+fa(alerts.length)+'</span></summary><div class="home-fold-body"><div class="panel-box">'+(alerts.length?shown.map(({i,f})=>'<a class="alert '+f.sev+'" href="#cow-'+i.cow.id+'"><span class="tag">'+esc(i.cow.tag)+'</span><span class="grow">'+(i.cow.name?'<b>'+esc(i.cow.name)+'</b><br>':'')+esc(f.text)+'</span></a>').join(''):emptyBox(cows.length?'موردی برای پیگیری نیست':'هنوز گاوی ثبت نشده','برای شروع از بخش گاوها اولین گاو را اضافه کنید.'))+(alerts.length>6?'<button class="row" data-act="alertsAll"><span class="grow">'+(S.ui.showAll?'نمایش کمتر':'نمایش همه '+fa(alerts.length)+' مورد')+'</span></button>':'')+'</div></div></details>'+
  '<details class="home-fold"><summary><span>'+appIcon('clipboard')+'</span><b>یادآوری‌ها و برنامه‌ها</b><span class="chip">'+fa(due+upcoming)+'</span></summary><div class="home-fold-body">'+remSection()+'</div></details></section>'+
