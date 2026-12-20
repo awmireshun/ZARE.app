@@ -1001,7 +1001,12 @@ function openQuickEntrySheet(){
   const options=[['','ابتدا شماره گاو را انتخاب کن'],...cows.map(c=>[c.id,'گاو '+c.tag+(c.name&&c.name!==c.tag?' · '+c.name:'')])];
   openSheet('ثبت سریع دام',`<div class="form"><div class="small">شماره گاو را انتخاب کن؛ سپس نوع عملیات را بزن. فرم همان عملیات با تاریخ امروز باز می‌شود.</div>${fld('جست‌وجو و انتخاب گاو',sel('f_qcow',options,''))}<div class="btns" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr))"><button class="btn primary" data-act="quickPick" data-t="insem">تلقیح</button><button class="btn" data-act="quickPick" data-t="preg">تست آبستنی</button><button class="btn" data-act="quickPick" data-t="calving">زایمان</button><button class="btn" data-act="quickPick" data-t="treatment">درمان</button><button class="btn" data-act="quickPick" data-t="transfer">انتقال بهاربند</button></div></div>`,{noFocus:true});
 }
+function pickEventCow(title,eligible,next){
+  openSheet(title,'<div class="form">'+fld('شماره گوش / پلاک دام',inp('f_eventtag','','شماره دام را وارد کنید','inputmode="numeric"'))+'<div id="eventCowResults" class="panel-box"></div></div>',{saveLabel:'تأیید دام',onSave:()=>{const id=$('#eventCowResults input:checked')?.value;if(!id){toast('دام را انتخاب کنید');return false}setTimeout(()=>next(id),0);return true}});
+  const renderPick=()=>{const q=deathNumNorm(val('f_eventtag')),el=$('#eventCowResults');const matches=q?activeCows().filter(c=>eligible(c)&&deathNumNorm(c.tag).includes(q)):[];el.innerHTML=matches.length?matches.map(c=>'<div class="row" style="direction:rtl"><a class="grow" data-act="deathProfile" data-id="'+esc(c.id)+'" href="#cow-'+esc(c.id)+'"><b>'+esc(cowName(c))+'</b><div class="small">مشاهده پرونده</div></a><input type="radio" name="eventCowChoice" value="'+esc(c.id)+'" style="width:24px;height:24px;flex:none"></div>').join(''):'<div class="pad small">'+(q?'دامی پیدا نشد':'شماره دام را وارد کنید')+'</div>';};$('#f_eventtag').addEventListener('input',renderPick);renderPick();
+}
 function openEvSheet(type,cowId,e,opts={}){
+  if(!cowId){if(e?.cowId)cowId=e.cowId;else{return pickEventCow('انتخاب دام · '+ET[type].n,c=>type==='treatment'||c.sex!=='m',id=>openEvSheet(type,id,e,opts))}}
   openSheet((e?'ویرایش ':'ثبت ')+ET[type].n,evForm(type,e,cowId,opts),{noFocus:!!cowId,onSave:async()=>{
     const cid=cowId||val('f_cow');if(!cid){toast('گاو را انتخاب کنید.');return false}
     const d={cowId:cid,type,date:dval('f_date'),time:val('f_time')||nowT(),note:val('f_note'),createdAt:e?.createdAt||Date.now()};
