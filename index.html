@@ -176,6 +176,9 @@ nav.tabs a[aria-current="page"]{color:var(--accent);font-weight:700}
 .cow-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;position:sticky;top:0;z-index:5;padding:7px;background:var(--bg);border-bottom:1px solid var(--line);margin:0 0 14px}.cow-tab{min-width:0;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--muted);padding:9px 3px;display:flex;flex-direction:column;align-items:center;gap:4px}.cow-tab span{font-size:1.15rem}.cow-tab small{font-size:.68rem;white-space:nowrap}.cow-tab.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:800}.cow-profile{display:flex;align-items:center;gap:13px}.cow-profile h2{margin:0 0 6px;font-size:1.2rem}.cow-profile-tag{font-size:1.55rem;font-weight:900;border-radius:14px;padding:12px 15px;background:var(--surface2);border:1px solid var(--line)}
 .app-icon{width:1.28em;height:1.28em;display:inline-block;vertical-align:-.22em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}.top-tools{display:flex;align-items:center;gap:8px}.top-action{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:38px;height:38px;padding:0 8px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--ink)}.top-action .app-icon{width:19px;height:19px}.top-action:disabled{opacity:.35;cursor:not-allowed}.undo-action span{font-size:.72rem}.top-action[hidden]{display:none}.hub-icon .app-icon{width:30px;height:30px}.hub-mini-icon .app-icon{width:21px;height:21px}.home-tile-icon .app-icon{width:27px;height:27px}
 .cow-tab .app-icon{width:21px;height:21px}
+/* ZARE dashboard refresh */
+:root{--bg:#101a17;--surface:#192823;--surface2:#24372f;--line:#34483e;--accent:#a9d8b8;--accent-ink:#102219;--accent-soft:#253c30;--muted:#a9bbb0}
+html{background:var(--bg)}.panel-box,.stat,.facts,.btn,.home-tile,.home-fold{border-radius:16px}.home-tile{min-width:0}.home-tile small{overflow-wrap:anywhere}.z-overview{background:#234c3b;border:1px solid #426b55;border-radius:22px;padding:20px;color:#fff}.z-overview strong{font-size:2rem;display:block}.z-overview .small{color:#c6e0d0}.z-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px;border-top:1px solid #567d67;padding-top:12px}.z-metrics span{font-size:.8rem;color:#d4e8db}.z-metrics b{display:block;font-size:1.2rem;color:#fff}.z-alert-link{display:flex;flex-direction:column;gap:6px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}.z-alert-link span{display:flex;align-items:center;gap:8px}.z-alert-link svg{width:24px;height:24px}.z-alert-link b{font-size:.85rem;color:var(--accent)}
 </style>
 </head>
 <body>
@@ -349,6 +352,11 @@ function bars(vals){const mx=Math.max(1,...vals.map(v=>v.v));
   return `<div class="bars">${vals.map(v=>`<div class="bar${v.today?' today':''}">${v.v?`<em>${fa(v.v)}</em>`:''}<i style="height:${Math.max(2,v.v/mx*88)}%"></i></div>`).join('')}</div><div class="barlabels">${vals.map(v=>`<span>${esc(v.l)}</span>`).join('')}</div>`}
 
 function homeTile(icon,title,sub,href){return `<a class="home-tile" href="#${href}"><span class="home-tile-icon">${appIcon(icon)}</span><b>${title}</b><small>${sub}</small><span class="home-tile-arrow">‹</span></a>`}
+function vAlerts(){
+ const rank={crit:0,warn:1,heat:2,info:3}, groups=[['crit','فوری'],['warn','نیازمند پیگیری'],['heat','فحلی'],['info','اطلاع‌رسانی']];
+ const alerts=activeCows().flatMap(c=>(S.info[c.id]?.flags||[]).map(f=>({c,f})));
+ return '<section class="sec"><h2>هشدارهای دام</h2>'+groups.map(([k,n])=>{const a=alerts.filter(x=>x.f.sev===k);return '<details class="home-fold" '+(k==='crit'||k==='warn'?'open':'')+'><summary><b>'+n+'</b><span class="chip '+k+'">'+fa(a.length)+'</span></summary><div class="panel-box">'+(a.map(({c,f})=>'<a class="alert '+k+'" href="#cow-'+esc(c.id)+'"><span class="tag">'+esc(c.tag)+'</span><span class="grow">'+esc(f.text)+'</span></a>').join('')||'<div class="pad small">موردی نیست</div>')+'</div></details>'}).join('')+'</section>'+remSection();
+}
 function vHome(){
   const t=today(),cows=activeCows(),infos=cows.map(c=>S.info[c.id]);
   const milking=infos.filter(i=>i.group==='milking').length,preg=infos.filter(i=>i.repro==='pregnant').length,sick=infos.filter(i=>i.sick).length;
@@ -361,7 +369,9 @@ function vHome(){
   const mr=monthRange(t),mexp=expTotal(mr);
   const att=S.att[t]?.rows||{},ac=S.staff.filter(s=>!s.out);const present=ac.filter(s=>att[s.id]&&(att[s.id].s==='p'||att[s.id].s==='h')).length;
   return `
-  <section class="sec home-launcher"><div class="home-welcome"><div><div class="small">داشبورد مدیریت گاوداری</div><h2>از کجا شروع کنیم؟</h2></div><span class="home-welcome-icon">${appIcon('herd')}</span></div>
+  <section class="sec home-launcher"><div class="home-welcome"><div><div class="small">داشبورد مدیریت گاوداری</div><h2>مدیریت روزانه گله</h2></div><span class="home-welcome-icon">${appIcon('herd')}</span></div>
+   <div class="z-overview"><div class="small">کل دام فعال</div><strong>${fa(cows.length)} رأس</strong><div class="z-metrics"><span>شیرده <b>${fa(milking)}</b></span><span>آبستن <b>${fa(preg)}</b></span><span>بیمار <b>${fa(sick)}</b></span></div></div>
+   <a class="z-alert-link" href="#alerts"><span>${appIcon('medical')} مرکز هشدارها</span><b>${fa(alerts.length)} هشدار · ${fa(S.rem.filter(r=>!r.done&&r.date<=t).length)} یادآوری موعدرسیده ‹</b></a>
    <div class="home-grid">
     ${homeTile('herd','گاوها','پرونده و وضعیت دام','cows')}
     ${homeTile('barn','بهاربندها','گروه‌بندی و انتقال دام','pens')}
@@ -641,9 +651,9 @@ function vMoney(){
    <div class="small">هزینه درمان هر گاو و پرداخت به کارگران را در پرونده خودشان بنویسید؛ به‌صورت خودکار در جمع بالا حساب می‌شود و دوباره ثبتشان نکنید.</div></section>`}
 
 /* ---------- render ---------- */
-function route(){const h=location.hash.replace('#','');if(h.startsWith('cow-'))return{v:'cow',id:h.slice(4)};if(h.startsWith('worker-'))return{v:'worker',id:h.slice(7)};if(h.startsWith('rationpen-')){let n=h.slice(10);try{n=decodeURIComponent(n)}catch(e){}return{v:'rationPen',name:n}}if(h.startsWith('pen-')){let n=h.slice(4);try{n=decodeURIComponent(n)}catch(e){}return{v:'pen',name:n}}return{v:['herd','cows','pens','milk','staff','money','feed','more','reports','help','repro','cull'].includes(h)?h:'home'}}
-const TITLES={home:'گاوداری زارع',herd:'آمار کل گله',cows:'گاوها',pens:'بهاربندها',pen:'گاوهای بهاربند',rationPen:'جزئیات جیره بهاربند',milk:'ثبت شیر',staff:'کارکنان',money:'مخارج',feed:'جیره و سودآوری',cow:'پرونده گاو',worker:'پرونده کارگر',more:'بیشتر',reports:'گزارش‌ها',help:'راهنما',repro:'تابلوی تلقیح',cull:'حذف و کشتارگاه'};
-const PAGE_ICONS={home:'home',herd:'chart',cows:'herd',pens:'barn',pen:'herd',rationPen:'ration',milk:'milk',staff:'staff',money:'money',feed:'grain',cow:'herd',worker:'staff',more:'settings',reports:'chart',help:'file',repro:'dna',cull:'clipboard'};
+function route(){const h=location.hash.replace('#','');if(h.startsWith('cow-'))return{v:'cow',id:h.slice(4)};if(h.startsWith('worker-'))return{v:'worker',id:h.slice(7)};if(h.startsWith('rationpen-')){let n=h.slice(10);try{n=decodeURIComponent(n)}catch(e){}return{v:'rationPen',name:n}}if(h.startsWith('pen-')){let n=h.slice(4);try{n=decodeURIComponent(n)}catch(e){}return{v:'pen',name:n}}return{v:['herd','cows','pens','milk','staff','money','feed','more','reports','help','repro','cull','alerts'].includes(h)?h:'home'}}
+const TITLES={alerts:'مرکز هشدارها',home:'گاوداری زارع',herd:'آمار کل گله',cows:'گاوها',pens:'بهاربندها',pen:'گاوهای بهاربند',rationPen:'جزئیات جیره بهاربند',milk:'ثبت شیر',staff:'کارکنان',money:'مخارج',feed:'جیره و سودآوری',cow:'پرونده گاو',worker:'پرونده کارگر',more:'بیشتر',reports:'گزارش‌ها',help:'راهنما',repro:'تابلوی تلقیح',cull:'حذف و کشتارگاه'};
+const PAGE_ICONS={alerts:'medical',home:'home',herd:'chart',cows:'herd',pens:'barn',pen:'herd',rationPen:'ration',milk:'milk',staff:'staff',money:'money',feed:'grain',cow:'herd',worker:'staff',more:'settings',reports:'chart',help:'file',repro:'dna',cull:'clipboard'};
 function render(){
   const r=route();
   $('#ttl').innerHTML=appIcon(PAGE_ICONS[r.v]||'file')+' '+TITLES[r.v];const back=$('#backBtn');if(back)back.hidden=(r.v==='home');updateUndoButton();$('#tdate').textContent=`${wday(today())} ${fdate(today(),true)} · ${pd(nowT())}`;
@@ -654,7 +664,7 @@ function render(){
   if(!need.every(k=>S.ready[k])){v.innerHTML=emptyBox(S.err?'خطا در بارگذاری اطلاعات':'در حال بارگذاری…',S.slow?'اتصال کند است. اطلاعات ممکن است کامل نباشد.':'');if(!S.err&&!S.slow)return}
   rebuild();
   const ban=S.canWrite===false?'<div class="banner">فقط اجازه مشاهده دارید. برای ثبت اطلاعات باید دسترسی «مشارکت‌کننده» بگیرید.</div>':'';
-  v.innerHTML=ban+(r.v==='home'?homeBanners():'')+({home:vHome,herd:vHerdCount,cows:vCows,pens:vPens,pen:()=>vPen(r.name),rationPen:()=>vRationPen(r.name),milk:vMilk,staff:vStaff,money:vMoney,feed:vFeed,cow:()=>vCow(r.id),worker:()=>vWorker(r.id),more:vMore,reports:vReports,help:vHelp,repro:vRepro,cull:vCull})[r.v]();
+  v.innerHTML=ban+(r.v==='home'?homeBanners():'')+({alerts:vAlerts,home:vHome,herd:vHerdCount,cows:vCows,pens:vPens,pen:()=>vPen(r.name),rationPen:()=>vRationPen(r.name),milk:vMilk,staff:vStaff,money:vMoney,feed:vFeed,cow:()=>vCow(r.id),worker:()=>vWorker(r.id),more:vMore,reports:vReports,help:vHelp,repro:vRepro,cull:vCull})[r.v]();
   if(r.v==='cow')loadGallery(r.id);if(r.v==='more')fillStorage();
   applySectionOrdering(r.v);
 }
