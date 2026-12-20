@@ -631,6 +631,7 @@ function vCow(id){
   }else{
     const evs=i.ev.slice().reverse().filter(e=>S.ui.evFilter==='all'||e.type===S.ui.evFilter);
     body=`<section class="sec"><h2>سوابق زایش و گوساله‌ها</h2><div class="panel-box">${calfEvents.length?calfEvents.map((e,idx)=>{const calf=e.calfId?S.cows.find(x=>x.id===e.calfId):S.cows.find(x=>x.motherId===id&&x.tag===e.calfTag);const status=e.calfStatus||(e.sex==='x'?'dead':'alive');return `<div class="row"><div class="grow"><b>شکم ${fa(e.calvingNo||calfEvents.length-idx)}</b><div class="small">${fdate(e.date,true)} · گوساله: ${esc(e.calfTag||'بدون شماره')} · ${status==='alive'?'زنده':'مرده'}${e.sex==='f'?' · ماده':e.sex==='m'?' · نر':''}</div></div>${calf?`<a class="btn sm" href="#cow-${calf.id}">پرونده گوساله</a>`:''}<button class="btn sm" data-act="editEv" data-id="${e.id}">ویرایش</button></div>`}).join(''):emptyBox('زایمانی ثبت نشده')}</div></section>
+    ${c.outType==='dead'?'<section class="sec"><h2>سابقه تلفات</h2><div class="panel-box pad">تاریخ تلفات: '+(c.outDate?fdate(c.outDate,true):'—')+'<div>علت: '+esc(c.outReason||'—')+'</div>'+(c.deadNote?'<div class="small">'+esc(c.deadNote)+'</div>':'')+'</div></section>':''}
     ${c.outType==='cull'?'<section class="sec"><h2>سوابق حذف و کشتارگاه</h2><div class="panel-box pad">تاریخ حذف: '+fdate(c.outDate,true)+'<div>علت: '+esc(c.outReason||'—')+'</div><div>کشتارگاه: '+esc(c.slaughterhouse||'—')+'</div>'+(c.cullNote?'<div class="small">'+esc(c.cullNote)+'</div>':'')+(c.cullProof?'<img src="'+c.cullProof+'" alt="برگه تأیید کشتارگاه" style="width:100%;max-width:420px;border-radius:8px;margin-top:8px">':'')+'</div></section>':''}
     <section class="sec"><h2>ثبت رویداد جدید</h2><div class="btns">${Object.keys(ET).filter(k=>k!=='transfer').map(k=>`<button class="btn sm" data-act="newEv" data-t="${k}" data-id="${id}">+ ${ET[k].n}</button>`).join('')}</div></section>
     <section class="sec"><h2>فیلتر سوابق</h2><div class="filters">${[['all','همه'],...Object.keys(ET).map(k=>[k,ET[k].n])].map(([k,n])=>`<button data-act="evFilter" data-k="${k}" aria-pressed="${S.ui.evFilter===k}">${n}</button>`).join('')}</div><div class="panel-box">${evs.length?evs.map(e=>e.type==='transfer'? `<div class="row"><span class="chip info">انتقال بهاربند</span><span class="grow">${esc(evLine(e))}<div class="small">${fdate(e.date,true)}</div></span></div>`:`<button class="row" data-act="editEv" data-id="${e.id}"><span class="chip ${ET[e.type]?.c||''}">${ET[e.type]?.n||e.type}</span><span class="grow">${esc(evLine(e))}<div class="small">${fdate(e.date,true)}${e.time?` · ساعت ${pd(e.time)}`:''}</div></span></button>`).join(''):emptyBox('رویدادی ثبت نشده')}</div></section>`;
@@ -794,7 +795,7 @@ function vMoney(){
 
 /* ---------- render ---------- */
 function route(){const h=location.hash.replace('#','');if(h.startsWith('cow-'))return{v:'cow',id:h.slice(4)};if(h.startsWith('worker-'))return{v:'worker',id:h.slice(7)};if(h.startsWith('rationpen-')){let n=h.slice(10);try{n=decodeURIComponent(n)}catch(e){}return{v:'rationPen',name:n}}if(h.startsWith('pen-')){let n=h.slice(4);try{n=decodeURIComponent(n)}catch(e){}return{v:'pen',name:n}}return{v:['herd','cows','pens','milk','staff','money','feed','more','reports','help','repro','cull','alerts'].includes(h)?h:'home'}}
-const TITLES={alerts:'مرکز هشدارها',home:'گاوداری زارع',herd:'آمار کل گله',cows:'گاوها',pens:'بهاربندها',pen:'گاوهای بهاربند',rationPen:'جزئیات جیره بهاربند',milk:'ثبت شیر',staff:'کارکنان',money:'مخارج',feed:'جیره و سودآوری',cow:'پرونده گاو',worker:'پرونده کارگر',more:'بیشتر',reports:'گزارش‌ها',help:'راهنما',repro:'تابلوی تلقیح',cull:'حذف و کشتارگاه'};
+const TITLES={alerts:'مرکز هشدارها',home:'گاوداری زارع',herd:'آمار کل گله',cows:'گاوها',pens:'بهاربندها',pen:'گاوهای بهاربند',rationPen:'جزئیات جیره بهاربند',milk:'ثبت شیر',staff:'کارکنان',money:'مخارج',feed:'جیره و سودآوری',cow:'پرونده گاو',worker:'پرونده کارگر',more:'بیشتر',reports:'گزارش‌ها',help:'راهنما',repro:'تابلوی تلقیح',cull:'تلفات و حذف دام'};
 const PAGE_ICONS={alerts:'medical',home:'home',herd:'chart',cows:'herd',pens:'barn',pen:'herd',rationPen:'ration',milk:'milk',staff:'staff',money:'money',feed:'grain',cow:'herd',worker:'staff',more:'settings',reports:'chart',help:'file',repro:'dna',cull:'clipboard'};
 function render(){
   const r=route();
@@ -1286,6 +1287,7 @@ document.addEventListener('click',async e=>{
     case 'addPen':openPenSheet();break;
     case 'managePen':openPenManageSheet(b.dataset.name);break;
     case 'cullNew':openCullSheet();break;
+    case 'deathNew':openDeathSheet();break;
     case 'editCow':openCowSheet(S.cows.find(c=>c.id===id));break;
     case 'transferCow':openTransferSheet(id);break;
     case 'newEv':openEvSheet(b.dataset.t,id);break;
@@ -1523,9 +1525,10 @@ function vMore(){
   <section class="sec"><h2>فضای ذخیره</h2><div class="panel-box pad small" id="stor">در حال بررسی…</div></section>
   <div class="small" style="text-align:center">ZARE · نسخه ۱٫۰ · اطلاعات فقط روی همین گوشی ذخیره می‌شود</div>`}
 function vCull(){
-  const list=S.cows.filter(c=>c.outType==='cull').sort((a,b)=>(b.outDate||'').localeCompare(a.outDate||''));
-  const rows=list.map(c=>'<div class="row" style="align-items:flex-start"><div class="grow"><b>گاو '+esc(c.tag)+(c.name?' · '+esc(c.name):'')+'</b><div class="small">تاریخ حذف: '+(c.outDate?fdate(c.outDate,true):'—')+' · علت: '+esc(c.outReason||'—')+'</div><div class="small">کشتارگاه: '+esc(c.slaughterhouse||'ثبت نشده')+'</div>'+(c.cullProof?'<div style="margin-top:8px"><img src="'+c.cullProof+'" alt="برگه تأیید کشتارگاه" style="max-width:180px;max-height:180px;border-radius:8px"></div>':'')+'</div><a class="btn sm" href="#cow-'+c.id+'">پرونده</a></div>').join('');
-  return '<section class="sec"><div class="btns"><button class="btn primary" data-act="cullNew">+ ثبت حذف جدید</button></div><div class="panel-box">'+(rows||emptyBox('هنوز حذفی ثبت نشده','با دکمه بالا حذف دام و برگه کشتارگاه را ثبت کنید.'))+'</div></section>';
+  const list=S.cows.filter(c=>c.outType==='cull'||c.outType==='dead').sort((a,b)=>(b.outDate||'').localeCompare(a.outDate||''));
+  const deaths=list.filter(c=>c.outType==='dead'),culls=list.filter(c=>c.outType==='cull');
+  const row=c=>'<div class="row" style="align-items:flex-start"><div class="grow"><b>گاو '+esc(c.tag)+(c.name?' · '+esc(c.name):'')+'</b><div class="small">'+(c.outType==='dead'?'تاریخ تلفات: ':'تاریخ حذف: ')+(c.outDate?fdate(c.outDate,true):'—')+' · علت: '+esc(c.outReason||'—')+'</div>'+(c.outType==='cull'?'<div class="small">کشتارگاه: '+esc(c.slaughterhouse||'ثبت نشده')+'</div>'+(c.cullProof?'<div style="margin-top:8px"><img src="'+c.cullProof+'" alt="برگه تأیید کشتارگاه" style="max-width:180px;max-height:180px;border-radius:8px"></div>':''):'')+'</div><a class="btn sm" href="#cow-'+c.id+'">پرونده</a></div>';
+  return '<section class="sec"><div class="stats"><div class="stat"><b>'+fa(deaths.length)+'</b><span>تلفات</span></div><div class="stat"><b>'+fa(culls.length)+'</b><span>حذف</span></div></div><div class="btns"><button class="btn danger" data-act="deathNew">+ ثبت تلفات</button><button class="btn primary" data-act="cullNew">+ ثبت حذف</button></div></section><section class="sec"><h2>سوابق تلفات</h2><div class="panel-box">'+(deaths.length?deaths.map(row).join(''):emptyBox('تلفاتی ثبت نشده'))+'</div></section><section class="sec"><h2>سوابق حذف</h2><div class="panel-box">'+(culls.length?culls.map(row).join(''):emptyBox('حذفی ثبت نشده'))+'</div></section>';
 }
 function openCullSheet(){
   const opts=activeCows().sort((a,b)=>String(a.tag).localeCompare(String(b.tag),'fa',{numeric:true})).map(c=>[c.id,cowName(c)]);
@@ -1534,6 +1537,13 @@ function openCullSheet(){
     const file=$('#f_cullproof')?.files?.[0];let proof=c.cullProof||'';
     if(file){let q=.68;proof=await resizeImg(file,900,q);while(proof.length>220000&&q>.3){q-=.08;proof=await resizeImg(file,900,q)}}
     await put('cows',cid,{...c,out:true,outType:'cull',outDate:dval('f_culldate'),outReason:val('f_cullreason'),slaughterhouse:val('f_slaughter'),cullNote:val('f_cullnote'),cullProof:proof,cullCreatedAt:Date.now()});location.hash='#cull';return true
+  }});
+}
+function openDeathSheet(){
+  const opts=activeCows().sort((a,b)=>String(a.tag).localeCompare(String(b.tag),'fa',{numeric:true})).map(c=>[c.id,cowName(c)]);
+  openSheet('ثبت تلفات دام','<div class="form">'+fld('گاو',sel('f_deadcow',[['','انتخاب کنید…'],...opts],''))+'<div class="two">'+fld('تاریخ تلفات',dateField('f_deaddate',today()))+fld('علت تلفات',sel('f_deadreason',[['بیماری','بیماری'],['عوارض زایمان','عوارض زایمان'],['حادثه','حادثه'],['مسمومیت','مسمومیت'],['ضعف و سوءتغذیه','ضعف و سوءتغذیه'],['نامشخص','نامشخص'],['سایر','سایر']],'بیماری'))+'</div>'+fld('توضیحات','<textarea id="f_deadnote" placeholder="جزئیات بیشتر (اختیاری)"></textarea>')+'<div class="small">با ثبت تلفات، دام از فهرست فعال و آمار تولید شیر خارج می‌شود؛ پرونده و سوابق قبلی آن حفظ خواهد شد.</div></div>',{noFocus:true,onSave:async()=>{
+    const cid=val('f_deadcow'),c=S.cows.find(x=>x.id===cid);if(!c){toast('گاو را انتخاب کنید.');return false}
+    await put('cows',cid,{...c,out:true,outType:'dead',outDate:dval('f_deaddate'),outReason:val('f_deadreason'),deadNote:val('f_deadnote'),deadCreatedAt:Date.now()});location.hash='#cull';return true
   }});
 }
 function vHelp(){
