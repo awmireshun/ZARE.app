@@ -402,6 +402,19 @@ function reproductiveActionLists(){
    const ah=a.flags.some(f=>f.sev==='heat')?0:1,bh=b.flags.some(f=>f.sev==='heat')?0:1;
    return ah-bh||(b.dim||0)-(a.dim||0)||String(a.cow.tag).localeCompare(String(b.cow.tag),'fa',{numeric:true});
  });
+ const tests=[];
+ infos.forEach(i=>{
+   if(!i.lastInsem)return;
+   const done=i.ev.filter(e=>e.type==='preg'&&e.date>=i.lastInsem.date);
+   const stages=[{key:'first',day:35,label:'تست اول'},{key:'confirm',day:60,label:'تست دوم'},{key:'third',day:90,label:'تست سوم'}];
+   const missing=stages.find(st=>!done.some(e=>st.key==='first'?(!e.stage||e.stage==='first'):e.stage===st.key));
+   if(missing){const due=addDays(i.lastInsem.date,missing.day),left=diff(due,t);if(left<=7)tests.push({i,stage:missing.label,due,left});}
+ });
+ tests.sort((a,b)=>a.left-b.left);
+ const treatments=infos.flatMap(i=>i.ev.filter(e=>e.type==='treatment'&&e.done===false).map(e=>({i,e}))).sort((a,b)=>a.e.date.localeCompare(b.e.date));
+ const cowRows=(items,make)=>items.length?'<div class="panel-box">'+items.map(make).join('')+'</div>':emptyBox('موردی برای پیگیری نیست','با ثبت اطلاعات جدید، این فهرست خودکار به‌روزرسانی می‌شود.');
+ const testHTML=cowRows(tests,({i,stage,due,left})=>'<a class="row" href="#cow-'+i.cow.id+'"><span class="tag">'+esc(i.cow.tag)+'</span><span class="grow"><b>'+stage+'</b><small class="small">'+(left<0?fa(-left)+' روز تأخیر':left===0?'موعد امروز':'تا '+fa(left)+' روز آینده')+' · '+fdate(due,true)+'</small></span><span class="chip warn">تست</span></a>');
+ const treatmentHTML=cowRows(treatments,({i,e})=>'<a class="row" href="#cow-'+i.cow.id+'"><span class="tag">'+esc(i.cow.tag)+'</span><span class="grow"><b>'+esc(e.disease||'درمان ثبت‌شده')+'</b><small class="small">شروع: '+fdate(e.date,true)+(e.note?' · '+esc(e.note):'')+'</small></span><span class="chip crit">درمان باز</span></a>');
  const list=(items,kind)=>items.length?'<div class="panel-box">'+items.map(i=>{
    let detail='';
    if(kind==='dry'){const n=diff(i.dryDate,t);detail=n<0?'موعد خشکی گذشته؛ '+fa(-n)+' روز تأخیر':n===0?'امروز موعد خشکی است':fa(n)+' روز تا موعد خشکی';}
@@ -413,7 +426,9 @@ function reproductiveActionLists(){
  '<h3>گاوهای نزدیک به خشکی <span class="chip">'+fa(dry.length)+'</span></h3>'+list(dry,'dry')+
  '<h3>گاوهای نزدیک به زایمان <span class="chip">'+fa(calving.length)+'</span></h3>'+list(calving,'calving')+
  '<h3>گاوهای نیازمند تلقیح <span class="chip">'+fa(inseminate.length)+'</span></h3>'+list(inseminate,'inseminate')+
- '<div class="small">خشکی: تا ۳۰ روز مانده به تاریخ پیشنهادی خشکی یا موعد گذشته در حالی که گاو هنوز شیرده است. زایمان: تا ۳۰ روز مانده یا موعد گذشته. تلقیح: گاو فحل یا گاو شیرده خالی با حداقل ۶۰ روز از زایمان و بدون تلقیح ثبت‌شده.</div></div></details>';
+ '<h3>موعد تست آبستنی <span class="chip">'+fa(tests.length)+'</span></h3>'+testHTML+
+ '<h3>درمان‌های ناتمام <span class="chip">'+fa(treatments.length)+'</span></h3>'+treatmentHTML+
+ '<div class="small">خشکی و زایمان بر اساس تاریخ‌های محاسبه‌شده از تلقیح ثبت‌شده‌اند. تست‌ها در روزهای ۳۵، ۶۰ و ۹۰ بررسی می‌شوند و فقط موعدهای رسیده یا تا ۷ روز آینده نمایش داده می‌شوند. درمان ناتمام یعنی رکورد درمانی که هنوز به‌عنوان انجام‌شده علامت نخورده است.</div></div></details>';
 }
 function vHome(){
  const t=today(),cows=activeCows(),infos=cows.map(c=>S.info[c.id]);
