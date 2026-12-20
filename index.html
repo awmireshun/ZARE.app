@@ -471,6 +471,7 @@ function vHome(){
  '<button class="z-action" data-act="quickEv" data-t="treatment"><span>'+appIcon('medical')+'</span><b>درمان</b><small>ثبت درمان دام</small></button>'+
  '<button class="z-action" data-act="quickEv" data-t="transfer"><span>'+appIcon('barn')+'</span><b>انتقال دام</b><small>تغییر بهاربند</small></button>'+
  '<button class="z-action" data-act="quickEntry"><span>'+appIcon('zap')+'</span><b>ثبت سریع دام</b><small>انتخاب گاو و عملیات</small></button>'+
+ '<a class="z-action" href="#cull"><span>'+appIcon('clipboard')+'</span><b>تلفات دام</b><small>ثبت و سوابق تلفات</small></a>'+ 
  '<button class="z-action" data-act="remNew"><span>'+appIcon('clipboard')+'</span><b>یادآوری</b><small>ساخت کار جدید</small></button></div>'+
  '<div class="z-section-head"><div><h3>دسترسی به بخش‌ها</h3><p>ابزارهای مدیریت گاوداری</p></div><a href="#more">بیشتر ‹</a></div>'+
  '<div class="z-module-grid">'+homeTile('herd','گاوها','پرونده و سوابق دام','cows')+homeTile('barn','بهاربندها','گروه‌بندی و انتقال','pens')+homeTile('grain','خوراک و جیره',fa(S.feeds.length)+' قلم خوراک','feed')+homeTile('chart','گزارش‌ها','نمودار و عملکرد','reports')+homeTile('dna','تولیدمثل','تلقیح و آبستنی','repro')+homeTile('money','مخارج','هزینه و پرداخت','money')+'</div></section>'+
@@ -1630,7 +1631,6 @@ function vMore(){
   const tabs=orderedTabs();
   return `<section class="sec"><h2>ترتیب آیکون‌های نوار پایین</h2><div class="small">با فلش‌ها جای آیکون‌های خانه، گاوها، شیر، کارکنان، جیره و مخارج را عوض کن. ترتیب روی گوشی ذخیره می‌شود.</div><div class="panel-box">${tabs.map(([k,n],i)=>`<div class="row"><span class="grow">${n}</span><span class="btns"><button class="btn sm" data-act="tabMove" data-i="${i}" data-d="-1" ${i===0?'disabled':''}>↑</button><button class="btn sm" data-act="tabMove" data-i="${i}" data-d="1" ${i===tabs.length-1?'disabled':''}>↓</button></span></div>`).join('')}</div></section>
    <section class="sec"><div class="panel-box">
-   <a class="row" href="#cull"><span class="grow"><b>تلفات و حذف دام</b><div class="small">ثبت جداگانه تاریخ و علت تلفات یا حذف دام</div></span><span>‹</span></a>
    <a class="row" href="#repro"><span class="grow"><b>تابلوی تلقیح و آبستنی</b><div class="small">تاریخ تلقیح، تست اول و تأییدی، نتیجه، موعد زایمان و خشکی</div></span><span>‹</span></a>
    <a class="row" href="#reports"><span class="grow"><b>گزارش‌ها</b><div class="small">روزانه، هفتگی و ماهانه: شیر، مخارج، حضور و غیاب، رویدادها</div></span><span>‹</span></a>
    <button class="row" data-act="bk"><span class="grow"><b>پشتیبان‌گیری و بازیابی</b><div class="small">فایل پشتیبان و انتقال به گوشی دیگر</div></span><span>‹</span></button>
@@ -1643,7 +1643,13 @@ function vCull(){
   const list=S.cows.filter(c=>c.outType==='cull'||c.outType==='dead').sort((a,b)=>(b.outDate||'').localeCompare(a.outDate||''));
   const deaths=list.filter(c=>c.outType==='dead'),culls=list.filter(c=>c.outType==='cull');
   const row=c=>'<div class="row" style="align-items:flex-start"><div class="grow"><b>گاو '+esc(c.tag)+(c.name?' · '+esc(c.name):'')+'</b><div class="small">'+(c.outType==='dead'?'تاریخ تلفات: ':'تاریخ حذف: ')+(c.outDate?fdate(c.outDate,true):'—')+' · علت: '+esc(c.outReason||'—')+'</div>'+(c.outType==='cull'?'<div class="small">کشتارگاه: '+esc(c.slaughterhouse||'ثبت نشده')+'</div>'+(c.cullProof?'<div style="margin-top:8px"><img src="'+c.cullProof+'" alt="برگه تأیید کشتارگاه" style="max-width:180px;max-height:180px;border-radius:8px"></div>':''):'')+'</div><a class="btn sm" href="#cow-'+c.id+'">پرونده</a></div>';
-  return '<section class="sec"><div class="stats"><div class="stat"><b>'+fa(deaths.length)+'</b><span>تلفات</span></div><div class="stat"><b>'+fa(culls.length)+'</b><span>حذف</span></div></div><div class="btns"><button class="btn danger" data-act="deathNew">+ ثبت تلفات</button><button class="btn primary" data-act="cullNew">+ ثبت حذف</button></div></section><section class="sec"><h2>سوابق تلفات</h2><div class="panel-box">'+(deaths.length?deaths.map(row).join(''):emptyBox('تلفاتی ثبت نشده'))+'</div></section><section class="sec"><h2>سوابق حذف</h2><div class="panel-box">'+(culls.length?culls.map(row).join(''):emptyBox('حذفی ثبت نشده'))+'</div></section>';
+  const years={};
+  deaths.forEach(c=>{const j=c.outDate?jparts(c.outDate):null;const y=j?j.y:0,m=j?j.m:0;((years[y]??={})[m]??=[]).push(c)});
+  const archive=Object.keys(years).sort((a,b)=>b-a).map(y=>{
+    const months=years[y],total=Object.values(months).reduce((n,x)=>n+x.length,0);
+    return '<details class="home-fold" open><summary><b>'+(+y?faD(+y):'تاریخ نامشخص')+' · '+fa(total)+' رأس</b></summary>'+Object.keys(months).sort((a,b)=>b-a).map(m=>'<details class="home-fold" open><summary><b>'+ ( +m?MN[+m-1]:'ماه نامشخص')+' · '+fa(months[m].length)+' رأس</b></summary><div class="panel-box">'+months[m].map(row).join('')+'</div></details>').join('')+'</details>';
+  }).join('');
+  return '<section class="sec"><div class="stats"><div class="stat"><b>'+fa(deaths.length)+'</b><span>کل تلفات</span></div><div class="stat"><b>'+fa(culls.length)+'</b><span>حذف دام</span></div></div><div class="btns"><button class="btn danger" data-act="deathNew">+ ثبت تلفات</button></div></section><section class="sec"><h2>آرشیو تلفات به تفکیک سال و ماه</h2><div class="small">پرونده و سوابق دام حفظ می‌شود.</div>'+ (archive||emptyBox('تلفاتی ثبت نشده'))+'</section><section class="sec"><h2>سوابق حذف دام (جدا از تلفات)</h2><button class="btn primary" data-act="cullNew">+ ثبت حذف</button><div class="panel-box">'+(culls.length?culls.map(row).join(''):emptyBox('حذفی ثبت نشده'))+'</div></section>';
 }
 function openCullSheet(){
   const opts=activeCows().sort((a,b)=>String(a.tag).localeCompare(String(b.tag),'fa',{numeric:true})).map(c=>[c.id,cowName(c)]);
