@@ -665,12 +665,15 @@ function parseArioMilkSms(raw){
   const t=normalizeSmsDigits(raw).replace(/٬/g,',');
   const dm=t.match(/Date\s*:\s*(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/i);
   const sm=t.match(/Start\s*:\s*(\d{1,2}:\d{2})/i),em=t.match(/End\s*:\s*(\d{1,2}:\d{2})/i);
-  const ym=t.match(/Milk\s*Yield\s*:\s*([\d,]+(?:\.\d+)?)\s*Kg/i)||t.match(/Sum\s*\(\s*1\s*\)\s*:\s*([\d,]+(?:\.\d+)?)\s*Kg/i);
-  if(!dm||!sm||!em||!ym)return null;
+  const sum3=t.match(/Sum\s*\(\s*3\s*\)\s*:\s*([\d,]+(?:\.\d+)?)\s*Kg/i);
+  const session=t.match(/Milk\s*Yield\s*:\s*([\d,]+(?:\.\d+)?)\s*Kg/i)||t.match(/Sum\s*\(\s*1\s*\)\s*:\s*([\d,]+(?:\.\d+)?)\s*Kg/i);
+  const chosen=sum3||session;
+  if(!dm||!sm||!em||!chosen)return null;
   const y=+dm[1],m=+dm[2],d=+dm[3],iso=ytable(y).map[m*100+d];
-  const kg=Number(ym[1].replace(/,/g,''));
+  const kg=Number(chosen[1].replace(/,/g,''));
+  const sessionKg=session?Number(session[1].replace(/,/g,'')):null;
   if(!iso||!Number.isFinite(kg)||kg<=0||!/^([01]\d|2[0-3]):[0-5]\d$/.test(sm[1])||!/^([01]\d|2[0-3]):[0-5]\d$/.test(em[1]))return null;
-  return{date:iso,start:sm[1],end:em[1],kg,source:'Ario Farm Technology',createdAt:Date.now()};
+  return{date:iso,start:sm[1],end:em[1],kg,sessionKg,dailyTotal:!!sum3,source:'Ario Farm Technology',createdAt:Date.now()};
 }
 function machineMilkSection(date){
   const all=(S.set.machineMilkReports||[]).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.start||'').localeCompare(a.start||''));
@@ -700,22 +703,26 @@ function machineMilkSection(date){
   return '<section class="sec"><div class="panel-box pad"><b>نمودار روزانه '+monthName(date)+'</b><div class="small">هر ستون یک روز ماه است؛ روزهای بدون پیامک خالی می‌مانند.</div><div style="display:flex;gap:3px;overflow-x:auto;direction:ltr;padding:10px 4px 4px;align-items:flex-end">'+chart+'</div><div class="small">واحد: کیلوگرم · ستون قرمز یعنی خارج از محدوده طبیعی</div></div>'+
     '<div class="panel-box">'+alertHtml+'</div><h2>گزارش دستگاه شیردوش</h2><div class="btns"><button class="btn primary" data-act="machineMilkImport">+ ورود پیامک دستگاه</button></div>'+
     (todays.length?'<div class="panel-box"><div class="small">مجموع گزارش دستگاه · '+fdate(date,true)+'</div><div class="stat"><b>'+fa(total)+'</b><span>کیلوگرم شیر دستگاه</span></div>'+
-      todays.map(x=>'<div class="row"><span class="grow small">'+esc(x.start)+' تا '+esc(x.end)+' · '+esc(x.source||'Ario Farm Technology')+'</span><b>'+fa(x.kg)+' کیلو</b></div>').join('')+'</div>'
+      todays.map(x=>'<div class="row"><span class="grow small">'+esc(x.start)+' تا '+esc(x.end)+' · '+esc(x.source||'Ario Farm Technology')+(x.dailyTotal?' · مجموع کل روز':' · گزارش نوبت')+'</span><b>'+fa(x.kg)+' کیلو'+(x.sessionKg?' <span class="small">(این نوبت '+fa(x.sessionKg)+')</span>':'')+'</b></div>').join('')+'</div>'
       :'<div class="panel-box small">برای این تاریخ هنوز پیامکی از دستگاه ثبت نشده است.</div>')+
     (last.length?'<div class="panel-box"><b style="display:block;padding:10px 14px 0">آخرین گزارش‌های دستگاه</b>'+last.map(x=>'<div class="row"><span class="grow small">'+fdate(x.date,true)+' · '+esc(x.start)+'–'+esc(x.end)+'</span><b>'+fa(x.kg)+' کیلو</b></div>').join('')+'</div>':'')+
     '<div class="small">مجموع گزارش‌های دستگاه جدا از رکورد شیر تک‌تک گاوها نگهداری می‌شود و با آن‌ها جمع زده نمی‌شود. هشدار بر اساس میانه روزهای ثبت‌شده همین ماه و تلورانس ±۱۵٪ محاسبه می‌شود.</div></section>';
 }
 function openMachineMilkImport(){
   openSheet('ورود پیامک دستگاه شیردوش',`<div class="form">
-    <div class="small">متن کامل پیامک Ario را کپی و اینجا بچسبان. تاریخ، ساعت شروع و پایان و وزن کل به‌صورت خودکار استخراج می‌شود.</div>
+    <div class="small">متن کامل پیامک Ario را کپی و اینجا بچسبان. تاریخ و مجموع کل روز از Sum(3) استخراج می‌شود؛ Milk Yield فقط مقدار همین نوبت است.</div>
     ${fld('متن پیامک دستگاه','<textarea id="f_machineSms" rows="8" dir="auto" placeholder="--- Milking Report ---&#10;Date: 1405/9/29&#10;Start: 13:39&#10;End: 16:36&#10;Milk Yield: 1742 Kg"></textarea>')}
-    <div class="small">گزارش دستگاه فقط برای مجموع شیر گله است؛ تولید انفرادی گاوها را تغییر نمی‌دهد. برای جلوگیری از تکرار، تاریخ و ساعت شروع و پایان بررسی می‌شود.</div>
+    <div class="small">گزارش دستگاه فقط برای مجموع شیر گله است؛ تولید انفرادی گاوها را تغییر نمی‌دهد. اگر پیامک Sum(3) داشته باشد، مجموع کل روز ثبت می‌شود؛ ثبت دوباره همان تاریخ، رکورد قبلی آن روز را جایگزین می‌کند.</div>
   </div>`,{saveLabel:'ثبت گزارش دستگاه',onSave:async()=>{
     const parsed=parseArioMilkSms(val('f_machineSms'));
     if(!parsed){toast('قالب پیامک کامل یا معتبر نیست.');return false}
     const reports=Array.isArray(S.set.machineMilkReports)?S.set.machineMilkReports.slice():[];
-    if(reports.some(x=>x.date===parsed.date&&x.start===parsed.start&&x.end===parsed.end)){toast('این گزارش قبلاً ثبت شده است.');return false}
-    reports.push(parsed);
+    const sameDay=reports.filter(x=>x.date===parsed.date);
+    if(sameDay.length){
+      const remaining=reports.filter(x=>x.date!==parsed.date);
+      remaining.push(parsed);
+      reports.splice(0,reports.length,...remaining);
+    }else reports.push(parsed);
     await put('settings','main',{...S.set,machineMilkReports:reports});
     S.set={...S.set,machineMilkReports:reports};
     toast('گزارش دستگاه ثبت شد.');render();return true;
