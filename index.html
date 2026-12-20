@@ -672,8 +672,10 @@ function parseArioMilkSms(raw){
   const y=+dm[1],m=+dm[2],d=+dm[3],iso=ytable(y).map[m*100+d];
   const kg=Number(chosen[1].replace(/,/g,''));
   const sessionKg=session?Number(session[1].replace(/,/g,'')):null;
-  if(!iso||!Number.isFinite(kg)||kg<=0||!/^([01]\d|2[0-3]):[0-5]\d$/.test(sm[1])||!/^([01]\d|2[0-3]):[0-5]\d$/.test(em[1]))return null;
-  return{date:iso,start:sm[1],end:em[1],kg,sessionKg,dailyTotal:!!sum3,source:'Ario Farm Technology',createdAt:Date.now()};
+  const validTime=v=>/^(?:[0-9]|[01]\d|2[0-3]):[0-5]\d$/.test(v);
+  if(!iso||!Number.isFinite(kg)||kg<=0||!validTime(sm[1])||!validTime(em[1]))return null;
+  const padTime=v=>v.length===4?'0'+v:v;
+  return{date:iso,start:padTime(sm[1]),end:padTime(em[1]),kg,sessionKg,dailyTotal:!!sum3,source:'Ario Farm Technology',createdAt:Date.now()};
 }
 function machineMilkSection(date){
   const all=(S.set.machineMilkReports||[]).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.start||'').localeCompare(a.start||''));
