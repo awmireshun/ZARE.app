@@ -428,6 +428,7 @@ function vHome(){
  '<button class="z-action" data-act="quickEv" data-t="calving"><span>'+appIcon('herd')+'</span><b>زایمان</b><small>ثبت زایش و گوساله</small></button>'+
  '<button class="z-action" data-act="quickEv" data-t="treatment"><span>'+appIcon('medical')+'</span><b>درمان</b><small>ثبت درمان دام</small></button>'+
  '<button class="z-action" data-act="quickEv" data-t="transfer"><span>'+appIcon('barn')+'</span><b>انتقال دام</b><small>تغییر بهاربند</small></button>'+
+ '<button class="z-action" data-act="quickEntry"><span>'+appIcon('zap')+'</span><b>ثبت سریع دام</b><small>انتخاب گاو و عملیات</small></button>'+
  '<button class="z-action" data-act="remNew"><span>'+appIcon('clipboard')+'</span><b>یادآوری</b><small>ساخت کار جدید</small></button></div>'+
  '<div class="z-section-head"><div><h3>دسترسی به بخش‌ها</h3><p>ابزارهای مدیریت گاوداری</p></div><a href="#more">بیشتر ‹</a></div>'+
  '<div class="z-module-grid">'+homeTile('herd','گاوها','پرونده و سوابق دام','cows')+homeTile('barn','بهاربندها','گروه‌بندی و انتقال','pens')+homeTile('grain','خوراک و جیره',fa(S.feeds.length)+' قلم خوراک','feed')+homeTile('chart','گزارش‌ها','نمودار و عملکرد','reports')+homeTile('dna','تولیدمثل','تلقیح و آبستنی','repro')+homeTile('money','مخارج','هزینه و پرداخت','money')+'</div></section>'+
@@ -808,6 +809,11 @@ function evForm(type,e,cowId,opts={}){e={...(e||{}),...opts};if(type==='preg'&&!
   if(type==='preg')x=`<div class="two">${fld('مرحله تست',sel('f_stage',[['first','تست اول (روز ۳۵)'],['second','تست دوم (روز ۶۰)'],['third','تست سوم (روز ۹۰)'],['confirm','تست دوم قدیمی (روز ۶۰)']],e.stage||'first'))}${fld('روش تشخیص',sel('f_method',[['ultrasound','سونوگرافی'],['rectal','معاینه / رکتال'],['blood','آزمایش خون'],['milk','آزمایش شیر'],['other','سایر']],e.method||'ultrasound'))}</div>${fld('نتیجه تست',sel('f_res',[['pos','آبستن است'],['neg','آبستن نیست'],['uncertain','مشکوک / نیاز به تکرار']],e.result||'pos'))}`;
   if(type==='gnrh'||type==='pgf')x=fld('نام دارو و دوز',inp('f_drug',e.drug,type==='pgf'?'مثلاً کلوپروستنول ۲ میلی‌لیتر':'مثلاً بوسرلین ۲ میلی‌لیتر'));
   return `<div class="form">${cowSel}<div class="two">${fld('تاریخ',dateField('f_date',e.date||today()))}${fld('ساعت',`<input type="time" id="f_time" value="${e.time||nowT()}">`)}</div>${x}${fld('یادداشت',`<textarea id="f_note">${esc(e.note||'')}</textarea>`)}</div>`}
+function openQuickEntrySheet(){
+  const cows=activeCows().slice().sort((a,b)=>String(a.tag).localeCompare(String(b.tag),'fa',{numeric:true}));
+  const options=[['','ابتدا شماره گاو را انتخاب کن'],...cows.map(c=>[c.id,'گاو '+c.tag+(c.name&&c.name!==c.tag?' · '+c.name:'')])];
+  openSheet('ثبت سریع دام',`<div class="form"><div class="small">شماره گاو را انتخاب کن؛ سپس نوع عملیات را بزن. فرم همان عملیات با تاریخ امروز باز می‌شود.</div>${fld('جست‌وجو و انتخاب گاو',sel('f_qcow',options,''))}<div class="btns" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr))"><button class="btn primary" data-act="quickPick" data-t="insem">تلقیح</button><button class="btn" data-act="quickPick" data-t="preg">تست آبستنی</button><button class="btn" data-act="quickPick" data-t="calving">زایمان</button><button class="btn" data-act="quickPick" data-t="treatment">درمان</button><button class="btn" data-act="quickPick" data-t="transfer">انتقال بهاربند</button></div></div>`,{noFocus:true});
+}
 function openEvSheet(type,cowId,e,opts={}){
   openSheet((e?'ویرایش ':'ثبت ')+ET[type].n,evForm(type,e,cowId,opts),{noFocus:!!cowId,onSave:async()=>{
     const cid=cowId||val('f_cow');if(!cid){toast('گاو را انتخاب کنید.');return false}
@@ -1214,6 +1220,8 @@ document.addEventListener('click',async e=>{
     case 'transferCow':openTransferSheet(id);break;
     case 'newEv':openEvSheet(b.dataset.t,id);break;
     case 'quickEv':openEvSheet(b.dataset.t,b.dataset.id||null);break;
+    case 'quickEntry':openQuickEntrySheet();break;
+    case 'quickPick':{const cid=val('f_qcow'),type=b.dataset.t;if(!cid){toast('اول شماره گاو را انتخاب کن.');break}closeSheet();if(type==='transfer')openTransferSheet(cid);else openEvSheet(type,cid);break}
     case 'editEv':{const ev=S.events.find(x=>x.id===id);if(ev)openEvSheet(ev.type,ev.cowId,ev);break}
     case 'summary':{const txt=summaryText(id);openSheet('خلاصه پرونده',`<textarea id="sumtxt" readonly style="min-height:260px">${esc(txt)}</textarea>`,{extra:'<button class="btn primary" data-act="copy">کپی متن</button>'});break}
     case 'copy':{const ta=$('#sumtxt');ta.select();try{await navigator.clipboard.writeText(ta.value);toast('کپی شد.')}catch(_){toast('متن انتخاب شد. کپی کنید.')}break}
