@@ -731,6 +731,15 @@ function openMachineMilkImport(){
     toast('گزارش دستگاه ثبت شد.');render();return true;
   }});
 }
+function dailyLowMilkSection(date){
+  const low=activeCows().filter(c=>S.info[c.id]?.group==='milking').map(c=>({c,kg:milkOf(c.id,date),info:S.info[c.id]}))
+    .filter(x=>x.kg>0&&x.kg<30).sort((a,b)=>a.kg-b.kg||String(a.c.tag).localeCompare(String(b.c.tag),'fa',{numeric:true}));
+  return '<section class="sec"><h2>گاوهای زیر ۳۰ کیلو در رکورد روزانه</h2><div class="small">بر اساس مجموع شیر ثبت‌شده هر گاو در تاریخ انتخاب‌شده: '+fdate(date,true)+'</div>'+
+    (low.length?'<div class="panel-box tablewrap"><table><thead><tr><th>شماره گاو</th><th>بهاربند</th><th>شیر روزانه</th><th>وضعیت</th></tr></thead><tbody>'+
+      low.map(x=>'<tr><td><a href="#cow-'+x.c.id+'" style="color:var(--accent);font-weight:600">'+esc(x.c.tag)+'</a></td><td>'+esc(x.c.penName||'نامشخص')+'</td><td class="n">'+fa(x.kg)+' کیلو</td><td>'+(reproChip(x.info)||'<span class="chip">نامشخص</span>')+'</td></tr>').join('')+
+    '</tbody></table></div>':'<div class="panel-box">'+emptyBox('در این رکورد گاوی زیر ۳۰ کیلو نیست','پس از ثبت مجموع شیر هر گاو، موارد کمتر از ۳۰ کیلو اینجا نمایش داده می‌شوند.')+'</div>')+
+    '</section>';
+}
 function weeklyLowMilkSection(){
   const days=[...Array(7)].map((_,k)=>addDays(today(),-k)).reverse();
   const rows=activeCows().filter(c=>S.info[c.id]?.group==='milking').map(c=>{
@@ -761,7 +770,7 @@ function vMilk(){
   const cows=collective?all:all.filter(c=>ids.includes(c.id));
   const tot=dayTotal(d),n=Object.values(rows).filter(r=>sumM(r)>0).length;
   const v=x=>x?pd(x):'';
-  return `<section class="sec">${machineMilkSection(d)}${weeklyLowMilkSection()}${rankingHTML}<div class="btns"><button class="btn ${collective?'':'primary'}" data-milk-mode="low">رکوردگیری زیر ۱۰ کیلو</button><button class="btn ${collective?'primary':''}" data-milk-mode="all">رکوردگیری جمعی</button></div>${collective?'':`<details class="home-fold"><summary>انتخاب دستی گاوهای پیگیری (${fa(cows.length)})</summary><div class="panel-box">${all.map(c=>`<label class="row"><input type="checkbox" data-low-milk="${esc(c.id)}" ${ids.includes(c.id)?'checked':''}><span class="grow">${esc(c.tag)} · ${esc(c.penName||'نامشخص')}</span></label>`).join('')}</div></details>`}<div class="datebar"><button class="btn sm" data-act="mday" data-n="1" aria-label="روز بعد">›</button>${dateField('mdf',d)}<button class="btn sm" data-act="mday" data-n="-1" aria-label="روز قبل">‹</button></div>
+  return `<section class="sec">${machineMilkSection(d)}${dailyLowMilkSection(d)}${weeklyLowMilkSection()}${rankingHTML}<div class="btns"><button class="btn ${collective?'':'primary'}" data-milk-mode="low">رکوردگیری زیر ۱۰ کیلو</button><button class="btn ${collective?'primary':''}" data-milk-mode="all">رکوردگیری جمعی</button></div>${collective?'':`<details class="home-fold"><summary>انتخاب دستی گاوهای پیگیری (${fa(cows.length)})</summary><div class="panel-box">${all.map(c=>`<label class="row"><input type="checkbox" data-low-milk="${esc(c.id)}" ${ids.includes(c.id)?'checked':''}><span class="grow">${esc(c.tag)} · ${esc(c.penName||'نامشخص')}</span></label>`).join('')}</div></details>`}<div class="datebar"><button class="btn sm" data-act="mday" data-n="1" aria-label="روز بعد">›</button>${dateField('mdf',d)}<button class="btn sm" data-act="mday" data-n="-1" aria-label="روز قبل">‹</button></div>
    <div class="small">${wday(d)}${d===today()?' · امروز':''}</div>
    <div class="stats"><div class="stat"><b id="mtot">${fa(tot)}</b><span>مجموع شیر ثبت‌شده (لیتر)</span></div><div class="stat"><b id="mcnt">${fa(n)}</b><span>گاو دارای رکورد در این تاریخ</span></div><div class="stat"><b id="mavg">${n?fa(tot/n):'—'}</b><span>میانگین هر گاو</span></div></div>
    <div class="panel-box">${cows.length?cows.map(c=>{const r=rows[c.id]||{};return `<div class="mrow" data-cow="${c.id}"><div class="who"><b>${esc(c.tag)}</b><span class="small">${esc(c.name||'')}</span><span class="small">${esc(milkCompareText(c.id,d))}</span></div>
