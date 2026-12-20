@@ -663,13 +663,13 @@ function milkProductionRanking(){
 function normalizeSmsDigits(v){return String(v||'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d))}
 function parseArioMilkSms(raw){
   const t=normalizeSmsDigits(raw).replace(/٬/g,',');
-  const dm=t.match(/Date\\s*:\\s*(\\d{4})[\\/-](\\d{1,2})[\\/-](\\d{1,2})/i);
-  const sm=t.match(/Start\\s*:\\s*(\\d{1,2}:\\d{2})/i),em=t.match(/End\\s*:\\s*(\\d{1,2}:\\d{2})/i);
-  const ym=t.match(/Milk\\s*Yield\\s*:\\s*([\\d,]+(?:\\.\\d+)?)\\s*Kg/i)||t.match(/Sum\\s*\\(\\s*1\\s*\\)\\s*:\\s*([\\d,]+(?:\\.\\d+)?)\\s*Kg/i);
+  const dm=t.match(/Date\s*:\s*(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/i);
+  const sm=t.match(/Start\s*:\s*(\d{1,2}:\d{2})/i),em=t.match(/End\s*:\s*(\d{1,2}:\d{2})/i);
+  const ym=t.match(/Milk\s*Yield\s*:\s*([\d,]+(?:\.\d+)?)\s*Kg/i)||t.match(/Sum\s*\(\s*1\s*\)\s*:\s*([\d,]+(?:\.\d+)?)\s*Kg/i);
   if(!dm||!sm||!em||!ym)return null;
   const y=+dm[1],m=+dm[2],d=+dm[3],iso=ytable(y).map[m*100+d];
   const kg=Number(ym[1].replace(/,/g,''));
-  if(!iso||!Number.isFinite(kg)||kg<=0||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(sm[1])||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(em[1]))return null;
+  if(!iso||!Number.isFinite(kg)||kg<=0||!/^([01]\d|2[0-3]):[0-5]\d$/.test(sm[1])||!/^([01]\d|2[0-3]):[0-5]\d$/.test(em[1]))return null;
   return{date:iso,start:sm[1],end:em[1],kg,source:'Ario Farm Technology',createdAt:Date.now()};
 }
 function machineMilkSection(date){
