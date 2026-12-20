@@ -675,13 +675,36 @@ function parseArioMilkSms(raw){
 function machineMilkSection(date){
   const all=(S.set.machineMilkReports||[]).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.start||'').localeCompare(a.start||''));
   const todays=all.filter(x=>x.date===date),total=todays.reduce((a,x)=>a+(Number(x.kg)||0),0);
+  const j=jparts(date),T=ytable(j.y),days=[];
+  for(let day=1;day<=T.lens[j.m-1];day++){
+    const iso=T.map[j.m*100+day],reports=all.filter(x=>x.date===iso);
+    days.push({day,iso,kg:reports.reduce((a,x)=>a+(Number(x.kg)||0),0),count:reports.length});
+  }
+  const recorded=days.filter(x=>x.count&&x.kg>0).map(x=>x.kg).sort((a,b)=>a-b);
+  const mid=recorded.length?recorded.length%2?recorded[(recorded.length-1)/2]:(recorded[recorded.length/2-1]+recorded[recorded.length/2])/2:0;
+  const tolerance=15,low=mid*(1-tolerance/100),high=mid*(1+tolerance/100);
+  const alerts=recorded.length>=5?days.filter(x=>x.count&&x.kg>0&&(x.kg<low||x.kg>high)): [];
+  const max=Math.max(1,...days.map(x=>x.kg));
+  const chart=days.map(x=>{
+    const abnormal=alerts.some(a=>a.iso===x.iso),h=x.kg?Math.max(3,Math.round(x.kg/max*92)):0;
+    return '<div title="'+faD(x.day)+' '+MN[j.m-1]+' · '+(x.count?fa(x.kg)+' کیلوگرم':'بدون گزارش')+'" style="flex:0 0 34px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:142px;gap:5px">'+
+      '<div style="height:100px;display:flex;align-items:flex-end"><div style="width:19px;height:'+h+'px;max-height:100px;border-radius:5px 5px 2px 2px;background:'+(abnormal?'var(--crit)':'var(--accent)')+';opacity:'+(x.count?'1':'.12')+'"></div></div>'+
+      '<span style="font-size:.72rem;color:'+(abnormal?'var(--crit)':'var(--muted)')+';font-weight:'+(abnormal?'700':'400')+'">'+faD(x.day)+'</span></div>';
+  }).join('');
+  const alertHtml=recorded.length<5
+    ?'<div class="alert info"><span>ⓘ</span><div><b>هشدار هوشمند در حال آماده‌سازی</b><div class="small">برای محاسبه محدوده طبیعی، حداقل ۵ روز ثبت شیر در این ماه لازم است. فعلاً '+fa(recorded.length)+' روز ثبت شده.</div></div></div>'
+    :alerts.length?'<div class="alert warn"><span>⚠</span><div><b>هشدار: تولید خارج از محدوده طبیعی ماه</b><div class="small">مبنای مقایسه: میانه '+fa(mid)+' کیلوگرم؛ محدوده طبیعی با تلورانس ±'+fa(tolerance)+'٪ یعنی '+fa(low)+' تا '+fa(high)+' کیلوگرم.</div>'+
+      alerts.map(x=>'<div class="row" style="padding:6px 0"><span class="grow small">'+fdate(x.iso,true)+' · '+(x.kg<low?'افت تولید':'افزایش غیرعادی')+' ('+fa(Math.round(Math.abs(x.kg/mid-1)*100))+'٪)</span><b>'+fa(x.kg)+' کیلو</b></div>').join('')+'</div></div>'
+      :'<div class="alert info"><span>✓</span><div><b>تولید در محدوده طبیعی</b><div class="small">تمام '+fa(recorded.length)+' روز ثبت‌شده در محدوده ±'+fa(tolerance)+'٪ میانه ماه قرار دارند.</div></div></div>';
   const last=all.slice(0,8);
   return '<section class="sec"><h2>گزارش دستگاه شیردوش</h2><div class="btns"><button class="btn primary" data-act="machineMilkImport">+ ورود پیامک دستگاه</button></div>'+
     (todays.length?'<div class="panel-box"><div class="small">مجموع گزارش دستگاه · '+fdate(date,true)+'</div><div class="stat"><b>'+fa(total)+'</b><span>کیلوگرم شیر دستگاه</span></div>'+
       todays.map(x=>'<div class="row"><span class="grow small">'+esc(x.start)+' تا '+esc(x.end)+' · '+esc(x.source||'Ario Farm Technology')+'</span><b>'+fa(x.kg)+' کیلو</b></div>').join('')+'</div>'
       :'<div class="panel-box small">برای این تاریخ هنوز پیامکی از دستگاه ثبت نشده است.</div>')+
-    (last.length?'<div class="panel-box"><b>آخرین گزارش‌های دستگاه</b>'+last.map(x=>'<div class="row"><span class="grow small">'+fdate(x.date,true)+' · '+esc(x.start)+'–'+esc(x.end)+'</span><b>'+fa(x.kg)+' کیلو</b></div>').join('')+'</div>':'')+
-    '<div class="small">این آمار جدا از رکورد شیر تک‌تک گاوها نگهداری می‌شود و با آن‌ها جمع زده نمی‌شود.</div></section>';
+    '<div class="panel-box pad"><b>نمودار روزانه '+monthName(date)+'</b><div class="small">هر ستون یک روز ماه است؛ روزهای بدون پیامک خالی می‌مانند.</div><div style="display:flex;gap:3px;overflow-x:auto;direction:ltr;padding:10px 4px 4px;align-items:flex-end">'+chart+'</div><div class="small">واحد: کیلوگرم · ستون قرمز یعنی خارج از محدوده طبیعی</div></div>'+
+    '<div class="panel-box">'+alertHtml+'</div>'+
+    (last.length?'<div class="panel-box"><b style="display:block;padding:10px 14px 0">آخرین گزارش‌های دستگاه</b>'+last.map(x=>'<div class="row"><span class="grow small">'+fdate(x.date,true)+' · '+esc(x.start)+'–'+esc(x.end)+'</span><b>'+fa(x.kg)+' کیلو</b></div>').join('')+'</div>':'')+
+    '<div class="small">مجموع گزارش‌های دستگاه جدا از رکورد شیر تک‌تک گاوها نگهداری می‌شود و با آن‌ها جمع زده نمی‌شود. هشدار بر اساس میانه روزهای ثبت‌شده همین ماه و تلورانس ±۱۵٪ محاسبه می‌شود.</div></section>';
 }
 function openMachineMilkImport(){
   openSheet('ورود پیامک دستگاه شیردوش',`<div class="form">
