@@ -985,7 +985,7 @@ function openCowSheet(c){
     if(!c)location.hash='#cow-'+id;return true},
    onDelete:c?async()=>{for(const e of (S.evBy[c.id]||[]))await del('events',e.id);await del('cows',c.id);location.hash='#cows';return true}:null})}
 
-function evForm(type,e,cowId,opts={}){e={...(e||{}),...opts};if(type==='preg'&&!e.stage){const ins=cowId?S.info[cowId]?.lastInsem:null,days=ins?diff(e.date||today(),ins.date):0;e.stage=days>=80?'third':days>=50?'second':'first'}const cowSel=cowId?'':fld('گاو',sel('f_cow',[['','انتخاب کنید…'],...activeCows().filter(c=>c.sex!=='m').sort((a,b)=>String(a.tag).localeCompare(String(b.tag),'fa',{numeric:true})).map(c=>[c.id,cowName(c)])],''));
+function evForm(type,e,cowId,opts={}){e={...(e||{}),...opts};if(type==='preg'&&!e.stage){const ins=cowId?S.info[cowId]?.lastInsem:null,days=ins?diff(e.date||today(),ins.date):0;e.stage=days>=80?'third':days>=50?'second':'first'}const cowSel='';
   let x='';
   if(type==='calving')x=`<div class="two">${fld('جنس گوساله',sel('f_sex',[['f','ماده'],['m','نر'],['x','مرده‌زا']],e.sex||'f'))}${fld('نوع زایمان',sel('f_ease',[['normal','عادی'],['assisted','با کمک'],['hard','سخت']],e.ease||'normal'))}</div><div class="two">${fld('وضعیت گوساله',sel('f_calfStatus',[['alive','زنده'],['dead','مرده']],e.calfStatus||(e.sex==='x'?'dead':'alive')))}${fld('شماره گوش گوساله',inp('f_calf',e.calfTag))}</div>
      ${!e||!e.calfId?`<label class="check"><input type="checkbox" id="f_addcalf" checked> گوساله را به‌عنوان دام جدید هم ثبت کن</label>`:''}`;
@@ -1374,9 +1374,10 @@ function openRemSheet(r,cowId){r=r||{};
     await put('reminders',r.id||newId('reminders'),{...r,cowId:val('f_cow'),kind,title,date:dval('f_date'),time:val('f_time')||'08:00',done:false,createdAt:r.createdAt||Date.now()});return true},
    onDelete:r.id?async()=>{await del('reminders',r.id);return true}:null})}
 function openProto(cowId){
+  if(!cowId)return pickEventCow('انتخاب دام برای پروتکل',c=>c.sex!=='m',openProto);
   const num=(id,v,l)=>fld(l,inp(id,pd(v),'','inputmode="numeric" dir="ltr"'));
   openSheet('پروتکل هم‌زمان‌سازی فحلی',`<div class="form"><div class="small">چهار یادآوری ساخته می‌شود: گناد اول، پیجی، گناد دوم، تلقیح. فاصله‌ها را مطابق دستور دامپزشک تغییر بدهید.</div>
-   ${fld('گاو',sel('f_cow',cowOpts(),cowId||''))}<div class="two">${fld('تاریخ گناد اول',dateField('f_date',today()))}${fld('ساعت',`<input type="time" id="f_time" value="08:00">`)}</div>
+   <input type="hidden" id="f_cow" value="${esc(cowId)}"><div class="small">شماره دام: ${esc(S.cows.find(c=>c.id===cowId)?.tag||'')}</div><div class="two">${fld('تاریخ گناد اول',dateField('f_date',today()))}${fld('ساعت',`<input type="time" id="f_time" value="08:00">`)}</div>
    ${num('f_pd',7,'فاصله گناد اول تا پیجی (روز)')}${num('f_gh',56,'فاصله پیجی تا گناد دوم (ساعت)')}${num('f_ah',16,'فاصله گناد دوم تا تلقیح (ساعت)')}</div>`,{noFocus:true,saveLabel:'ساخت یادآوری‌ها',onSave:async()=>{
     const cid=val('f_cow');if(!cid){toast('گاو را انتخاب کنید.');return false}
     const d0=dval('f_date'),t0=val('f_time')||'08:00',pdays=toNum(val('f_pd')),gh=toNum(val('f_gh')),ah=toNum(val('f_ah'));
