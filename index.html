@@ -1404,6 +1404,7 @@ document.addEventListener('click',async e=>{
     case 'managePen':openPenManageSheet(b.dataset.name);break;
     case 'cullNew':openCullSheet();break;
     case 'deathNew':openDeathSheet();break;
+    case 'cullFind':findCullCow();break;
     case 'deathFind':findDeathCow();break;
     case 'deathProfile':{closeSheet();location.hash='#cow-'+b.dataset.id;break}
     case 'editCow':openCowSheet(S.cows.find(c=>c.id===id));break;
@@ -1651,12 +1652,28 @@ function vCull(){
     const months=years[y],total=Object.values(months).reduce((n,x)=>n+x.length,0);
     return '<details class="home-fold" open><summary><b>'+(+y?faD(+y):'تاریخ نامشخص')+' · '+fa(total)+' رأس</b></summary>'+Object.keys(months).sort((a,b)=>b-a).map(m=>'<details class="home-fold" open><summary><b>'+ ( +m?MN[+m-1]:'ماه نامشخص')+' · '+fa(months[m].length)+' رأس</b></summary><div class="panel-box">'+months[m].map(row).join('')+'</div></details>').join('')+'</details>';
   }).join('');
-  return '<section class="sec"><div class="stats"><div class="stat"><b>'+fa(deaths.length)+'</b><span>کل تلفات</span></div><div class="stat"><b>'+fa(culls.length)+'</b><span>حذف دام</span></div></div><div class="btns"><button class="btn danger" data-act="deathNew">+ ثبت تلفات</button></div></section><section class="sec"><h2>آرشیو تلفات به تفکیک سال و ماه</h2><div class="small">پرونده و سوابق دام حفظ می‌شود.</div>'+ (archive||emptyBox('تلفاتی ثبت نشده'))+'</section><section class="sec"><h2>سوابق حذف دام (جدا از تلفات)</h2><button class="btn primary" data-act="cullNew">+ ثبت حذف</button><div class="panel-box">'+(culls.length?culls.map(row).join(''):emptyBox('حذفی ثبت نشده'))+'</div></section>';
+  return '<section class="sec"><div class="stats"><div class="stat"><b>'+fa(deaths.length)+'</b><span>کل تلفات</span></div><div class="stat"><b>'+fa(culls.length)+'</b><span>حذف دام</span></div></div><div class="btns"><button class="btn danger" data-act="deathNew">+ ثبت تلفات</button></div></section><section class="sec"><h2>آرشیو تلفات به تفکیک سال و ماه</h2><div class="small">پرونده و سوابق دام حفظ می‌شود.</div>'+ (archive||emptyBox('تلفاتی ثبت نشده'))+'</section><section class="sec"><h2>سوابق حذف دام (جدا از تلفات)</h2><button class="btn danger" data-act="cullNew">+ ثبت حذف</button><div class="panel-box">'+(culls.length?culls.map(row).join(''):emptyBox('حذفی ثبت نشده'))+'</div></section>';
 }
 function openCullSheet(){
+  openSheet('ثبت حذف دام','<div class="form">'+fld('شماره گوش / پلاک دام',inp('f_deadtag','','شماره دام را وارد کنید','inputmode="numeric"'))+'<div id="deathResults" class="panel-box"></div></div>',{extra:'<button id="deathSubmit" class="btn danger" data-act="cullFind" disabled>حذف دام</button>'});
+  $('#f_deadtag').addEventListener('input',renderCullResults);
+  renderCullResults();
+}
+function renderCullResults(){
+  const q=deathNumNorm(val('f_deadtag')),el=$('#deathResults');
+  const matches=q?activeCows().filter(c=>deathNumNorm(c.tag).includes(q)).sort((a,b)=>Number(deathNumNorm(b.tag)===q)-Number(deathNumNorm(a.tag)===q)):[];
+  el.innerHTML=matches.length?matches.map(c=>'<div class="row" style="direction:rtl"><a class="grow" href="#cow-'+esc(c.id)+'" data-act="deathProfile" data-id="'+esc(c.id)+'"><b>'+esc(cowName(c))+'</b><div class="small">مشاهده پرونده</div></a><input type="checkbox" name="deathChoice" value="'+esc(c.id)+'" aria-label="انتخاب دام" style="width:24px;height:24px;flex:none;accent-color:var(--accent)" /></div>').join(''):'<div class="pad small">'+(q?'دامی پیدا نشد':'شماره دام را وارد کنید')+'</div>';
+  $('#deathSubmit').disabled=true;
+  el.querySelectorAll('input').forEach(x=>x.addEventListener('change',()=>{if(x.checked)el.querySelectorAll('input').forEach(z=>{if(z!==x)z.checked=false});$('#deathSubmit').disabled=!el.querySelector('input:checked')}));
+}
+function findCullCow(){
+  const id=$('#deathResults input:checked')?.value;
+  const c=activeCows().find(x=>x.id===id);if(c)openCullDetails(c);
+}
+function openCullDetails(c){
   const opts=activeCows().sort((a,b)=>String(a.tag).localeCompare(String(b.tag),'fa',{numeric:true})).map(c=>[c.id,cowName(c)]);
-  openSheet('ثبت حذف و کشتارگاه','<div class="form">'+fld('گاو',sel('f_cullcow',[['','انتخاب کنید…'],...opts],''))+'<div class="two">'+fld('تاریخ حذف',dateField('f_culldate',today()))+fld('علت حذف',sel('f_cullreason',[['بیماری','بیماری'],['ناباروری','ناباروری'],['افت تولید','افت تولید'],['سن بالا','سن بالا'],['حادثه','حادثه'],['سایر','سایر']],'بیماری'))+'</div>'+fld('نام کشتارگاه',inp('f_slaughter',''))+fld('توضیحات','<textarea id="f_cullnote"></textarea>')+fld('عکس برگه تأیید کشتارگاه','<input type="file" id="f_cullproof" accept="image/*" capture="environment">')+'<div class="small">عکس برگه به پرونده همان گاو پیوست می‌شود. ثبت حذف، دام را از فهرست فعال خارج می‌کند.</div></div>',{noFocus:true,onSave:async()=>{
-    const cid=val('f_cullcow'),c=S.cows.find(x=>x.id===cid);if(!c){toast('گاو را انتخاب کنید.');return false}
+  openSheet('ثبت حذف و کشتارگاه','<div class="form">'+'<div class="panel-box pad"><b>'+esc(cowName(c))+'</b></div>'+'<div class="two">'+fld('تاریخ حذف',dateField('f_culldate',today()))+fld('علت حذف',sel('f_cullreason',[['بیماری','بیماری'],['ناباروری','ناباروری'],['افت تولید','افت تولید'],['سن بالا','سن بالا'],['حادثه','حادثه'],['سایر','سایر']],'بیماری'))+'</div>'+fld('نام کشتارگاه',inp('f_slaughter',''))+fld('توضیحات','<textarea id="f_cullnote"></textarea>')+fld('عکس برگه تأیید کشتارگاه','<input type="file" id="f_cullproof" accept="image/*" capture="environment">')+'<div class="small">عکس برگه به پرونده همان گاو پیوست می‌شود. ثبت حذف، دام را از فهرست فعال خارج می‌کند.</div></div>',{noFocus:true,saveLabel:'تأیید نهایی حذف',onSave:async()=>{
+    const cid=c.id; if(!activeCows().some(x=>x.id===cid)){toast('دام دیگر فعال نیست');return false} if(!confirm('حذف دام شماره '+c.tag+' تأیید شود؟'))return false;
     const file=$('#f_cullproof')?.files?.[0];let proof=c.cullProof||'';
     if(file){let q=.68;proof=await resizeImg(file,900,q);while(proof.length>220000&&q>.3){q-=.08;proof=await resizeImg(file,900,q)}}
     await put('cows',cid,{...c,out:true,outType:'cull',outDate:dval('f_culldate'),outReason:val('f_cullreason'),slaughterhouse:val('f_slaughter'),cullNote:val('f_cullnote'),cullProof:proof,cullCreatedAt:Date.now()});location.hash='#cull';return true
