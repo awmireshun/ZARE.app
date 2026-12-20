@@ -811,11 +811,11 @@ function milkThresholdReports(){
       });
     });
   });
-  const periodHTML=period.length?'<div class="panel-box tablewrap"><table><thead><tr><th>تاریخ</th><th>شماره گاو</th><th>مجموع دوره</th></tr></thead><tbody>'+
-    period.map(x=>'<tr><td>'+fdate(x.date,true)+'</td><td><a href="#cow-'+x.cow.id+'" style="color:var(--accent);font-weight:600">'+esc(x.cow.tag)+'</a></td><td class="n">'+fa(x.total)+' کیلو</td></tr>').join('')+
+  const periodHTML=period.length?'<div class="panel-box tablewrap"><table><thead><tr><th>تاریخ</th><th>شماره گاو</th><th>مجموع دوره</th><th>وضعیت تولیدمثلی</th></tr></thead><tbody>'+
+    period.map(x=>'<tr><td>'+fdate(x.date,true)+'</td><td><a href="#cow-'+x.cow.id+'" style="color:var(--accent);font-weight:600">'+esc(x.cow.tag)+'</a></td><td class="n">'+fa(x.total)+' کیلو</td><td>'+(reproChip(S.info[x.cow.id])||'<span class="chip">وضعیت ثبت نشده</span>')+'</td></tr>').join('')+
     '</tbody></table></div>':emptyBox('موردی ثبت نشده','هیچ دوره ثبت‌شده‌ای با مجموع کمتر از ۳۰ کیلو پیدا نشد.');
-  const sessionHTML=sessions.length?'<div class="panel-box tablewrap"><table><thead><tr><th>تاریخ</th><th>شماره گاو</th><th>وعده</th><th>مقدار</th></tr></thead><tbody>'+
-    sessions.map(x=>'<tr><td>'+fdate(x.date,true)+'</td><td><a href="#cow-'+x.cow.id+'" style="color:var(--accent);font-weight:600">'+esc(x.cow.tag)+'</a></td><td>'+x.label+'</td><td class="n">'+fa(x.value)+' کیلو</td></tr>').join('')+
+  const sessionHTML=sessions.length?'<div class="panel-box tablewrap"><table><thead><tr><th>تاریخ</th><th>شماره گاو</th><th>وعده</th><th>مقدار</th><th>وضعیت تولیدمثلی</th></tr></thead><tbody>'+
+    sessions.map(x=>'<tr><td>'+fdate(x.date,true)+'</td><td><a href="#cow-'+x.cow.id+'" style="color:var(--accent);font-weight:600">'+esc(x.cow.tag)+'</a></td><td>'+x.label+'</td><td class="n">'+fa(x.value)+' کیلو</td><td>'+(reproChip(S.info[x.cow.id])||'<span class="chip">وضعیت ثبت نشده</span>')+'</td></tr>').join('')+
     '</tbody></table></div>':emptyBox('موردی ثبت نشده','هیچ وعده ثبت‌شده‌ای با مقدار کمتر از ۱۰ کیلو پیدا نشد.');
   return '<section class="sec"><h2>هشدار تولید پایین در رکوردهای ثبت‌شده</h2><h3>مجموع هر دوره زیر ۳۰ کیلو</h3>'+periodHTML+
     '<h3>هر وعده زیر ۱۰ کیلو</h3>'+sessionHTML+
