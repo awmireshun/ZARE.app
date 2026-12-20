@@ -615,6 +615,7 @@ function vPen(name){
 }
 document.addEventListener('change',e=>{if(e.target.id==='f_transferPen'){const box=$('#transferNewPen');if(box)box.hidden=e.target.value!=='__new_pen__'}});
 function openTransferSheet(id){
+  if(!id){pickEventCow('انتقال بهاربند',()=>true,openTransferSheet);return;}
   const c=S.cows.find(x=>x.id===id);if(!c)return;
   const from=(c.penName||'').trim();
   const options=penNames().filter(n=>n!==from&&n!=='بدون بهاربند');
@@ -997,9 +998,9 @@ function evForm(type,e,cowId,opts={}){e={...(e||{}),...opts};if(type==='preg'&&!
   if(type==='gnrh'||type==='pgf')x=fld('نام دارو و دوز',inp('f_drug',e.drug,type==='pgf'?'مثلاً کلوپروستنول ۲ میلی‌لیتر':'مثلاً بوسرلین ۲ میلی‌لیتر'));
   return `<div class="form">${cowSel}<div class="two">${fld('تاریخ',dateField('f_date',e.date||today()))}${fld('ساعت',`<input type="time" id="f_time" value="${e.time||nowT()}">`)}</div>${x}${fld('یادداشت',`<textarea id="f_note">${esc(e.note||'')}</textarea>`)}</div>`}
 function openQuickEntrySheet(){
-  const cows=activeCows().slice().sort((a,b)=>String(a.tag).localeCompare(String(b.tag),'fa',{numeric:true}));
-  const options=[['','ابتدا شماره گاو را انتخاب کن'],...cows.map(c=>[c.id,'گاو '+c.tag+(c.name&&c.name!==c.tag?' · '+c.name:'')])];
-  openSheet('ثبت سریع دام',`<div class="form"><div class="small">شماره گاو را انتخاب کن؛ سپس نوع عملیات را بزن. فرم همان عملیات با تاریخ امروز باز می‌شود.</div>${fld('جست‌وجو و انتخاب گاو',sel('f_qcow',options,''))}<div class="btns" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr))"><button class="btn primary" data-act="quickPick" data-t="insem">تلقیح</button><button class="btn" data-act="quickPick" data-t="preg">تست آبستنی</button><button class="btn" data-act="quickPick" data-t="calving">زایمان</button><button class="btn" data-act="quickPick" data-t="treatment">درمان</button><button class="btn" data-act="quickPick" data-t="transfer">انتقال بهاربند</button></div></div>`,{noFocus:true});
+  pickEventCow('ثبت سریع دام',()=>true,cid=>{
+    openSheet('ثبت سریع دام',`<div class="form"><input type="hidden" id="f_qcow" value="${esc(cid)}"><div class="small">نوع عملیات را انتخاب کنید.</div><div class="btns" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr))"><button class="btn primary" data-act="quickPick" data-t="insem">تلقیح</button><button class="btn" data-act="quickPick" data-t="preg">تست آبستنی</button><button class="btn" data-act="quickPick" data-t="calving">زایمان</button><button class="btn" data-act="quickPick" data-t="treatment">درمان</button><button class="btn" data-act="quickPick" data-t="transfer">انتقال بهاربند</button></div></div>`,{noFocus:true});
+  });
 }
 function pickEventCow(title,eligible,next){
   openSheet(title,'<div class="form">'+fld('شماره گوش / پلاک دام',inp('f_eventtag','','شماره دام را وارد کنید','inputmode="numeric"'))+'<div id="eventCowResults" class="panel-box"></div></div>',{saveLabel:'تأیید دام',onSave:()=>{const id=$('#eventCowResults input:checked')?.value;if(!id){toast('دام را انتخاب کنید');return false}setTimeout(()=>next(id),0);return true}});
@@ -1365,7 +1366,9 @@ function remSection(cowId){
 const cowOpts=()=>[['','انتخاب کنید…'],...activeCows().filter(c=>c.sex!=='m').sort((a,b)=>String(a.tag).localeCompare(String(b.tag),'fa',{numeric:true})).map(c=>[c.id,cowName(c)])];
 const KINDS=[['custom','یادآوری عمومی'],['gnrh','گناد (GnRH)'],['pgf','پیجی (PGF)'],['insem','تلقیح'],['preg','تست آبستنی'],['dry','خشک‌کردن']];
 function openRemSheet(r,cowId){r=r||{};
-  openSheet(r.id?'ویرایش یادآوری':'یادآوری جدید',`<div class="form">${fld('گاو',sel('f_cow',[['','بدون گاو مشخص'],...cowOpts().slice(1)],r.cowId||cowId||''))}${fld('نوع',sel('f_kind',KINDS,r.kind||'custom'))}
+  if(!r.id&&!cowId){openSheet('یادآوری جدید','<div class="form"><button class="btn primary" id="remPickCow">جست‌وجوی شماره دام</button><button class="btn" id="remNoCow">بدون دام مشخص</button></div>',{noFocus:true});$('#remPickCow').onclick=()=>pickEventCow('انتخاب دام برای یادآوری',()=>true,id=>openRemSheet(r,id));$('#remNoCow').onclick=()=>openRemSheet(r,'__none__');return;}
+  if(cowId==='__none__')cowId='';
+  openSheet(r.id?'ویرایش یادآوری':'یادآوری جدید',`<div class="form"><input type="hidden" id="f_cow" value="${esc(r.cowId||cowId||'')}"><div class="small">${esc(S.cows.find(c=>c.id===(r.cowId||cowId))?.tag||'بدون دام مشخص')}</div>${fld('نوع',sel('f_kind',KINDS,r.kind||'custom'))}
    ${fld('عنوان',inp('f_title',r.title,'مثلاً پیجی دوم'))}<div class="two">${fld('تاریخ',dateField('f_date',r.date||today()))}${fld('ساعت',`<input type="time" id="f_time" value="${r.time||'08:00'}">`)}</div></div>`,{noFocus:true,onSave:async()=>{
     const kind=val('f_kind'),title=val('f_title')||KINDS.find(k=>k[0]===kind)[1];
     await put('reminders',r.id||newId('reminders'),{...r,cowId:val('f_cow'),kind,title,date:dval('f_date'),time:val('f_time')||'08:00',done:false,createdAt:r.createdAt||Date.now()});return true},
