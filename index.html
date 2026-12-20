@@ -660,6 +660,45 @@ function milkProductionRanking(){
   return activeCows().filter(c=>S.info[c.id]?.group==='milking').map(c=>({c,record:latestCowMilkRecord(c.id),info:S.info[c.id]}))
     .filter(x=>x.record).sort((a,b)=>b.record.value-a.record.value||String(a.c.tag).localeCompare(String(b.c.tag),'fa',{numeric:true}));
 }
+function normalizeSmsDigits(v){return String(v||'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d))}
+function parseArioMilkSms(raw){
+  const t=normalizeSmsDigits(raw).replace(/٬/g,',');
+  const dm=t.match(/Date\\s*:\\s*(\\d{4})[\\/-](\\d{1,2})[\\/-](\\d{1,2})/i);
+  const sm=t.match(/Start\\s*:\\s*(\\d{1,2}:\\d{2})/i),em=t.match(/End\\s*:\\s*(\\d{1,2}:\\d{2})/i);
+  const ym=t.match(/Milk\\s*Yield\\s*:\\s*([\\d,]+(?:\\.\\d+)?)\\s*Kg/i)||t.match(/Sum\\s*\\(\\s*1\\s*\\)\\s*:\\s*([\\d,]+(?:\\.\\d+)?)\\s*Kg/i);
+  if(!dm||!sm||!em||!ym)return null;
+  const y=+dm[1],m=+dm[2],d=+dm[3],iso=ytable(y).map[m*100+d];
+  const kg=Number(ym[1].replace(/,/g,''));
+  if(!iso||!Number.isFinite(kg)||kg<=0||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(sm[1])||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(em[1]))return null;
+  return{date:iso,start:sm[1],end:em[1],kg,source:'Ario Farm Technology',createdAt:Date.now()};
+}
+function machineMilkSection(date){
+  const all=(S.set.machineMilkReports||[]).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.start||'').localeCompare(a.start||''));
+  const todays=all.filter(x=>x.date===date),total=todays.reduce((a,x)=>a+(Number(x.kg)||0),0);
+  const last=all.slice(0,8);
+  return '<section class="sec"><h2>گزارش دستگاه شیردوش</h2><div class="btns"><button class="btn primary" data-act="machineMilkImport">+ ورود پیامک دستگاه</button></div>'+
+    (todays.length?'<div class="panel-box"><div class="small">مجموع گزارش دستگاه · '+fdate(date,true)+'</div><div class="stat"><b>'+fa(total)+'</b><span>کیلوگرم شیر دستگاه</span></div>'+
+      todays.map(x=>'<div class="row"><span class="grow small">'+esc(x.start)+' تا '+esc(x.end)+' · '+esc(x.source||'Ario Farm Technology')+'</span><b>'+fa(x.kg)+' کیلو</b></div>').join('')+'</div>'
+      :'<div class="panel-box small">برای این تاریخ هنوز پیامکی از دستگاه ثبت نشده است.</div>')+
+    (last.length?'<div class="panel-box"><b>آخرین گزارش‌های دستگاه</b>'+last.map(x=>'<div class="row"><span class="grow small">'+fdate(x.date,true)+' · '+esc(x.start)+'–'+esc(x.end)+'</span><b>'+fa(x.kg)+' کیلو</b></div>').join('')+'</div>':'')+
+    '<div class="small">این آمار جدا از رکورد شیر تک‌تک گاوها نگهداری می‌شود و با آن‌ها جمع زده نمی‌شود.</div></section>';
+}
+function openMachineMilkImport(){
+  openSheet('ورود پیامک دستگاه شیردوش',`<div class="form">
+    <div class="small">متن کامل پیامک Ario را کپی و اینجا بچسبان. تاریخ، ساعت شروع و پایان و وزن کل به‌صورت خودکار استخراج می‌شود.</div>
+    ${fld('متن پیامک دستگاه','<textarea id="f_machineSms" rows="8" dir="auto" placeholder="--- Milking Report ---&#10;Date: 1405/9/29&#10;Start: 13:39&#10;End: 16:36&#10;Milk Yield: 1742 Kg"></textarea>')}
+    <div class="small">گزارش دستگاه فقط برای مجموع شیر گله است؛ تولید انفرادی گاوها را تغییر نمی‌دهد. برای جلوگیری از تکرار، تاریخ و ساعت شروع و پایان بررسی می‌شود.</div>
+  </div>`,{saveLabel:'ثبت گزارش دستگاه',onSave:async()=>{
+    const parsed=parseArioMilkSms(val('f_machineSms'));
+    if(!parsed){toast('قالب پیامک کامل یا معتبر نیست.');return false}
+    const reports=Array.isArray(S.set.machineMilkReports)?S.set.machineMilkReports.slice():[];
+    if(reports.some(x=>x.date===parsed.date&&x.start===parsed.start&&x.end===parsed.end)){toast('این گزارش قبلاً ثبت شده است.');return false}
+    reports.push(parsed);
+    await put('settings','main',{...S.set,machineMilkReports:reports});
+    S.set={...S.set,machineMilkReports:reports};
+    toast('گزارش دستگاه ثبت شد.');render();return true;
+  }});
+}
 function vMilk(){
   const ranking=milkProductionRanking(),best=ranking[0],lowest=ranking[ranking.length-1];
   const rankingHTML=ranking.length?'<section class="sec"><h2>رتبه‌بندی تولید شیر</h2>'+
@@ -677,7 +716,7 @@ function vMilk(){
   const cows=collective?all:all.filter(c=>ids.includes(c.id));
   const tot=dayTotal(d),n=Object.values(rows).filter(r=>sumM(r)>0).length;
   const v=x=>x?pd(x):'';
-  return `<section class="sec">${rankingHTML}<div class="btns"><button class="btn ${collective?'':'primary'}" data-milk-mode="low">رکوردگیری زیر ۱۰ کیلو</button><button class="btn ${collective?'primary':''}" data-milk-mode="all">رکوردگیری جمعی</button></div>${collective?'':`<details class="home-fold"><summary>انتخاب دستی گاوهای پیگیری (${fa(cows.length)})</summary><div class="panel-box">${all.map(c=>`<label class="row"><input type="checkbox" data-low-milk="${esc(c.id)}" ${ids.includes(c.id)?'checked':''}><span class="grow">${esc(c.tag)} · ${esc(c.penName||'نامشخص')}</span></label>`).join('')}</div></details>`}<div class="datebar"><button class="btn sm" data-act="mday" data-n="1" aria-label="روز بعد">›</button>${dateField('mdf',d)}<button class="btn sm" data-act="mday" data-n="-1" aria-label="روز قبل">‹</button></div>
+  return `<section class="sec">${rankingHTML}${machineMilkSection(d)}<div class="btns"><button class="btn ${collective?'':'primary'}" data-milk-mode="low">رکوردگیری زیر ۱۰ کیلو</button><button class="btn ${collective?'primary':''}" data-milk-mode="all">رکوردگیری جمعی</button></div>${collective?'':`<details class="home-fold"><summary>انتخاب دستی گاوهای پیگیری (${fa(cows.length)})</summary><div class="panel-box">${all.map(c=>`<label class="row"><input type="checkbox" data-low-milk="${esc(c.id)}" ${ids.includes(c.id)?'checked':''}><span class="grow">${esc(c.tag)} · ${esc(c.penName||'نامشخص')}</span></label>`).join('')}</div></details>`}<div class="datebar"><button class="btn sm" data-act="mday" data-n="1" aria-label="روز بعد">›</button>${dateField('mdf',d)}<button class="btn sm" data-act="mday" data-n="-1" aria-label="روز قبل">‹</button></div>
    <div class="small">${wday(d)}${d===today()?' · امروز':''}</div>
    <div class="stats"><div class="stat"><b id="mtot">${fa(tot)}</b><span>مجموع شیر ثبت‌شده (لیتر)</span></div><div class="stat"><b id="mcnt">${fa(n)}</b><span>گاو دارای رکورد در این تاریخ</span></div><div class="stat"><b id="mavg">${n?fa(tot/n):'—'}</b><span>میانگین هر گاو</span></div></div>
    <div class="panel-box">${cows.length?cows.map(c=>{const r=rows[c.id]||{};return `<div class="mrow" data-cow="${c.id}"><div class="who"><b>${esc(c.tag)}</b><span class="small">${esc(c.name||'')}</span><span class="small">${esc(milkCompareText(c.id,d))}</span></div>
@@ -1258,6 +1297,7 @@ document.addEventListener('click',async e=>{
     case 'mixDel':{const type=S.ui.mixType||'dairy';await put('rations','mix_'+type,{rows:mixRows(type).filter(x=>x.feedId!==id)});break;}
     case 'pen':{const c=S.cows.find(x=>x.id===id);if(c)try{await put('cows',id,{...c,pen:c.pen===b.dataset.v?'':b.dataset.v});toast(c.pen===b.dataset.v?'به گله برگشت.':'جدا شد و در پرونده ثبت شد.')}catch(_){}break}
     case 'rp':S.ui.rp=b.dataset.k;render();break;
+    case 'machineMilkImport':openMachineMilkImport();break;
     case 'bk':openBackup();break;
     case 'bkShare':shareBackup();break;
     case 'bkCopy':{const txt=JSON.stringify(await buildBackup());try{await navigator.clipboard.writeText(txt);S.lastBackup=Date.now();await LocalDB.metaSet('lastBackup',S.lastBackup);toast('متن پشتیبان کپی شد. در یادداشت یا پیام ذخیره کنید.')}catch(_){const ta=$('#bkText');ta.value=txt;ta.select();toast('متن در کادر پایین آمد. آن را کپی کنید.')}break}
