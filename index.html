@@ -346,18 +346,18 @@ function cowInfo(cow){
  if(stateEvents.length&&group!=='bull'){const latest=stateEvents[stateEvents.length-1];group=latest.type==='calving'?'milking':'dry'}
  const info={cow,ev,group,female,lastCalving:lc,lastAbortion:abortion,flags:[],dim:null,repro:null,due:null,gest:null,calvings:(Number(cow.priorCalvings)||0)+ofType('calving').length};
  if(group==='milking'&&lc)info.dim=Math.max(0,diff(t,lc.date));
- const cycleEvents=ev.filter(afterAnchor),heats=cycleEvents.filter(e=>e.type==='heat'),lh=heats[heats.length-1]||null;
- info.lastHeat=lh;
+ const lh=last('heat');info.lastHeat=lh||null;
  if(female){
-  const insems=cycleEvents.filter(e=>e.type==='insem'),li=insems[insems.length-1]||null;
+  const ab=last('abortion');
+  const afterCalving=e=>(!lc||e.date>lc.date||(e.date===lc.date&&!lc.manual&&ev.indexOf(e)>ev.indexOf(lc)))&&(!ab||ev.indexOf(e)>ev.indexOf(ab));
+  const insems=ev.filter(e=>e.type==='insem'&&afterCalving(e)),li=insems[insems.length-1]||null;
   if(li){
-   // Preserve legacy records: pregnancy tests are linked to an insemination by calendar date,
-   // not by time/createdAt ordering (older records often have missing or inconsistent timestamps).
    const tests=ev.filter(e=>e.type==='preg'&&isISODate(e.date)&&e.date>=li.date),lp=tests[tests.length-1]||null;
-   const heatAfterTest=!!(lh&&lh.date>(lp||li).date);
-   info.lastPreg=lp;info.lastInsem=li;
-   if(lp?.result==='pos'&&!heatAfterTest){info.repro='pregnant';info.gest=Math.max(0,diff(t,li.date));info.due=addDays(li.date,283);info.dryDate=addDays(info.due,-60)}
-   else if(lp?.result==='neg'||(lh&&eventOrder(lh,li)>0))info.repro='open';
+   const heatAfter=!!(lh&&lh.date>li.date);
+   info.lastPreg=lp||null;info.lastInsem=li;
+   if(lp&&lp.result==='pos'&&!(heatAfter&&lh.date>lp.date)){
+    info.repro='pregnant';info.gest=Math.max(0,diff(t,li.date));info.due=addDays(li.date,283);info.dryDate=addDays(li.date,223);
+   }else if((lp&&lp.result==='neg')||heatAfter)info.repro='open';
    else{info.repro='inseminated';info.sinceIns=Math.max(0,diff(t,li.date));if(lp?.result==='uncertain')info.testUncertain=true}
   }else info.repro='open';
  }
