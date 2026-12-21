@@ -710,7 +710,7 @@ function vCow(id){
     <section class="sec"><h2>ثبت رویداد جدید</h2><div class="btns">${Object.keys(ET).filter(k=>k!=='transfer').map(k=>`<button class="btn sm" data-act="newEv" data-t="${k}" data-id="${id}">+ ${ET[k].n}</button>`).join('')}</div></section>
     <section class="sec"><h2>فیلتر سوابق</h2><div class="filters">${[['all','همه'],...Object.keys(ET).map(k=>[k,ET[k].n])].map(([k,n])=>`<button data-act="evFilter" data-k="${k}" aria-pressed="${S.ui.evFilter===k}">${n}</button>`).join('')}</div><div class="panel-box">${evs.length?evs.map(e=>e.type==='transfer'? `<div class="row"><span class="chip info">انتقال بهاربند</span><span class="grow">${esc(evLine(e))}<div class="small">${fdate(e.date,true)}</div></span></div>`:`<button class="row" data-act="editEv" data-id="${e.id}"><span class="chip ${ET[e.type]?.c||''}">${ET[e.type]?.n||e.type}</span><span class="grow">${esc(evLine(e))}<div class="small">${fdate(e.date,true)}${e.time?` · ساعت ${pd(e.time)}`:''}</div></span></button>`).join(''):emptyBox('رویدادی ثبت نشده')}</div></section>`;
   }
-  const pregnancyActions=!c.out&&i.repro==='pregnant'?`<section class="sec"><h2>عملیات آبستنی</h2><div class="btns"><button class="btn primary" data-act="newEv" data-t="calving" data-id="${id}">ثبت زایمان</button><button class="btn" data-act="newEv" data-t="abortion" data-id="${id}">ثبت سقط</button></div></section>`:'';
+  const pregnancyActions=!c.out&&i.female?`<section class="sec"><h2>ثبت زایمان و سقط</h2><div class="btns"><button class="btn primary" data-act="newEv" data-t="calving" data-id="${id}">ثبت زایمان</button><button class="btn" data-act="newEv" data-t="abortion" data-id="${id}">ثبت سقط</button></div></section>`:'';
   return identity+(tab==='overview'?motherSummary:'')+pregnancyActions+body;
 }
 
@@ -1042,7 +1042,7 @@ function cowForm(c){c=c||{};
    ${c.id?`<label class="check"><input type="checkbox" id="f_out"${c.out?' checked':''}> از گله خارج شده (فروش، تلف، ...)</label>${fld('دلیل خروج',inp('f_reason',c.outReason,'مثلاً فروخته شد'))}`:''}</div>`}
 async function syncCalvingRecord(mother,calf,date,existingEvent=null){
   if(!mother||!calf||!date)return false;
-  const prior=existingEvent||S.events.find(e=>e.type==='calving'&&e.cowId===mother.id&&e.date===date&&((e.calfId&&e.calfId===calf.id)||(!e.calfId&&e.calfTag===calf.tag)));
+  const prior=existingEvent||S.events.find(e=>e.type==='calving'&&e.cowId===mother.id&&((e.calfId&&e.calfId===calf.id)||(!e.calfId&&deathNumNorm(e.calfTag)===deathNumNorm(calf.tag))));
   const eventId=prior?.id||newId('events');
   const record={...(prior||{}),cowId:mother.id,type:'calving',date,time:prior?.time||nowT(),sex:calf.sex==='m'?'m':'f',calfStatus:'alive',calfTag:calf.tag,calfId:calf.id,calvingNo:prior?.calvingNo||((S.info[mother.id]?.calvings||0)+1),note:prior?.note||'ثبت هم‌زمان از شناسنامه گوساله',createdAt:prior?.createdAt||Date.now()};
   await put('events',eventId,record);
@@ -1112,7 +1112,7 @@ function openEvSheet(type,cowId,e,opts={}){
       const m=S.cows.find(c=>c.id===cid);
       let calf=d.calfId?S.cows.find(c=>c.id===d.calfId):S.cows.find(c=>(c.motherId===cid||deathNumNorm(c.dam)===deathNumNorm(m?.tag))&&deathNumNorm(c.tag)===deathNumNorm(d.calfTag));
       if(d.calfStatus==='alive'&&d.sex!=='x'&&d.calfTag){
-        if(!calf&&S.cows.some(c=>c.tag===d.calfTag)){toast('شماره گوساله قبلاً برای دام دیگری ثبت شده؛ ارتباط خودکار انجام نشد.')}
+        if(!calf&&S.cows.some(c=>deathNumNorm(c.tag)===deathNumNorm(d.calfTag))){toast('شماره گوساله قبلاً برای دام دیگری ثبت شده؛ شماره را بررسی کن.');return false}
         else if(calf){d.calfId=calf.id;await put('cows',calf.id,{...calf,tag:d.calfTag,group:'calf',sex:d.sex,motherId:cid,dam:m?.tag||'',birth:d.date,out:false,outReason:''})}
         else if(!e||$('#f_addcalf')?.checked){d.calfId=newId('cows');calf={id:d.calfId,tag:d.calfTag,name:'',group:'calf',sex:d.sex,motherId:cid,dam:m?.tag||'',birth:d.date,note:`مادر: ${m?m.tag:''} · متولد ${fdate(d.date,true)}`,out:false,createdAt:Date.now()};await put('cows',d.calfId,calf)}
       }else if(d.calfStatus==='dead'&&calf){d.calfId=calf.id;await put('cows',calf.id,{...calf,out:true,outReason:'گوساله تلف شده'})}
