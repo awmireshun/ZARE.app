@@ -1114,16 +1114,25 @@ function openIncomeSheet(e){
 function vIncome(){
  const j=jparts(S.ui.incomeMonth||today()),mr=monthRange(ytable(j.y).map[j.m*100+1]);
  const records=(S.income||[]).filter(x=>x.date>=mr.start&&x.date<=mr.end).sort((a,b)=>b.date.localeCompare(a.date));
- const milkRows=Object.entries(S.milk||{}).filter(([d])=>d>=mr.start&&d<=mr.end);
- const milkKg=milkRows.reduce((sum,[,row])=>sum+dayTotal(row.date||''),0);
- const milkTotal=milkRows.reduce((sum,[d,row])=>sum+Object.values(row.rows||{}).reduce((a,x)=>a+sumM(x),0),0);
+ // Prefer the dairy's daily machine-SMS total for dates that have one.
+ // Use individual cow milk entries only on dates without a machine report.
+ const cowMilkByDate=new Map();
+ Object.entries(S.milk||{}).filter(([d])=>d>=mr.start&&d<=mr.end).forEach(([d,row])=>{
+   cowMilkByDate.set(d,Object.values(row.rows||{}).reduce((a,x)=>a+sumM(x),0));
+ });
+ const machineByDate=new Map();
+ (S.set.machineMilkReports||[]).filter(x=>x.date>=mr.start&&x.date<=mr.end).forEach(x=>{
+   machineByDate.set(x.date,(machineByDate.get(x.date)||0)+(Number(x.kg)||0));
+ });
+ const milkDates=new Set([...cowMilkByDate.keys(),...machineByDate.keys()]);
+ const milkTotal=[...milkDates].reduce((sum,d)=>sum+(machineByDate.has(d)?machineByDate.get(d):(cowMilkByDate.get(d)||0)),0);
  const milkIncome=milkTotal*milkPrice();
  const groups={cow:0,manure:0,other:0};records.forEach(x=>groups[x.type]=(groups[x.type]||0)+(x.amount||0));
  const total=milkIncome+Object.values(groups).reduce((a,b)=>a+b,0);
  const label={cow:'فروش گاو',manure:'فروش کود',other:'سایر درآمدها'};
- return `<section class="sec"><div class="datebar">${dateField('incomef',ytable(j.y).map[j.m*100+1],true)}</div><div class="stats"><div class="stat" style="grid-column:1/-1"><b>${money(total)}</b><span>مجموع درآمد ${monthName(ytable(j.y).map[j.m*100+1])}</span></div></div><div class="btns"><button class="btn primary" data-act="addIncome">+ ثبت درآمد</button><button class="btn" data-act="setEdit">تنظیم قیمت شیر</button></div></section>
- <section class="sec"><h2>درآمد شیر</h2><div class="stats"><div class="stat"><b>${fa(milkTotal)} لیتر</b><span>شیر ثبت‌شده در ماه</span></div><div class="stat"><b>${money(milkPrice())}</b><span>قیمت هر لیتر</span></div><div class="stat"><b>${money(milkIncome)}</b><span>درآمد محاسبه‌شده شیر</span></div></div><div class="small">بر اساس رکوردهای واقعی شیر همین ماه و قیمت ثبت‌شده؛ روزهای بدون رکورد صفر فرض نمی‌شوند.</div></section>
- <section class="sec"><h2>سایر درآمدها</h2><div class="panel-box">${[['cow','فروش گاو'],['manure','فروش کود'],['other','سایر درآمدها']].map(([k,n])=>`<div class="row"><span class="grow">${n}</span><b class="num">${money(groups[k]||0)}</b></div>`).join('')}</div></section>
+ return `<section class="sec"><div class="datebar">${dateField('incomef',ytable(j.y).map[j.m*100+1],true)}</div><div class="stats"><div class="stat" style="grid-column:1/-1"><b>${money(total)}</b><span>مجموع کل درآمد ${monthName(ytable(j.y).map[j.m*100+1])}</span></div></div><div class="btns"><button class="btn primary" data-act="addIncome">+ ثبت درآمد</button><button class="btn" data-act="setEdit">تنظیم قیمت شیر</button></div></section>
+ <section class="sec"><h2>درآمد ماهانه شیر</h2><div class="stats"><div class="stat"><b>${fa(milkTotal)} کیلو</b><span>وزن کل شیر ماه</span></div><div class="stat"><b>${money(milkPrice())}</b><span>قیمت هر کیلو/لیتر</span></div><div class="stat"><b>${money(milkIncome)}</b><span>درآمد فروش شیر</span></div></div><div class="small">محاسبه: مجموع وزن روزانه پیامک‌های دستگاه در ماه × قیمت ثبت‌شده. روزهایی که پیامک دستگاه ندارند، از رکورد شیر گاوها استفاده می‌شود؛ یک روز دوبار محاسبه نمی‌شود.</div></section>
+ <section class="sec"><h2>تفکیک درآمدهای ماه</h2><div class="panel-box">${[['milk','فروش شیر',milkIncome],['cow','فروش گاو',groups.cow],['manure','فروش کود',groups.manure],['other','سایر درآمدها',groups.other]].map(([k,n,v])=>`<div class="row"><span class="grow">${n}</span><b class="num">${money(v||0)}</b></div>`).join('')}<div class="row" style="border-top:1px solid var(--line);margin-top:6px;padding-top:12px"><b class="grow">مجموع کل درآمد ماه</b><b class="num">${money(total)}</b></div></div></section>
  <section class="sec"><h2>سوابق درآمد ثبت‌شده</h2><div class="panel-box">${records.length?records.map(x=>`<button class="row" data-act="editIncome" data-id="${x.id}"><span class="grow"><b>${label[x.type]||'درآمد'} ${x.tag?'· پلاک '+esc(x.tag):''}</b><div class="small">${fdate(x.date)} · ${fa(x.weight)} کیلو × ${money(x.unitPrice)} ${x.note?'· '+esc(x.note):''}</div></span><b class="num">${money(x.amount)}</b></button>`).join(''):emptyBox('درآمدی در این ماه ثبت نشده')}</div></section>`;
 }
 function expTotal(mr){let s=S.exp.filter(e=>e.date>=mr.start&&e.date<=mr.end).reduce((a,e)=>a+(e.amount||0),0);
@@ -1831,7 +1840,7 @@ function commitMilk(row){const id=row.dataset.cow,d=S.ui.milkDate,v={};const dai
   const o=S.milk[d]?.rows?.[id]||{};if(daily?(o.total!==undefined&&Number(o.total)===v.total):(o.total===undefined&&(o.m||0)===v.m&&(o.n||0)===v.n&&(o.e||0)===v.e))return;saveRow('milk',d,id,v)}
 
 /* ---------- local storage engine: IndexedDB, works fully offline ---------- */
-const COLS=['cows','events','staff','expenses','milk','attendance','reminders','feeds','rations','settings','payments','photos'];
+const COLS=['cows','events','staff','expenses','income','milk','attendance','reminders','feeds','rations','settings','payments','photos'];
 const LocalDB=(()=>{
   let idb;const cols={},subs={};
   const wrap=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
@@ -1942,7 +1951,7 @@ async function checkBackup(text){let o;
     counts[c]=Object.keys(v).length}
   if(o.sha256){const h=await sha(JSON.stringify(o.data));if(h&&h!==o.sha256)return{ok:false,err:'محتوای فایل با اثر انگشتش نمی‌خواند. فایل ناقص است یا تغییر کرده.'}}
   return{ok:true,obj:o,counts}}
-const BKN={cows:'گاو',events:'رویداد',staff:'کارگر',expenses:'هزینه',milk:'روز ثبت شیر',attendance:'روز حضور و غیاب',reminders:'یادآوری',feeds:'خوراک',rations:'جیره',settings:'تنظیمات',payments:'پرداخت',photos:'عکس'};
+const BKN={cows:'گاو',events:'رویداد',staff:'کارگر',expenses:'هزینه',income:'درآمد',milk:'روز ثبت شیر',attendance:'روز حضور و غیاب',reminders:'یادآوری',feeds:'خوراک',rations:'جیره',settings:'تنظیمات',payments:'پرداخت',photos:'عکس'};
 const cntLine=c=>Object.entries(c).filter(([,n])=>n).map(([k,n])=>`${fa(n)} ${BKN[k]}`).join('، ')||'بدون داده';
 async function pruneSnaps(){const l=await LocalDB.snapList();
   const au=l.filter(x=>x.k.startsWith('auto-')).slice(7),pr=l.filter(x=>x.k.startsWith('pre-')).slice(3);
