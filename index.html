@@ -1578,9 +1578,9 @@ document.addEventListener('click',async e=>{
       if(!r.ok){box.innerHTML=`<div class="banner" style="background:var(--crit-bg);color:var(--crit)">${esc(r.err)}</div>`;S.pendingBk=null;break}
       S.pendingBk=r.obj;box.innerHTML=`<div class="banner" style="background:var(--ok-bg);color:var(--ok)">فایل سالم است. ساخته‌شده در ${fdate(isoOf(new Date(r.obj.exportedAt)),true)}. شامل: ${esc(cntLine(r.counts))}.</div><div class="btns" style="margin-top:8px"><button class="btn danger" data-act="bkApply" data-m="replace">جایگزینی کامل</button><button class="btn" data-act="bkApply" data-m="merge">ادغام با اطلاعات فعلی</button></div><div class="small" style="margin-top:6px">جایگزینی کامل اطلاعات فعلی را پاک می‌کند. قبل از آن خودکار یک نسخه از اطلاعات فعلی ذخیره می‌شود.</div>`;break}
     case 'bkApply':{if(!S.pendingBk)break;if(b.dataset.m==='replace'&&!b.dataset.armed){b.dataset.armed='1';b.textContent='تأیید نهایی: پاک و جایگزین شود';break}
-      try{await LocalDB.snapPut('pre-'+Date.now(),await buildBackup());if(b.dataset.m==='replace')await LocalDB.replaceAll(S.pendingBk.data);else await LocalDB.mergeAll(S.pendingBk.data);S.pendingBk=null;await pruneSnaps();closeSheet();toast('اطلاعات بازیابی شد.')}catch(_){toast('بازیابی انجام نشد. اطلاعات قبلی دست‌نخورده است.')}break}
+      try{await LocalDB.snapPut('pre-'+Date.now(),await buildBackup());if(b.dataset.m==='replace')await LocalDB.replaceAll(S.pendingBk.data);else await LocalDB.mergeAll(S.pendingBk.data);const fixed=await reconcileCalvingLinks();S.pendingBk=null;await pruneSnaps();closeSheet();toast('اطلاعات بازیابی شد؛ '+fa(fixed)+' ارتباط مادر و گوساله بررسی و تطبیق شد.')}catch(_){toast('بازیابی انجام نشد. اطلاعات قبلی دست‌نخورده است.')}break}
     case 'snapRestore':{if(!b.dataset.armed){b.dataset.armed='1';b.textContent='تأیید بازگرداندن';break}
-      try{const o=await LocalDB.snapGet(id);if(!o)throw 0;await LocalDB.snapPut('pre-'+Date.now(),await buildBackup());await LocalDB.replaceAll(o.data);await pruneSnaps();closeSheet();toast('نسخه بازگردانده شد.')}catch(_){toast('بازگرداندن انجام نشد.')}break}
+      try{const o=await LocalDB.snapGet(id);if(!o)throw 0;await LocalDB.snapPut('pre-'+Date.now(),await buildBackup());await LocalDB.replaceAll(o.data);const fixed=await reconcileCalvingLinks();await pruneSnaps();closeSheet();toast('نسخه بازگردانده شد؛ '+fa(fixed)+' ارتباط مادر و گوساله بررسی و تطبیق شد.')}catch(_){toast('بازگرداندن انجام نشد.')}break}
     case 'installX':try{localStorage.setItem('zare-install','1')}catch(_){}render();break;
     case 'rGroup':S.ui.rGroup=b.dataset.k;S.ui.rMilkClass='';S.ui.feedTab='ration';render();break;
     case 'rMilkClass':S.ui.rGroup='milking';S.ui.rMilkClass=b.dataset.k==='all'?'':b.dataset.k;S.ui.feedTab='ration';render();break;
@@ -1681,6 +1681,31 @@ async function sha(t){try{const b=await crypto.subtle.digest('SHA-256',new TextE
 async function buildBackup(){const data={},counts={};
   COLS.forEach(c=>{data[c]={};LocalDB.all(c).forEach((d,id)=>data[c][id]=d);counts[c]=Object.keys(data[c]).length});
   return{app:'ZARE',schema:1,exportedAt:new Date().toISOString(),counts,sha256:await sha(JSON.stringify(data)),data}}
+/* ---------- repair mother/calf links after backup restore ---------- */
+async function reconcileCalvingLinks(){
+  const cows=LocalDB.all('cows'),events=LocalDB.all('events'),reminders=LocalDB.all('reminders');
+  const norm=deathNumNorm;
+  let linked=0;
+  for(const [calfId,calf] of cows){
+    if(calf.out||calf.group!=='calf'||!calf.dam||!calf.birth)continue;
+    const key=norm(calf.dam);if(!key)continue;
+    const mother=[...cows.values()].find(c=>!c.out&&c.sex!=='m'&&c.group!=='calf'&&norm(c.tag)===key);
+    if(!mother)continue;
+    const matches=[...events.entries()].filter(([,e])=>e.type==='calving'&&e.cowId===mother.id&&((e.calfId&&e.calfId===calfId)||(!e.calfId&&norm(e.calfTag)===norm(calf.tag))));
+    const [eventId,old]=matches.sort((a,b)=>String(b[1].date||'').localeCompare(String(a[1].date||'')))[0]||['calving-link-'+mother.id+'-'+calfId,null];
+    const record={...(old||{}),id:eventId,cowId:mother.id,type:'calving',date:calf.birth,time:old?.time||'12:00',sex:calf.sex==='m'?'m':'f',calfStatus:'alive',calfTag:calf.tag,calfId,calvingNo:old?.calvingNo||((Number(mother.priorCalvings)||0)+matches.length+1),note:old?.note||'تطبیق خودکار پس از بازیابی پشتیبان',createdAt:old?.createdAt||Date.now()};
+    await LocalDB.doc('events/'+eventId).set(record);
+    await LocalDB.doc('cows/'+mother.id).set({...mother,group:'milking',lastCalvingDate:calf.birth});
+    await LocalDB.doc('cows/'+calfId).set({...calf,motherId:mother.id,dam:mother.tag,birth:calf.birth});
+    for(const [rid,r] of reminders){
+      if(r.cowId===mother.id&&!r.done&&(r.kind==='preg'||r.kind==='dry'||r.kind==='insem'||/آبستنی|انتظار زایش|زایش|زایمان|فحلی برگشتی/.test(r.title||''))){
+        await LocalDB.doc('reminders/'+rid).set({...r,done:true,doneAt:Date.now(),doneReason:'زایمان در اطلاعات بازیابی‌شده ثبت و تطبیق داده شد'});
+      }
+    }
+    linked++;
+  }
+  return linked;
+}
 async function checkBackup(text){let o;
   try{o=JSON.parse(text)}catch(e){return{ok:false,err:'فایل خراب است یا فایل پشتیبان ZARE نیست.'}}
   if(!o||o.app!=='ZARE'||!o.data||typeof o.data!=='object')return{ok:false,err:'این فایل پشتیبان ZARE نیست.'};
