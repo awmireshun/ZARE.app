@@ -624,11 +624,11 @@ function cowMatchesFilter(c,k){
  }
  return true;
 }
-function cowNumberQueryMatch(tag,q){const n=deathNumNorm(q);return /^\\d+$/.test(n)?deathNumNorm(tag)===n:deathNumNorm(tag).includes(n)}
+function cowNumberQueryMatch(tag,q){const n=deathNumNorm(q);return /^\d+$/.test(n)?deathNumNorm(tag)===n:deathNumNorm(tag).includes(n)}
 function cowMatchesSearch(c,q){
  if(!q)return true;
  const normalized=cowNormalize(q);
- if(/^\\d+$/.test(normalized))return cowNumberQueryMatch(c.tag,normalized);
+ if(/^\d+$/.test(normalized))return cowNumberQueryMatch(c.tag,normalized);
  const hay=cowNormalize([c.tag,c.name,c.penName,c.dam,c.motherId,c.note].join(' '));
  return hay.includes(normalized);
 }
@@ -1926,7 +1926,7 @@ function searchHTML(){
   const q=nz(S.ui.gq||'').trim();
   if(!q)return'<div class="empty">شماره دام، نام، بیماری، کارگر، خوراک یا عبارت موردنظر را وارد کنید.</div>';
   const has=(...f)=>f.some(x=>nz(x).includes(q)),g=[];
-  const numericQuery=/^\\d+$/.test(cowNormalize(q));
+  const numericQuery=/^\d+$/.test(cowNormalize(q));
   const cows=S.cows.filter(c=>numericQuery?deathNumNorm(c.tag)===deathNumNorm(q):has(c.tag,c.name,c.breed,c.nid,c.note,c.penName,c.dam,c.motherId)).sort((a,b)=>Number(nz(a.tag)===q)-Number(nz(b.tag)===q)||String(a.tag).localeCompare(String(b.tag),'fa',{numeric:true})).slice(0,20);
   if(cows.length)g.push(['گاوها',cows.map(c=>`<a class="row" href="#cow-${c.id}"><span class="tag">${esc(c.tag)}</span><span class="grow">${esc(c.name||'بدون نام')}${c.out?' (خارج‌شده)':''}</span></a>`).join('')]);
   const st=S.staff.filter(s=>has(s.name,s.role)).slice(0,8);
