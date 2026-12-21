@@ -341,9 +341,10 @@ function cowInfo(cow){
   return true;
  };
  let group=cow.group||'milking';
- const female=cow.sex!=='m'&&group!=='bull'&&group!=='calf';
  const stateEvents=ev.filter(e=>['calving','dry'].includes(e.type)&&isISODate(e.date));
  if(stateEvents.length&&group!=='bull'){const latest=stateEvents[stateEvents.length-1];group=latest.type==='calving'?'milking':'dry'}
+ // Determine reproductive eligibility from the resolved current group, matching the legacy engine.
+ const female=cow.sex!=='m'&&group!=='bull'&&group!=='calf';
  const info={cow,ev,group,female,lastCalving:lc,lastAbortion:abortion,flags:[],dim:null,repro:null,due:null,gest:null,calvings:(Number(cow.priorCalvings)||0)+ofType('calving').length};
  if(group==='milking'&&lc)info.dim=Math.max(0,diff(t,lc.date));
  const lh=last('heat');info.lastHeat=lh||null;
