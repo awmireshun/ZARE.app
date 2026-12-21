@@ -664,6 +664,13 @@ function vCow(id){
   const rec=mv.filter(x=>x.v>0);
   const avg7=(()=>{const a=days.slice(7).map(d=>milkOf(id,d)).filter(x=>x>0);return a.length?a.reduce((p,q)=>p+q,0)/a.length:0})();
   const fact=(l,v)=>`<div class="fact"><span>${l}</span><b>${v}</b></div>`;
+  const motherCalves=c.sex!=='m'&&c.group!=='calf'?S.cows.filter(x=>x.group==='calf'&&(x.motherId===id||(x.dam&&deathNumNorm(x.dam)===deathNumNorm(c.tag)))):[];
+  const calfRows=c.sex!=='m'&&c.group!=='calf'?(()=>{
+    const rows=motherCalves.map(x=>({tag:x.tag,date:x.birth,calf:x}));
+    calfEvents.forEach(e=>{const calf=e.calfId?S.cows.find(x=>x.id===e.calfId):motherCalves.find(x=>deathNumNorm(x.tag)===deathNumNorm(e.calfTag));const tag=e.calfTag||calf?.tag;if(tag&&!rows.some(x=>deathNumNorm(x.tag)===deathNumNorm(tag)))rows.push({tag,date:e.date,calf})});
+    return rows.sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+  })():[];
+  const motherSummary=c.sex!=='m'&&c.group!=='calf'?'<section class="sec"><h2>خلاصه زایش و گوساله‌ها</h2><div class="facts">'+fact('تعداد کل زایمان‌ها',fa(i.calvings)+' بار')+fact('تعداد سقط‌ها',fa(i.ev.filter(e=>e.type==='abortion').length)+' بار')+fact('دوره شیردهی فعلی',i.group==='milking'&&i.dim!=null?fa(i.dim)+' روز':'در حال حاضر شیرده نیست')+fact('تعداد گوساله‌های ثبت‌شده',fa(motherCalves.length))+'</div><div class="panel-box" style="margin-top:8px">'+(calfRows.length?calfRows.map(x=>'<div class="row"><span class="grow"><b>شماره گوساله: '+esc(x.tag)+'</b><div class="small">'+(x.date?'تولد: '+fdate(x.date,true):'تاریخ تولد ثبت نشده')+'</div></span>'+(x.calf?'<a class="btn sm" href="#cow-'+x.calf.id+'">شناسنامه گوساله</a>':'<span class="chip info">فقط رویداد زایمان</span>')+'</div>').join(''):emptyBox('گوساله‌ای ثبت نشده','با ثبت زایمان یا ثبت گوساله، شماره‌ها اینجا نمایش داده می‌شوند.'))+'</div></section>':'';
   const tabs=[['overview','نمای کلی','file'],['health','سلامت و درمان','medical'],['repro','تولیدمثل','dna'],['milk','مشخصات تولید','milk'],['history','سوابق','clipboard']];
   const tabbar=`<nav class="cow-tabs" aria-label="بخش‌های پرونده">${tabs.map(([k,n,ic])=>`<button class="cow-tab ${tab===k?'active':''}" data-act="cowTab" data-k="${k}" aria-pressed="${tab===k}"><span>${appIcon(ic)}</span><small>${n}</small></button>`).join('')}</nav>`;
   const identity=`<section class="sec"><div class="cow-profile panel-box pad">${IMGOK(c.thumb)?`<img src="${c.thumb}" alt="عکس ${c.group==='calf'?'گوساله':'دام'}" style="width:68px;height:68px;object-fit:cover;border-radius:14px;border:1px solid var(--line)">`:''}<div class="cow-profile-tag">${esc(c.tag)}</div><div class="grow"><h2>${esc(c.name||'بدون نام')}</h2><div class="chips">${chipsOf(i)}${c.out?`<span class="chip crit">خارج شده${c.outReason?`: ${esc(c.outReason)}`:''}</span>`:''}</div><div class="small">${esc(c.breed||'نژاد ثبت نشده')} · ${esc(c.penName||'تخصیص‌نیافته')}</div></div></div><div class="btns" style="margin-top:9px"><a class="btn sm" href="#cows">← فهرست گاوها</a><button class="btn sm" data-act="editCow" data-id="${id}">ویرایش مشخصات</button><button class="btn sm" data-act="summary" data-id="${id}">خلاصه برای ارسال</button></div></section>${tabbar}`;
@@ -699,7 +706,7 @@ function vCow(id){
     <section class="sec"><h2>فیلتر سوابق</h2><div class="filters">${[['all','همه'],...Object.keys(ET).map(k=>[k,ET[k].n])].map(([k,n])=>`<button data-act="evFilter" data-k="${k}" aria-pressed="${S.ui.evFilter===k}">${n}</button>`).join('')}</div><div class="panel-box">${evs.length?evs.map(e=>e.type==='transfer'? `<div class="row"><span class="chip info">انتقال بهاربند</span><span class="grow">${esc(evLine(e))}<div class="small">${fdate(e.date,true)}</div></span></div>`:`<button class="row" data-act="editEv" data-id="${e.id}"><span class="chip ${ET[e.type]?.c||''}">${ET[e.type]?.n||e.type}</span><span class="grow">${esc(evLine(e))}<div class="small">${fdate(e.date,true)}${e.time?` · ساعت ${pd(e.time)}`:''}</div></span></button>`).join(''):emptyBox('رویدادی ثبت نشده')}</div></section>`;
   }
   const pregnancyActions=!c.out&&i.repro==='pregnant'?`<section class="sec"><h2>عملیات آبستنی</h2><div class="btns"><button class="btn primary" data-act="newEv" data-t="calving" data-id="${id}">ثبت زایمان</button><button class="btn" data-act="newEv" data-t="abortion" data-id="${id}">ثبت سقط</button></div></section>`:'';
-  return identity+pregnancyActions+body;
+  return identity+(tab==='overview'?motherSummary:'')+pregnancyActions+body;
 }
 
 function evLine(e){
