@@ -329,7 +329,7 @@ function cowInfo(cow){
   const eventLc=last('calving'),manualLc=cow.lastCalvingDate?{type:'calving',date:cow.lastCalvingDate,manual:true}:null;
   const lc=manualLc&&(!eventLc||manualLc.date>eventLc.date)?manualLc:eventLc,ld=last('dry'),lh=last('heat');
   const female=cow.sex!=='m'&&group!=='bull'&&group!=='calf';
-  const info={cow,ev,group,female,lastCalving:lc,flags:[],dim:null,repro:null,due:null,gest:null,calvings:(Number(cow.priorCalvings)||0)+ev.filter(e=>e.type==='calving').length};
+  const info={cow,ev,group,female,lastCalving:lc,lastHeat:lh||null,flags:[],dim:null,repro:null,due:null,gest:null,calvings:(Number(cow.priorCalvings)||0)+ev.filter(e=>e.type==='calving').length};
   if(group==='milking'&&lc)info.dim=diff(t,lc.date);
   if(female){
     const ab=last('abortion');
@@ -379,18 +379,24 @@ function remActive(r){
    if(r.date<=i.lastCalving.date)return false;
    if(ins&&ins.date<i.lastCalving.date)return false;
  }
- if(!r.auto)return true;
- if(r.kind==='insem')return i.repro==='open'&&(!i.lastCalving||r.date>i.lastCalving.date)&&(!ins||r.date>ins.date);
- if(r.kind==='preg'){
- if(!cycle||!ins||r.date<ins.date)return false;
- const stage=r.stage||'first', norm=x=>x==='confirm'?'second':x||'first';
- const days={first:35,second:60,third:90};
- if(r.date<addDays(ins.date,days[norm(stage)]||0)&&!r.title?.includes('تکرار'))return false;
- return !i.ev.some(e=>e.type==='preg'&&e.date>=ins.date&&norm(e.stage)===norm(stage)&&e.result!=='uncertain');
+ const norm=x=>x==='confirm'?'second':x||'first';
+ if(r.kind==='insem'){
+   if(!i.lastHeat||i.lastCalving&&i.lastHeat.date<=i.lastCalving.date)return false;
+   if(ins&&ins.date>=i.lastHeat.date)return false;
+   if(ins&&ins.date>=r.date)return false;
+   if(r.date<i.lastHeat.date)return false;
+   return i.repro==='open';
  }
- if(r.kind==='dry')return i.repro==='pregnant'&&i.group==='milking';
- if(r.kind==='custom'&&r.title?.includes('انتظار زایش'))return i.repro==='pregnant';
+ if(r.kind==='preg'){
+   if(!cycle||!ins||r.date<ins.date)return false;
+   const stage=r.stage||'first',days={first:35,second:60,third:90};
+   if(r.date<addDays(ins.date,days[norm(stage)]||0)&&!r.title?.includes('تکرار'))return false;
+   return !i.ev.some(e=>e.type==='preg'&&e.date>=ins.date&&norm(e.stage)===norm(stage)&&e.result!=='uncertain');
+ }
+ if(r.kind==='dry')return i.repro==='pregnant'&&i.group==='milking'&&!!ins;
+ if(r.kind==='custom'&&r.title?.includes('انتظار زایش'))return i.repro==='pregnant'&&!!ins;
  if(r.kind==='custom'&&r.title?.includes('فحلی برگشتی'))return i.repro==='inseminated'&&ins&&r.date===addDays(ins.date,21);
+ if(!r.auto)return true;
  return true;
 }
 function rebuild(){
@@ -456,7 +462,7 @@ function reproductiveActionLists(){
    let detail='';
    if(kind==='dry'){const n=diff(i.dryDate,t);detail=n<0?'موعد خشکی گذشته؛ '+fa(-n)+' روز تأخیر':n===0?'امروز موعد خشکی است':fa(n)+' روز تا موعد خشکی';}
    if(kind==='calving'){const n=diff(i.due,t);detail=n<0?fa(-n)+' روز از موعد زایمان گذشته':n===0?'موعد زایمان امروز است':fa(n)+' روز تا زایمان';}
-   if(kind==='inseminate')detail=i.flags.some(f=>f.sev==='heat')?'فحل؛ آماده تلقیح':fa(i.dim)+' روز از زایمان گذشته و تلقیح ثبت نشده';
+   if(kind==='inseminate'){const h=i.lastHeat,ins=i.lastInsem;detail=i.flags.some(f=>f.sev==='heat')?'فحل از '+(h?fdate(h.date,true):'اخیراً')+'؛ پس از آخرین فحلی تلقیحی ثبت نشده':(ins?'آخرین تلقیح: '+fdate(ins.date,true)+' · ':'')+fa(i.dim)+' روز از زایمان گذشته و تلقیح جدیدی پس از آخرین فحلی ثبت نشده';}
    return (kind==='dry'?'<div class="row">':'')+'<a class="row grow" href="#cow-'+i.cow.id+'"><span class="tag">'+esc(i.cow.tag)+'</span><span class="grow"><b>'+esc(i.cow.penName||'نامشخص')+'</b><small class="small">'+detail+'</small></span><span class="chip '+(kind==='calving'?'warn':kind==='inseminate'?'heat':'info')+'">'+(kind==='dry'?'خشکی':kind==='calving'?'زایمان':'تلقیح')+'</span></a>'+(kind==='dry'?'<button class="btn sm primary" data-act="dryDone" data-id="'+esc(i.cow.id)+'">انجام شد</button></div>':'');
  }).join('')+'</div>':emptyBox('موردی برای پیگیری نیست','با ثبت و به‌روزرسانی اطلاعات تولیدمثل، این فهرست خودکار تکمیل می‌شود.');
  return '<details class="home-fold" open><summary><span>'+appIcon('clipboard')+'</span><b>فهرست‌های عملیاتی دام</b><span class="chip">'+fa(dry.length+calving.length+inseminate.length)+'</span></summary><div class="home-fold-body">'+
