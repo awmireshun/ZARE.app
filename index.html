@@ -332,7 +332,8 @@ function cowInfo(cow){
   const info={cow,ev,group,female,lastCalving:lc,flags:[],dim:null,repro:null,due:null,gest:null,calvings:(Number(cow.priorCalvings)||0)+ev.filter(e=>e.type==='calving').length};
   if(group==='milking'&&lc)info.dim=diff(t,lc.date);
   if(female){
-    const ins=ev.filter(e=>e.type==='insem'&&(!lc||e.date>=lc.date));const li=ins[ins.length-1];
+    const afterCalving=e=>!lc||e.date>lc.date||(e.date===lc.date&&!lc.manual&&ev.indexOf(e)>ev.indexOf(lc));
+    const ins=ev.filter(e=>e.type==='insem'&&afterCalving(e));const li=ins[ins.length-1];
     if(li){
       const pr=ev.filter(e=>e.type==='preg'&&e.date>=li.date);const lp=pr[pr.length-1];
       const heatAfter=lh&&lh.date>li.date;
@@ -1040,6 +1041,7 @@ function openEvSheet(type,cowId,e,opts={}){
     if(type==='calving'){const m=S.cows.find(c=>c.id===cid);let calf=d.calfId?S.cows.find(c=>c.id===d.calfId):S.cows.find(c=>c.motherId===cid&&c.tag===d.calfTag);if(d.calfStatus==='alive'&&d.sex!=='x'&&d.calfTag){if(!calf&&S.cows.some(c=>c.tag===d.calfTag)){toast('شماره گوساله قبلاً برای دام دیگری ثبت شده؛ ارتباط خودکار انجام نشد.')}else if(calf){d.calfId=calf.id;await put('cows',calf.id,{...calf,tag:d.calfTag,group:'calf',sex:d.sex,motherId:cid,dam:m?.tag||'',birth:d.date,out:false,outReason:''})}else if(!e||$('#f_addcalf')?.checked){d.calfId=newId('cows');await put('cows',d.calfId,{tag:d.calfTag,name:'',group:'calf',sex:d.sex,motherId:cid,dam:m?.tag||'',birth:d.date,note:`مادر: ${m?m.tag:''} · متولد ${fdate(d.date,true)}`,out:false,createdAt:Date.now()})}}else if(d.calfStatus==='dead'&&calf){d.calfId=calf.id;await put('cows',calf.id,{...calf,out:true,outReason:'گوساله تلف شده'})}}
     await put('events',e?.id||newId('events'),d);
     if(!e)await autoRem(d);
+    if(type==='calving')location.hash='cow-'+cid;
     return true},
    onDelete:e?async()=>{await del('events',e.id);return true}:null})}
 
