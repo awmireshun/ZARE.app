@@ -633,7 +633,7 @@ function cowMatchesSearch(c,q){
  return hay.includes(normalized);
 }
 function cowFilterCount(k){
- const groups=COW_FILTER_GROUPS,group=cowFilterGroup(k),selected=S.ui.filters||[],q=S.ui.q.trim();
+ const groups=COW_FILTER_GROUPS,group=cowFilterGroup(k),selected=S.ui.filters||[],q=String(S.ui.q||'').trim();
  return S.cows.filter(c=>{
    if(!cowMatchesSearch(c,q))return false;
    for(const g of groups){
@@ -643,6 +643,17 @@ function cowFilterCount(k){
    }
    return cowMatchesFilter(c,k);
  }).length;
+}
+function refreshCowFilterUI(){
+ const results=$('#cowfilterresults');
+ if(!results){render();return}
+ results.innerHTML=cowFilterPreview();
+ document.querySelectorAll('[data-act="filter"][data-k]').forEach(btn=>{
+   const k=btn.dataset.k,selected=(S.ui.filters||[]).includes(k);
+   btn.setAttribute('aria-pressed',String(selected));
+   const count=btn.querySelector('.small');
+   if(count)count.textContent='('+fa(cowFilterCount(k))+')';
+ });
 }
 function cowList(qOverride){
  const selected=S.ui.filters||[],q=typeof qOverride==='string'?qOverride:S.ui.q.trim();
@@ -1676,7 +1687,7 @@ document.addEventListener('click',async e=>{
     case 'sheetSave':{const bad=$('#sheet .df[data-invalid="1"]');if(bad){toast('تاریخ شمسی معتبر وارد کنید');bad.querySelector('input').focus();break}b.disabled=true;try{if(await S.sheet.onSave())closeSheet()}catch(_){}b.disabled=false;break}
     case 'sheetDel':{if(!b.dataset.armed){b.dataset.armed='1';b.textContent='تأیید حذف';break}try{if(await S.sheet.onDelete())closeSheet()}catch(_){}break}
     case 'alertsAll':S.ui.showAll=!S.ui.showAll;render();break;
-    case 'filter':{const k=b.dataset.k;S.ui.filters=S.ui.filters||[];S.ui.filters=S.ui.filters.includes(k)?S.ui.filters.filter(x=>x!==k):[...S.ui.filters,k];S.ui.filter='all';render();break;}
+    case 'filter':{const k=b.dataset.k;S.ui.filters=S.ui.filters||[];S.ui.filters=S.ui.filters.includes(k)?S.ui.filters.filter(x=>x!==k):[...S.ui.filters,k];S.ui.filter='all';refreshCowFilterUI();break;}
     case 'clearCowFilters':S.ui.filters=[];S.ui.filter='all';S.ui.q='';render();break;
     case 'evFilter':S.ui.evFilter=b.dataset.k;render();break;
     case 'cowTab':S.ui.cowTab=b.dataset.k;render();break;
