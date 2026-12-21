@@ -474,7 +474,9 @@ function reproductiveActionLists(){
    if(kind==='dry'){const n=diff(i.dryDate,t);detail=n<0?'موعد خشکی گذشته؛ '+fa(-n)+' روز تأخیر':n===0?'امروز موعد خشکی است':fa(n)+' روز تا موعد خشکی';}
    if(kind==='calving'){const n=diff(i.due,t);detail=n<0?fa(-n)+' روز از موعد زایمان گذشته':n===0?'موعد زایمان امروز است':fa(n)+' روز تا زایمان';}
    if(kind==='inseminate'){const h=i.lastHeat,ins=i.lastInsem;detail=i.flags.some(f=>f.sev==='heat')?'فحل از '+(h?fdate(h.date,true):'اخیراً')+'؛ پس از آخرین فحلی تلقیحی ثبت نشده':(ins?'آخرین تلقیح: '+fdate(ins.date,true)+' · ':'')+fa(i.dim)+' روز از زایمان گذشته و تلقیح جدیدی پس از آخرین فحلی ثبت نشده';}
-   return (kind==='dry'?'<div class="row">':'')+'<a class="row grow" href="#cow-'+i.cow.id+'"><span class="tag">'+esc(i.cow.tag)+'</span><span class="grow"><b>'+esc(i.cow.penName||'نامشخص')+'</b><small class="small">'+detail+'</small></span><span class="chip '+(kind==='calving'?'warn':kind==='inseminate'?'heat':'info')+'">'+(kind==='dry'?'خشکی':kind==='calving'?'زایمان':'تلقیح')+'</span></a>'+(kind==='dry'?'<button class="btn sm primary" data-act="dryDone" data-id="'+esc(i.cow.id)+'">انجام شد</button></div>':'');
+   const row='<a class="row grow" href="#cow-'+i.cow.id+'"><span class="tag">'+esc(i.cow.tag)+'</span><span class="grow"><b>'+esc(i.cow.penName||'نامشخص')+'</b><small class="small">'+detail+'</small></span><span class="chip '+(kind==='calving'?'warn':kind==='inseminate'?'heat':'info')+'">'+(kind==='dry'?'خشکی':kind==='calving'?'زایمان':'تلقیح')+'</span></a>';
+   if(kind==='calving')return '<div class="row">'+row+'<button class="btn sm primary" data-act="calvingQuick" data-id="'+esc(i.cow.id)+'">ثبت زایمان</button></div>';
+   return kind==='dry'?'<div class="row">'+row+'<button class="btn sm primary" data-act="dryDone" data-id="'+esc(i.cow.id)+'">انجام شد</button></div>':row;
  }).join('')+'</div>':emptyBox('موردی برای پیگیری نیست','با ثبت و به‌روزرسانی اطلاعات تولیدمثل، این فهرست خودکار تکمیل می‌شود.');
  return '<details class="home-fold" open><summary><span>'+appIcon('clipboard')+'</span><b>فهرست‌های عملیاتی دام</b><span class="chip">'+fa(dry.length+calving.length+inseminate.length)+'</span></summary><div class="home-fold-body">'+
  '<h3>گاوهای نزدیک به خشکی <span class="chip">'+fa(dry.length)+'</span></h3>'+list(dry,'dry')+
@@ -1133,11 +1135,11 @@ function pickEventCow(title,eligible,next){
 }
 function openEvSheet(type,cowId,e,opts={}){
   if(!cowId){if(e?.cowId)cowId=e.cowId;else{return pickEventCow('انتخاب دام · '+ET[type].n,c=>type==='treatment'||c.sex!=='m',id=>openEvSheet(type,id,e,opts))}}
-  openSheet((e?'ویرایش ':'ثبت ')+ET[type].n,evForm(type,e,cowId,opts),{noFocus:!!cowId,onSave:async()=>{
+  openSheet((e?'ویرایش ':'ثبت ')+ET[type].n,evForm(type,e,cowId,opts),{noFocus:!!cowId,saveLabel:type==='calving'?'انجام شد و ثبت زایمان':'ذخیره',onSave:async()=>{
     const cid=cowId||val('f_cow');if(!cid){toast('گاو را انتخاب کنید.');return false}
     const d={cowId:cid,type,date:dval('f_date'),time:val('f_time')||nowT(),note:val('f_note'),createdAt:e?.createdAt||Date.now()};
     if(type==='gnrh'||type==='pgf')d.drug=val('f_drug');
-    if(type==='calving'){d.sex=val('f_sex');d.ease=val('f_ease');d.calfTag=val('f_calf');d.calfStatus=val('f_calfStatus')||'alive';d.calvingNo=e?.calvingNo||((S.info[cid]?.calvings||0)+1);const pickedCalf=selectedCowLookup('calfCowLookup');const exactCalf=d.calfTag?S.cows.find(x=>deathNumNorm(x.tag)===deathNumNorm(d.calfTag)):null;if(exactCalf&&exactCalf.group!=='calf'){toast('این شماره قبلاً برای دام دیگری ثبت شده؛ شماره گوساله را بررسی کن.');return false}if(exactCalf&&!pickedCalf){toast('مشخصات گوساله را از فهرست انتخاب و سپس تأیید کن.');return false}d.calfId=pickedCalf?.id||e?.calfId||''}
+    if(type==='calving'){d.sex=val('f_sex');d.ease=val('f_ease');d.calfTag=val('f_calf');d.calfStatus=val('f_calfStatus')||'alive';d.calvingNo=e?.calvingNo||((S.info[cid]?.calvings||0)+1);const exactCalf=d.calfTag?S.cows.find(x=>deathNumNorm(x.tag)===deathNumNorm(d.calfTag)):null;const mother=S.cows.find(x=>x.id===cid);const linkedExact=exactCalf&&(exactCalf.motherId===cid||deathNumNorm(exactCalf.dam)===deathNumNorm(mother?.tag));const pickedCalf=selectedCowLookup('calfCowLookup')||(linkedExact?exactCalf:null);if(exactCalf&&exactCalf.group!=='calf'){toast('این شماره قبلاً برای دام دیگری ثبت شده؛ شماره گوساله را بررسی کن.');return false}if(exactCalf&&!pickedCalf){toast('گوساله‌ای با این شماره وجود دارد؛ مشخصاتش را از فهرست انتخاب و تأیید کن.');return false}d.calfId=pickedCalf?.id||e?.calfId||''}
     if(type==='treatment'){d.disease=val('f_dis');d.drug=val('f_drug');d.vet=val('f_vet');d.cost=toNum(val('f_cost'),true);d.withdraw=Math.round(toNum(val('f_wd')));d.done=!!$('#f_done').checked}
     if(type==='insem'){d.semen=val('f_semen');d.tech=val('f_tech')}
     if(type==='preg'){d.result=val('f_res');d.stage=val('f_stage')||'first';d.method=val('f_method')||'ultrasound'}
@@ -1564,6 +1566,7 @@ document.addEventListener('click',async e=>{
     case 'transferCow':openTransferSheet(id);break;
     case 'dryDone':{const i=S.info[id];if(!i||i.cow.out||i.group!=='milking'||i.repro!=='pregnant')break;if(!window.confirm('خشکی دام '+i.cow.tag+' با تاریخ امروز ثبت شود؟'))break;await put('events',newId('events'),{cowId:id,type:'dry',date:today(),time:nowT(),note:'ثبت از فهرست نیازمند خشکی',createdAt:Date.now()});toast('خشکی ثبت شد.');break}
     case 'newEv':openEvSheet(b.dataset.t,id);break;
+    case 'calvingQuick':openEvSheet('calving',id,null,{date:today()});break;
     case 'quickEv':openEvSheet(b.dataset.t,b.dataset.id||null);break;
     case 'quickEntry':openQuickEntrySheet();break;
     case 'quickPick':{const cid=val('f_qcow'),type=b.dataset.t;if(!cid){toast('اول شماره گاو را انتخاب کن.');break}closeSheet();if(type==='transfer')openTransferSheet(cid);else openEvSheet(type,cid);break}
