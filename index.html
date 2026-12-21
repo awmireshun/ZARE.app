@@ -358,9 +358,13 @@ function cowInfo(cow){
    // After the latest insemination, keep the cow classified as pregnant
    // until an explicit negative pregnancy test is recorded.
    if(!lp||lp.result!=='neg'){
-    info.repro='pregnant';info.gest=Math.max(0,diff(t,li.date));info.due=addDays(li.date,283);info.dryDate=addDays(li.date,223);
-    if(!lp)info.pendingPregTest=true;
-    if(lp?.result==='uncertain')info.testUncertain=true;
+    info.repro='pregnant';
+    if(lp?.result==='pos'){
+     info.gest=Math.max(0,diff(t,li.date));info.due=addDays(li.date,283);info.dryDate=addDays(li.date,223);
+    }else{
+     info.pendingPregTest=true;
+     if(lp?.result==='uncertain')info.testUncertain=true;
+    }
    }else info.repro='open';
   }else info.repro='open';
  }
