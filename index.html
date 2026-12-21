@@ -353,14 +353,14 @@ function cowInfo(cow){
   if(wd&&group==='milking'){info.withdrawUntil=wd;F('warn',`شیر قابل فروش نیست (دوره منع مصرف تا ${fdate(wd)})`)}
   // reproduction
   if(female&&info.repro!=='pregnant'){
-    const sinceHeat=lh?diff(t,lh.date):null;
+    const sinceHeat=lh&&(!lc||lh.date>lc.date)&&(!last('abortion')||lh.date>last('abortion').date)?diff(t,lh.date):null;
     const insAfterHeat=info.lastInsem&&lh&&info.lastInsem.date>=lh.date;
-    if(lh&&sinceHeat<=1&&!insAfterHeat)F('heat',`فحل شده (${ago(sinceHeat)}). آماده تلقیح`);
-    else if(lh){const nx=addDays(lh.date,21),dn=diff(nx,t);if(dn>=-1&&dn<=3)F('heat',`فحلی بعدی نزدیک است (حدود ${fdate(nx)})`)}
+    if(sinceHeat!==null&&sinceHeat>=0&&sinceHeat<=1&&!insAfterHeat)F('heat',`فحل شده (${ago(sinceHeat)}). آماده تلقیح`);
+    else if(sinceHeat!==null&&!insAfterHeat&&info.repro==='open'){const nx=addDays(lh.date,21),dn=diff(nx,t);if(dn>=-1&&dn<=3)F('heat',`فحلی بعدی نزدیک است (حدود ${fdate(nx)})`)}
     else if(info.dim!==null&&info.dim>=60&&info.repro==='open')F('info',`${fa(info.dim)} روز از زایمان گذشته و تلقیحی ثبت نشده`);
   }
   if(info.repro==='inseminated'&&info.sinceIns>=35)F('warn',`${fa(info.sinceIns)} روز از تلقیح گذشته. تست آبستنی انجام شود`);
-  if(info.repro==='pregnant'&&info.lastPreg?.stage!=='confirm'&&info.gest>=60)F('warn','تست تأییدی آبستنی موعدش رسیده؛ نتیجه را ثبت کنید');
+  if(info.repro==='pregnant'&&!['second','confirm','third'].includes(info.lastPreg?.stage)&&info.gest>=60)F('warn','تست تأییدی آبستنی موعدش رسیده؛ نتیجه را ثبت کنید');
   if(info.repro==='pregnant'){
     const dd=diff(info.due,t);
     if(dd<=20&&dd>=-10)F('warn',dd>=0?`وقت ورود به انتظار زایش است (${fa(dd)} روز تا زایمان)`:`از موعد زایمان ${fa(-dd)} روز گذشته`);
@@ -368,6 +368,25 @@ function cowInfo(cow){
   }
   info.sev=info.flags.reduce((m,f)=>Math.max(m,{crit:3,warn:2,heat:2,info:1}[f.sev]||0),0);
   return info;
+}
+function remActive(r){
+ if(r.done)return false;
+ if(!r.cowId)return true;
+ const i=S.info[r.cowId];if(!i||i.cow.out)return false;
+ if(!r.auto)return true;
+ const ins=i.lastInsem, cycle=i.repro==='pregnant'||i.repro==='inseminated';
+ if(r.kind==='insem')return i.repro==='open'&&(!i.lastCalving||r.date>i.lastCalving.date)&&(!ins||r.date>ins.date);
+ if(r.kind==='preg'){
+ if(!cycle||!ins||r.date<ins.date)return false;
+ const stage=r.stage||'first', norm=x=>x==='confirm'?'second':x||'first';
+ const days={first:35,second:60,third:90};
+ if(r.date<addDays(ins.date,days[norm(stage)]||0)&&!r.title?.includes('تکرار'))return false;
+ return !i.ev.some(e=>e.type==='preg'&&e.date>=ins.date&&norm(e.stage)===norm(stage)&&e.result!=='uncertain');
+ }
+ if(r.kind==='dry')return i.repro==='pregnant'&&i.group==='milking';
+ if(r.kind==='custom'&&r.title?.includes('انتظار زایش'))return i.repro==='pregnant';
+ if(r.kind==='custom'&&r.title?.includes('فحلی برگشتی'))return i.repro==='inseminated'&&ins&&r.date===addDays(ins.date,21);
+ return true;
 }
 function rebuild(){
   S.evBy={};S.events.forEach(e=>(S.evBy[e.cowId]=S.evBy[e.cowId]||[]).push(e));
@@ -406,10 +425,10 @@ function reproductiveActionLists(){
  });
  const tests=[];
  infos.forEach(i=>{
-   if(!i.lastInsem)return;
+   if(!i.lastInsem||i.repro==='open')return;
    const done=i.ev.filter(e=>e.type==='preg'&&e.date>=i.lastInsem.date);
-   const stages=[{key:'first',day:35,label:'تست اول'},{key:'confirm',day:60,label:'تست دوم'},{key:'third',day:90,label:'تست سوم'}];
-   const missing=stages.find(st=>!done.some(e=>st.key==='first'?(!e.stage||e.stage==='first'):e.stage===st.key));
+   const stages=[{key:'first',day:35,label:'تست اول'},{key:'second',day:60,label:'تست دوم'},{key:'third',day:90,label:'تست سوم'}];
+   const missing=stages.find(st=>!done.some(e=>st.key==='first'?(!e.stage||e.stage==='first'):(e.stage===st.key||(st.key==='second'&&e.stage==='confirm'))));
    if(missing){const due=addDays(i.lastInsem.date,missing.day),left=diff(due,t);if(left<=7)tests.push({i,stage:missing.label,due,left});}
  });
  tests.sort((a,b)=>a.left-b.left);
@@ -441,13 +460,13 @@ function vHome(){
  const rank={crit:0,warn:1,heat:2,info:3};alerts.sort((a,b)=>rank[a.f.sev]-rank[b.f.sev]);
  const days=[...Array(7)].map((_,k)=>addDays(t,k-6)),mv=days.map(d=>({v:dayTotal(d),l:faD(jparts(d).d),today:d===t}));
  const tm=dayTotal(t),ym=dayTotal(addDays(t,-1)),delta=null,mr=monthRange(t),mexp=expTotal(mr);
- const due=S.rem.filter(r=>!r.done&&r.date<=t).length,upcoming=S.rem.filter(r=>!r.done&&r.date>t&&r.date<=addDays(t,7)).length;
+ const due=S.rem.filter(r=>remActive(r)&&r.date<=t).length,upcoming=S.rem.filter(r=>remActive(r)&&r.date>t&&r.date<=addDays(t,7)).length;
  const att=S.att[t]?.rows||{},ac=S.staff.filter(s=>!s.out),present=ac.filter(s=>att[s.id]&&(att[s.id].s==='p'||att[s.id].s==='h')).length;
  const pct=n=>cows.length?Math.round(n/cows.length*100):0;
  const shown=S.ui.showAll?alerts:alerts.slice(0,6);
  const milkRank=cows.filter(c=>S.info[c.id].group==='milking').map(c=>({c,v:Number(milkOf(c.id,t))||0})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
  const milkRankRows=rows=>rows.map(({c,v})=>'<a class="row" href="#cow-'+c.id+'"><span class="tag">'+esc(c.tag)+'</span><span class="grow">'+esc(c.penName||'نامشخص')+'</span><b>'+fa(v)+' لیتر</b></a>').join('');
- const weekPlan=Array.from({length:7},(_,k)=>{const d=addDays(t,k);return {d,n:S.rem.filter(r=>!r.done&&r.date===d).length}});
+ const weekPlan=Array.from({length:7},(_,k)=>{const d=addDays(t,k);return {d,n:S.rem.filter(r=>remActive(r)&&r.date===d).length}});
 
  return '<section class="sec z-dashboard">'+
  '<div class="z-dash-head"><div><div class="z-eyebrow">مدیریت هوشمند گاوداری</div><h2>مدیریت روزانه گله</h2><div class="z-date-line">'+wday(t)+' · '+fdate(t,true)+'</div></div><div class="z-brand-mark">'+appIcon('herd')+'</div></div>'+
@@ -1381,7 +1400,7 @@ async function autoRem(d){
   if(d.type==='calving')await mk({kind:'custom',title:'معاینه رحم و کنترل پس از زایمان',date:addDays(d.date,30),time:'08:00'});
   if(n)toast(`${fa(n)} یادآوری ساخته شد.`)}
 function remSection(cowId){
-  const nk=nowKey();let list=S.rem.filter(r=>!r.done&&(!cowId||r.cowId===cowId)).sort((a,b)=>remKey(a)<remKey(b)?-1:1);
+  const nk=nowKey();let list=S.rem.filter(r=>remActive(r)&&(!cowId||r.cowId===cowId)).sort((a,b)=>remKey(a)<remKey(b)?-1:1);
   if(!cowId){const lim=addDays(today(),14);list=list.filter(r=>r.date<=lim)}
   const rows=list.map(r=>{const c=S.cows.find(x=>x.id===r.cowId),over=remKey(r)<nk,td=r.date===today();
     const chip=over?'<span class="chip crit">گذشته</span>':td?'<span class="chip warn">امروز</span>':'';
