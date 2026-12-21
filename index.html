@@ -1059,8 +1059,19 @@ function openIncomeSheet(e){
  const type=val('f_itype'),weight=toNum(val('f_iweight')),unitPrice=toNum(val('f_iprice'),true),note=val('f_inote'),tag=val('f_itag'),pickedSaleCow=selectedCowLookup('incomeCowLookup');
  if(type==='cow'&&!tag){toast('شماره پلاک گاو را وارد کنید.');return false}if(type==='cow'&&S.cows.some(c=>deathNumNorm(c.tag)===deathNumNorm(tag))&&!pickedSaleCow){toast('مشخصات گاو را از فهرست انتخاب و سپس تأیید کن.');return false}
  if(!(weight>0)||!(unitPrice>0)){toast('وزن و قیمت هر کیلو را وارد کنید.');return false}
- const amount=Math.round(weight*unitPrice);
- await put('income',e.id||newId('income'),{type,date:dval('f_date'),tag:pickedSaleCow?.tag||tag,cowId:pickedSaleCow?.id||e.cowId||'',weight,unitPrice,amount,note,createdAt:e.createdAt||Date.now()});return true
+ const amount=Math.round(weight*unitPrice),saleDate=dval('f_date'),saleCowId=pickedSaleCow?.id||e.cowId||'';
+ if(type==='cow'&&!e.id){
+   const soldCow=S.cows.find(x=>x.id===saleCowId);
+   if(!soldCow||soldCow.out){toast('گاو انتخاب‌شده در گله فعال نیست.');return false}
+   if(!confirm('فروش گاو '+soldCow.tag+' با مبلغ '+money(amount)+' تومان ثبت و دام از گله فعال خارج شود؟'))return false;
+ }
+ const incomeId=e.id||newId('income');
+ await put('income',incomeId,{type,date:saleDate,tag:pickedSaleCow?.tag||tag,cowId:saleCowId,weight,unitPrice,amount,note,createdAt:e.createdAt||Date.now()});
+ if(type==='cow'&&!e.id){
+   const soldCow=S.cows.find(x=>x.id===saleCowId);
+   if(soldCow&&!soldCow.out)await put('cows',saleCowId,{...soldCow,out:true,outType:'sold',outDate:saleDate,outReason:'فروش',saleWeight:weight,saleUnitPrice:unitPrice,saleAmount:amount,saleIncomeId:incomeId});
+ }
+ return true
  },onDelete:e.id?async()=>{await del('income',e.id);return true}:null});
  const update=()=>{const t=val('f_itype'),w=$('#f_iweight'),p=$('#f_iprice'),wrap=$('#incomeCowFields');if(wrap)wrap.hidden=t!=='cow';const a=toNum(w?.value),b=toNum(p?.value,true);$('#incomeCalc').textContent='مبلغ کل: '+money(a*b)+' تومان'};
  ['f_itype','f_iweight','f_iprice'].forEach(id=>$('#'+id)?.addEventListener(id==='f_itype'?'change':'input',update));bindCowLookup('f_itag','incomeCowLookup');update();
