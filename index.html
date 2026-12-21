@@ -582,11 +582,9 @@ function vCows(){
   const counts={};activeCows().forEach(c=>{const n=(c.penName||'').trim();if(n)counts[n]=(counts[n]||0)+1});
   return `<section class="sec"><div class="btns"><button class="btn primary" data-act="addCow">+ گاو جدید</button><button class="btn primary" data-act="addPen">+ افزودن بهاربند</button><a class="btn" href="#pens">مدیریت بهاربندها</a></div>
    <h2 style="margin-top:14px">بهاربندها</h2><div class="pen-cow-grid">${names.map(n=>`<a class="panel-box pad pen-cow-link" href="#pen-${encodeURIComponent(n)}"><b>${esc(n)}</b><span>${fa(counts[n]||0)} رأس گاو</span></a>`).join('')}</div>
-   <h2 style="margin-top:18px">جست‌وجوی شماره و فیلترهای پیشرفته دام</h2>
+   <h2 style="margin-top:18px">جست‌وجوی شماره دام</h2>
    <input type="search" id="q" inputmode="search" placeholder="شماره دام را وارد کن؛ یا نام، مادر و بهاربند…" value="${esc(S.ui.q)}" aria-label="جست‌وجوی شماره یا مشخصات دام">
    <div class="small" style="margin:6px 0 10px">شماره کامل یا بخشی از آن را بنویس؛ مثلاً ۱۱۰۹ یا 110. اعداد فارسی و انگلیسی قابل جست‌وجو هستند.</div>
-   <div class="btns" style="margin-bottom:10px"><button class="btn" data-act="clearCowFilters">پاک‌کردن همه فیلترها</button><span class="small">فیلترهای هر گروه با هم «یا» و گروه‌های مختلف با هم «و» می‌شوند.</span></div>
-   ${cowFilterGroups()}
    <div class="panel-box" id="cowlist">${cowList()}</div></section>`}
 const COW_FILTER_GROUPS=[
  {title:'وضعیت دام',items:[['all','همه دام‌ها'],['milking','شیرده'],['dry','خشک'],['heifer','تلیسه'],['calf','گوساله'],['bull','نر'],['female','ماده'],['out','خارج‌شده'],['noPen','بدون بهاربند']]},
@@ -1921,9 +1919,13 @@ function vRepro(){
   ${remSection()}`}
 function vSearch(){
  return `<section class="sec"><h2>جست‌وجوی پیشرفته در کل گاوداری</h2>
- <input type="search" id="gq" inputmode="search" placeholder="شماره دام یا بخشی از شماره، نام، بیماری، کارگر، خوراک…" value="${esc(S.ui.gq||'')}" aria-label="جست‌وجوی پیشرفته">
- <div class="small" style="margin:7px 0 10px">شماره کامل یا چند رقم از آن را وارد کن؛ اعداد فارسی، عربی و انگلیسی قابل جست‌وجو هستند. نتایج گاوها، رویدادها و سایر بخش‌ها نمایش داده می‌شود.</div>
- <div class="panel-box" id="gres">${searchHTML()}</div></section>`;
+ <input type="search" id="gq" inputmode="search" placeholder="نام، بیماری، کارگر، خوراک، رویداد یا عبارت موردنظر…" value="${esc(S.ui.gq||'')}" aria-label="جست‌وجوی پیشرفته">
+ <div class="small" style="margin:7px 0 10px">برای جست‌وجوی عمومی در اطلاعات گاوداری از این قسمت استفاده کن؛ جست‌وجوی شماره دام در بخش گاوها قرار دارد.</div>
+ <div class="panel-box" id="gres">${searchHTML()}</div></section>
+ <section class="sec"><h2>فیلترهای پیشرفته دام</h2>
+ <div class="small" style="margin:6px 0 10px">فیلترها را اینجا انتخاب کن؛ سپس در بخش گاوها فهرست دام‌های مطابق فیلتر را ببین. فیلترهای هر گروه با هم «یا» و گروه‌های مختلف با هم «و» می‌شوند.</div>
+ <div class="btns" style="margin-bottom:10px"><button class="btn" data-act="clearCowFilters">پاک‌کردن همه فیلترها</button><a class="btn" href="#cows">مشاهده دام‌های فیلترشده</a></div>
+ ${cowFilterGroups()}</section>`;
 }
 function vMore(){
   const tabs=orderedTabs();
