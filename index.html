@@ -1065,7 +1065,7 @@ function openCowSheet(c){
     await put('cows',id,savedCow);
     if(assignedPen&&!penNames().includes(assignedPen))await put('settings','main',{...S.set,pens:[...penNames(),assignedPen]});
     if(savedCow.group==='calf'&&savedCow.dam&&savedCow.birth){
-      const mother=S.cows.find(x=>!x.out&&x.sex!=='m'&&x.group!=='calf'&&deathNumNorm(x.tag)===deathNumNorm(savedCow.dam));
+      const motherKey=deathNumNorm(savedCow.dam);const mother=S.cows.find(x=>!x.out&&x.sex!=='m'&&x.group!=='calf'&&motherKey&&deathNumNorm(x.tag)===motherKey);
       if(mother)await syncCalvingRecord(mother,savedCow,savedCow.birth);
       else toast('گوساله ذخیره شد؛ مادر با این شماره پیدا نشد، شماره مادر را بررسی کن.');
     }
@@ -1797,7 +1797,7 @@ function openCullDetails(c){
     await put('cows',cid,{...c,out:true,outType:'cull',outDate:dval('f_culldate'),outReason:val('f_cullreason'),slaughterhouse:val('f_slaughter'),cullNote:val('f_cullnote'),cullProof:proof,cullCreatedAt:Date.now()});location.hash='#cull';return true
   }});
 }
-function deathNumNorm(v){return String(v??'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[\\s\\-]/g,'').toLowerCase()}
+function deathNumNorm(v){return String(v??'').normalize('NFKC').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\\p{L}\\p{N}]/gu,'').toLowerCase()}
 function openDeathSheet(){
   openSheet('ثبت تلفات دام','<div class="form">'+fld('شماره گوش / پلاک دام',inp('f_deadtag','','شماره دام را وارد کنید','inputmode="numeric"'))+'<div id="deathResults" class="panel-box"></div></div>',{extra:'<button id="deathSubmit" class="btn danger" data-act="deathFind" disabled>حذف از گله و ثبت تلفات</button>'});
   $('#f_deadtag').addEventListener('input',renderDeathResults);
