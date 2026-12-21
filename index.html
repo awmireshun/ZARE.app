@@ -1180,16 +1180,18 @@ function cowForm(c){c=c||{};
    ${c.id?`<label class="check"><input type="checkbox" id="f_out"${c.out?' checked':''}> از گله خارج شده (فروش، تلف، ...)</label>${fld('دلیل خروج',inp('f_reason',c.outReason,'مثلاً فروخته شد'))}`:''}</div>`}
 async function syncCalvingRecord(mother,calf,date,existingEvent=null){
   if(!mother||!calf||!date)return false;
+  // When an existing calf is selected, its recorded birth date is the true calving date.
+  const calvingDate=isISODate(calf.birth)?calf.birth:date;
   const prior=existingEvent||S.events.find(e=>e.type==='calving'&&e.cowId===mother.id&&((e.calfId&&e.calfId===calf.id)||(!e.calfId&&deathNumNorm(e.calfTag)===deathNumNorm(calf.tag))));
   const eventId=prior?.id||newId('events');
   if(prior?.calfId&&prior.calfId!==calf.id){
     const previousCalf=S.cows.find(x=>x.id===prior.calfId);
     if(previousCalf&&previousCalf.motherId===mother.id)await put('cows',previousCalf.id,{...previousCalf,motherId:'',dam:''});
   }
-  const record={...(prior||{}),cowId:mother.id,type:'calving',date,time:prior?.time||nowT(),sex:calf.sex==='m'?'m':'f',calfStatus:'alive',calfTag:calf.tag,calfId:calf.id,calvingNo:prior?.calvingNo||((S.info[mother.id]?.calvings||0)+1),note:prior?.note||'ثبت هم‌زمان از شناسنامه گوساله',createdAt:prior?.createdAt||Date.now()};
+  const record={...(prior||{}),cowId:mother.id,type:'calving',date:calvingDate,time:prior?.time||nowT(),sex:calf.sex==='m'?'m':'f',calfStatus:'alive',calfTag:calf.tag,calfId:calf.id,calvingNo:prior?.calvingNo||((S.info[mother.id]?.calvings||0)+1),note:prior?.note||'ثبت هم‌زمان از شناسنامه گوساله',createdAt:prior?.createdAt||Date.now()};
   await put('events',eventId,record);
-  await put('cows',mother.id,{...mother,group:'milking',lastCalvingDate:date});
-  await put('cows',calf.id,{...calf,group:'calf',motherId:mother.id,dam:mother.tag,birth:date});
+  await put('cows',mother.id,{...mother,group:'milking',lastCalvingDate:calvingDate});
+  await put('cows',calf.id,{...calf,group:'calf',motherId:mother.id,dam:mother.tag,birth:calvingDate});
   for(const rem of S.rem.filter(r=>r.cowId===mother.id&&!r.done&&(r.kind==='preg'||r.kind==='dry'||r.kind==='insem'||/آبستنی|انتظار زایش|زایش|زایمان|فحلی برگشتی/.test(r.title||'')))){
     await put('reminders',rem.id,{...rem,done:true,doneAt:Date.now(),doneReason:'زایمان ثبت شد'});
   }
@@ -1253,11 +1255,12 @@ function openEvSheet(type,cowId,e,opts={}){
     if(type==='calving'){
       const m=S.cows.find(c=>c.id===cid);
       let calf=(d.calfId?S.cows.find(c=>c.id===d.calfId):null)||S.cows.find(c=>c.group==='calf'&&deathNumNorm(c.tag)===deathNumNorm(d.calfTag))||S.cows.find(c=>(c.motherId===cid||deathNumNorm(c.dam)===deathNumNorm(m?.tag))&&deathNumNorm(c.tag)===deathNumNorm(d.calfTag));
+      if(calf&&isISODate(calf.birth))d.date=calf.birth;
       if(d.calfStatus==='alive'&&d.sex!=='x'&&d.calfTag){
         if(!calf&&S.cows.some(c=>deathNumNorm(c.tag)===deathNumNorm(d.calfTag))){toast('شماره گوساله قبلاً برای دام دیگری ثبت شده؛ شماره را بررسی کن.');return false}
-        else if(calf){d.calfId=calf.id;await put('cows',calf.id,{...calf,tag:d.calfTag,group:'calf',sex:d.sex,motherId:cid,dam:m?.tag||'',birth:d.date,out:false,outReason:''})}
+        else if(calf){d.calfId=calf.id;await put('cows',calf.id,{...calf,tag:d.calfTag,group:'calf',sex:d.sex,motherId:cid,dam:m?.tag||'',birth:isISODate(calf.birth)?calf.birth:d.date,out:false,outReason:''})}
         else if(!e||$('#f_addcalf')?.checked){d.calfId=newId('cows');calf={id:d.calfId,tag:d.calfTag,name:'',group:'calf',sex:d.sex,motherId:cid,dam:m?.tag||'',birth:d.date,note:`مادر: ${m?m.tag:''} · متولد ${fdate(d.date,true)}`,out:false,createdAt:Date.now()};await put('cows',d.calfId,calf)}
-      }else if(d.calfStatus==='dead'&&calf){d.calfId=calf.id;await put('cows',calf.id,{...calf,out:true,outReason:'گوساله تلف شده'})}
+      }else if(d.calfStatus==='dead'&&calf){if(isISODate(calf.birth))d.date=calf.birth;d.calfId=calf.id;await put('cows',calf.id,{...calf,out:true,outReason:'گوساله تلف شده'})}
       if(m){
         if(d.calfStatus==='alive'&&d.calfId){const linked=S.cows.find(x=>x.id===d.calfId)||calf;await syncCalvingRecord(m,linked,d.date,e)}
         else{
