@@ -561,15 +561,26 @@ function vCows(){
   return `<section class="sec"><div class="btns"><button class="btn primary" data-act="addCow">+ گاو جدید</button><button class="btn primary" data-act="addPen">+ افزودن بهاربند</button><a class="btn" href="#pens">مدیریت بهاربندها</a></div>
    <h2 style="margin-top:14px">بهاربندها</h2><div class="pen-cow-grid">${names.map(n=>`<a class="panel-box pad pen-cow-link" href="#pen-${encodeURIComponent(n)}"><b>${esc(n)}</b><span>${fa(counts[n]||0)} رأس گاو</span></a>`).join('')}</div>
    <input type="search" id="q" placeholder="جست‌وجوی شماره یا نام" value="${esc(S.ui.q)}" aria-label="جست‌وجو">
-   <div class="filters" id="flt">${[['all','همه'],['milking','شیرده'],['dry','خشک'],['heifer','تلیسه'],['calf','گوساله'],['pregnant','آبستن'],['heat','فحل'],['sick','بیمار'],['out','خارج‌شده']].map(([k,n])=>`<button data-act="filter" data-k="${k}" aria-pressed="${S.ui.filter===k}">${n}</button>`).join('')}</div>${cowMilkSubFilters()}
+   <div class="filters" id="flt">${[['all','همه'],['milking','شیرده'],['dry','خشک'],['pregnant','آبستن'],['heifer','تلیسه'],['calf','گوساله'],['bull','نر'],['female','ماده'],['highYield','پرشیر ۵۰+'],['lowYield','کم‌شیر زیر ۳۰'],['cutoff','قطع شیر'],['heat','فحل'],['sick','بیمار'],['out','خارج‌شده']].map(([k,n])=>`<button data-act="filter" data-k="${k}" aria-pressed="${S.ui.filter===k}">${n}</button>`).join('')}</div>${cowMilkSubFilters()}${cowParityFilters()}
    <div class="panel-box" id="cowlist">${cowList()}</div></section>`}
 function cowMilkSubFilters(){if(S.ui.filter!=='milking'&&!MILK_CLASSES[S.ui.filter])return '';return '<div class="filters" aria-label="زیرگروه شیرده">'+Object.entries(MILK_CLASSES).map(([k,n])=>'<button data-act="filter" data-k="'+k+'" aria-pressed="'+(S.ui.filter===k)+'">'+n+'</button>').join('')+'<button data-act="filter" data-k="milking" aria-pressed="'+(S.ui.filter==='milking')+'">همه شیرده‌ها</button></div>'}
+function cowParityFilters(){return '<div class="filters" aria-label="فیلتر تعداد شکم"><span class="small">تعداد شکم:</span>'+Array.from({length:10},(_,n)=>n+1).map(n=>'<button data-act="filter" data-k="parity'+n+'" aria-pressed="'+(S.ui.filter==='parity'+n)+'">شکم '+fa(n)+'</button>').join('')+'<button data-act="filter" data-k="parity0" aria-pressed="'+(S.ui.filter==='parity0')+'">بدون زایش</button></div>'}
 function cowList(){
   const q=S.ui.q.trim(),f=S.ui.filter;
   const list=S.cows.filter(c=>{const i=S.info[c.id];
     if(f==='out')return c.out; if(c.out)return false;
-    if(q&&!(c.tag+' '+(c.name||'')).includes(q))return false;
-    if(f==='all')return true; if(MILK_CLASSES[f])return i.group==='milking'&&c.milkingClass===f; if(f==='pregnant')return i.repro==='pregnant'; if(f==='heat')return i.flags.some(x=>x.sev==='heat'); if(f==='sick')return i.sick; return i.group===f})
+    if(q){const norm=v=>String(v??'').toLocaleLowerCase('fa').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));const hay=norm([c.tag,c.name,c.penName,c.dam,c.motherId,c.note].join(' '));if(!hay.includes(norm(q)))return false}
+    if(f==='all')return true;
+    if(MILK_CLASSES[f])return i.group==='milking'&&c.milkingClass===f;
+    if(f==='pregnant')return i.repro==='pregnant';
+    if(f==='female')return i.female;
+    if(f==='bull')return c.sex==='m'||i.group==='bull';
+    if(f==='highYield'||f==='lowYield'){const rec=latestCowMilkRecord(c.id);return i.group==='milking'&&!!rec&&(f==='highYield'?rec.value>=50:rec.value>0&&rec.value<30)}
+    if(f==='cutoff')return i.female&&i.group==='dry';
+    if(f.startsWith('parity'))return i.female&&i.calvings===Number(f.slice(6));
+    if(f==='heat')return i.flags.some(x=>x.sev==='heat');
+    if(f==='sick')return i.sick;
+    return i.group===f})
    .sort((a,b)=>String(a.tag).localeCompare(String(b.tag),'fa',{numeric:true}));
   if(!list.length)return emptyBox(S.cows.length?'موردی پیدا نشد':'هنوز گاوی ثبت نشده','با دکمه «+ گاو جدید» شروع کنید.');
   return list.map(c=>{const i=S.info[c.id];const ml=milkOf(c.id,today())||milkOf(c.id,addDays(today(),-1));
@@ -776,6 +787,11 @@ function milkProductionRanking(){
   return activeCows().filter(c=>S.info[c.id]?.group==='milking').map(c=>({c,record:latestCowMilkRecord(c.id),info:S.info[c.id]}))
     .filter(x=>x.record).sort((a,b)=>b.record.value-a.record.value||String(a.c.tag).localeCompare(String(b.c.tag),'fa',{numeric:true}));
 }
+function vCowYield(kind){
+  const high=kind==='high',items=milkProductionRanking().filter(x=>high?x.record.value>=50:(x.record.value>0&&x.record.value<30));
+  const title=high?'گاوهای پرتولید · ۵۰ کیلو و بیشتر':'گاوهای کم‌تولید · زیر ۳۰ کیلو';
+  return '<section class="sec"><div class="small">مبنای دسته‌بندی، آخرین رکورد شیر ثبت‌شده برای هر گاو است؛ روزهای بدون رکورد صفر محسوب نمی‌شوند.</div><h2>'+title+' ('+fa(items.length)+')</h2>'+(items.length?'<div class="panel-box">'+items.map(x=>'<a class="row" href="#cow-'+x.c.id+'"><span class="tag">'+esc(x.c.tag)+'</span><span class="grow"><b>'+esc(x.c.name||'بدون نام')+'</b><div class="chips">'+(reproChip(x.info)||'')+'<span class="chip">'+esc(x.c.penName||'نامشخص')+'</span></div><div class="small">آخرین رکورد: '+fdate(x.record.date,true)+'</div></span><b class="num">'+fa(x.record.value)+' کیلو</b></a>').join('')+'</div>':'<div class="panel-box">'+emptyBox('دامی در این دسته نیست','با ثبت رکورد جدید شیر، فهرست به‌روزرسانی می‌شود.')+'</div>')+'<a class="btn" href="#milk">بازگشت به ثبت شیر</a></section>';
+}
 function normalizeSmsDigits(v){return String(v||'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d))}
 function parseArioMilkSms(raw){
   const t=normalizeSmsDigits(raw).replace(/٬/g,',');
@@ -930,8 +946,8 @@ function vMilk(){
     items.map(x=>'<tr><td><a href="#cow-'+x.c.id+'" style="color:var(--accent);font-weight:700">'+esc(x.c.tag)+'</a></td><td class="n">'+fa(x.record.value)+' کیلو</td><td>'+(reproChip(x.info)||'<span class="chip">ثبت نشده</span>')+'</td><td>'+fdate(x.record.date,true)+'</td></tr>').join('')+
     '</tbody></table></div>':'<div class="small">'+empty+'</div>';
   const yieldQuickHTML='<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 12px">'+
-    '<details class="home-fold"><summary><b>پرتولید</b><span class="chip ok">۵۰+ کیلو · '+fa(highYield.length)+'</span></summary><div class="home-fold-body">'+compactYieldList(highYield,'فعلاً گاوی با آخرین رکورد ۵۰ کیلو یا بیشتر نیست.')+'</div></details>'+
-    '<details class="home-fold"><summary><b>تولید پایین</b><span class="chip warn">زیر ۳۰ کیلو · '+fa(lowYield.length)+'</span></summary><div class="home-fold-body">'+compactYieldList(lowYield,'فعلاً گاوی با آخرین رکورد زیر ۳۰ کیلو نیست.')+'</div></details>'+
+    '<a class="panel-box pad" href="#yield-high" style="display:block;text-decoration:none"><b>پرتولید</b><div class="chip ok">۵۰+ کیلو · '+fa(highYield.length)+'</div><div class="small">مشاهده فهرست کامل</div></a>'+
+    '<a class="panel-box pad" href="#yield-low" style="display:block;text-decoration:none"><b>کم‌تولید</b><div class="chip warn">زیر ۳۰ کیلو · '+fa(lowYield.length)+'</div><div class="small">مشاهده فهرست کامل</div></a>'+
     '</div>';
   const d=S.ui.milkDate,rows=S.milk[d]?.rows||{};
   const all=activeCows().filter(c=>S.info[c.id].group==='milking').sort((a,b)=>String(a.tag).localeCompare(String(b.tag),'fa',{numeric:true}));
@@ -1013,8 +1029,8 @@ function vMoney(){
    <div class="small">هزینه درمان هر گاو و پرداخت به کارگران را در پرونده خودشان بنویسید؛ به‌صورت خودکار در جمع بالا حساب می‌شود و دوباره ثبتشان نکنید.</div></section>`}
 
 /* ---------- render ---------- */
-function route(){const h=location.hash.replace('#','');if(h.startsWith('cow-'))return{v:'cow',id:h.slice(4)};if(h.startsWith('worker-'))return{v:'worker',id:h.slice(7)};if(h.startsWith('rationpen-')){let n=h.slice(10);try{n=decodeURIComponent(n)}catch(e){}return{v:'rationPen',name:n}}if(h.startsWith('pen-')){let n=h.slice(4);try{n=decodeURIComponent(n)}catch(e){}return{v:'pen',name:n}}return{v:['herd','cows','pens','milk','staff','income','money','feed','more','reports','help','repro','cull','alerts','attention'].includes(h)?h:'home'}}
-const TITLES={income:'درآمدها',attention:'دام‌های نیازمند توجه',alerts:'مرکز هشدارها',home:'گاوداری زارع',herd:'آمار کل گله',cows:'گاوها',pens:'بهاربندها',pen:'گاوهای بهاربند',rationPen:'جزئیات جیره بهاربند',milk:'ثبت شیر',staff:'کارکنان',money:'مخارج',feed:'جیره و سودآوری',cow:'پرونده گاو',worker:'پرونده کارگر',more:'بیشتر',reports:'گزارش‌ها',help:'راهنما',repro:'تابلوی تلقیح',cull:'تلفات و حذف دام'};
+function route(){const h=location.hash.replace('#','');if(h.startsWith('cow-'))return{v:'cow',id:h.slice(4)};if(h==='yield-high'||h==='yield-low')return{v:'yield',kind:h==='yield-high'?'high':'low'};if(h.startsWith('worker-'))return{v:'worker',id:h.slice(7)};if(h.startsWith('rationpen-')){let n=h.slice(10);try{n=decodeURIComponent(n)}catch(e){}return{v:'rationPen',name:n}}if(h.startsWith('pen-')){let n=h.slice(4);try{n=decodeURIComponent(n)}catch(e){}return{v:'pen',name:n}}return{v:['herd','cows','pens','milk','staff','income','money','feed','more','reports','help','repro','cull','alerts','attention'].includes(h)?h:'home'}}
+const TITLES={income:'درآمدها',attention:'دام‌های نیازمند توجه',alerts:'مرکز هشدارها',home:'گاوداری زارع',herd:'آمار کل گله',cows:'گاوها',pens:'بهاربندها',pen:'گاوهای بهاربند',rationPen:'جزئیات جیره بهاربند',milk:'ثبت شیر',staff:'کارکنان',money:'مخارج',feed:'جیره و سودآوری',cow:'پرونده گاو',yield:'فهرست تولید شیر',worker:'پرونده کارگر',more:'بیشتر',reports:'گزارش‌ها',help:'راهنما',repro:'تابلوی تلقیح',cull:'تلفات و حذف دام'};
 const PAGE_ICONS={income:'coins',attention:'medical',alerts:'medical',home:'home',herd:'chart',cows:'herd',pens:'barn',pen:'herd',rationPen:'ration',milk:'milk',staff:'staff',money:'money',feed:'grain',cow:'herd',worker:'staff',more:'settings',reports:'chart',help:'file',repro:'dna',cull:'clipboard'};
 function render(){
   const r=route();
@@ -1026,7 +1042,7 @@ function render(){
   if(!need.every(k=>S.ready[k])){v.innerHTML=emptyBox(S.err?'خطا در بارگذاری اطلاعات':'در حال بارگذاری…',S.slow?'اتصال کند است. اطلاعات ممکن است کامل نباشد.':'');if(!S.err&&!S.slow)return}
   rebuild();
   const ban=S.canWrite===false?'<div class="banner">فقط اجازه مشاهده دارید. برای ثبت اطلاعات باید دسترسی «مشارکت‌کننده» بگیرید.</div>':'';
-  v.innerHTML=ban+(r.v==='home'?homeBanners():'')+({attention:vAttention,alerts:vAlerts,home:vHome,herd:vHerdCount,cows:vCows,pens:vPens,pen:()=>vPen(r.name),rationPen:()=>vRationPen(r.name),milk:vMilk,staff:vStaff,income:vIncome,money:vMoney,feed:vFeed,cow:()=>vCow(r.id),worker:()=>vWorker(r.id),more:vMore,reports:vReports,help:vHelp,repro:vRepro,cull:vCull})[r.v]();
+  v.innerHTML=ban+(r.v==='home'?homeBanners():'')+({attention:vAttention,alerts:vAlerts,home:vHome,herd:vHerdCount,cows:vCows,pens:vPens,pen:()=>vPen(r.name),rationPen:()=>vRationPen(r.name),milk:vMilk,staff:vStaff,income:vIncome,money:vMoney,feed:vFeed,cow:()=>vCow(r.id),yield:()=>vCowYield(r.kind),worker:()=>vWorker(r.id),more:vMore,reports:vReports,help:vHelp,repro:vRepro,cull:vCull})[r.v]();
   if(r.v==='cow')loadGallery(r.id);if(r.v==='more')fillStorage();
   applySectionOrdering(r.v);
 }
