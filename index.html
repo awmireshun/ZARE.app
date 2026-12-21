@@ -644,8 +644,8 @@ function cowFilterCount(k){
    return cowMatchesFilter(c,k);
  }).length;
 }
-function cowList(){
- const selected=S.ui.filters||[],q=S.ui.q.trim();
+function cowList(qOverride){
+ const selected=S.ui.filters||[],q=typeof qOverride==='string'?qOverride:S.ui.q.trim();
  const list=S.cows.filter(c=>{
    if(!cowMatchesSearch(c,q))return false;
    const groups=COW_FILTER_GROUPS;
@@ -1967,15 +1967,22 @@ function vRepro(){
   return `<section class="sec"><div class="panel-box pad"><div class="small">برنامه: تست اول روز ۳۵، تست دوم روز ۶۰ و تست سوم روز ۹۰ پس از تلقیح. پس از تأیید تست سوم، یادآوری شروع خشکی ۶۰ روزه و ورود به انتظار زایش ۲۰ روز مانده به زایمان ساخته می‌شود.</div><div class="btns" style="margin-top:10px"><button class="btn primary" data-act="quickEv" data-t="insem">+ ثبت تلقیح</button><button class="btn" data-act="remNew">+ یادآوری</button></div></div></section>
   <section class="sec"><h2>گاوها و وضعیت تلقیح</h2><div class="panel-box">${rows.length?rows.map(({c,i,ins,first,second,third})=>`<div class="row" style="align-items:flex-start"><div class="grow"><b>گاو ${esc(c.tag)}${c.name?` · ${esc(c.name)}`:''}</b><div class="small">آخرین تلقیح: ${ins?fdate(ins.date,true):'ثبت نشده'}${ins?.semen?` · اسپرم ${esc(ins.semen)}`:''}${ins?.tech?` · ${esc(ins.tech)}`:''}</div><div class="chips" style="margin-top:5px"><span class="chip info">تست ۱: ${result(first)}</span><span class="chip info">تست ۲: ${result(second)}</span><span class="chip ${third?.result==='pos'?'ok':'info'}">تست ۳: ${result(third)}</span>${i.repro==='pregnant'?'<span class="chip ok">آبستن</span>':i.repro==='inseminated'?'<span class="chip warn">در انتظار تست</span>':'<span class="chip">خالی</span>'}</div><div class="small">موعد تست‌ها: ${ins?`${fdate(addDays(ins.date,35),true)} · ${fdate(addDays(ins.date,60),true)} · ${fdate(addDays(ins.date,90),true)}`:'—'}<br>موعد زایمان: ${i.due?fdate(i.due,true):'—'} · شروع خشکی: ${i.dryDate?fdate(i.dryDate,true):'—'} · انتظار زایش: ${i.due?fdate(addDays(i.due,-20),true):'—'}</div></div><div class="btns" style="flex-direction:column"><button class="btn sm" data-act="quickEv" data-t="insem" data-id="${c.id}">تلقیح</button><button class="btn sm" data-act="quickEv" data-t="preg" data-id="${c.id}">تست</button><a class="btn sm" href="#cow-${c.id}">پرونده</a></div></div>`).join(''):emptyBox('دام ماده‌ای ثبت نشده','ابتدا دام ماده را در بخش گاوها ثبت کنید.')}</div></section>
   ${remSection()}`}
+function cowFilterPreview(){
+ const selected=S.ui.filters||[];
+ if(!selected.length)return '<div class="pad"><b>هنوز فیلتری انتخاب نشده</b><div class="small">برای نمایش فهرست، فقط یکی از فیلترها را انتخاب کن؛ لازم نیست فیلترهای دیگر را هم پر کنی.</div></div>';
+ return cowList('');
+}
 function vSearch(){
  return `<section class="sec"><h2>جست‌وجوی پیشرفته در کل گاوداری</h2>
  <input type="search" id="gq" inputmode="search" placeholder="نام، بیماری، کارگر، خوراک، رویداد یا عبارت موردنظر…" value="${esc(S.ui.gq||'')}" aria-label="جست‌وجوی پیشرفته">
  <div class="small" style="margin:7px 0 10px">برای جست‌وجوی عمومی در اطلاعات گاوداری از این قسمت استفاده کن؛ جست‌وجوی شماره دام در بخش گاوها قرار دارد.</div>
  <div class="panel-box" id="gres">${searchHTML()}</div></section>
  <section class="sec"><h2>فیلترهای پیشرفته دام</h2>
- <div class="small" style="margin:6px 0 10px">فیلترها را اینجا انتخاب کن؛ سپس در بخش گاوها فهرست دام‌های مطابق فیلتر را ببین. فیلترهای هر گروه با هم «یا» و گروه‌های مختلف با هم «و» می‌شوند.</div>
- <div class="btns" style="margin-bottom:10px"><button class="btn" data-act="clearCowFilters">پاک‌کردن همه فیلترها</button><a class="btn" href="#cows">مشاهده دام‌های فیلترشده</a></div>
- ${cowFilterGroups()}</section>`;
+ <div class="small" style="margin:6px 0 10px">با انتخاب هر فیلتر، فهرست دام‌های مطابق همان انتخاب همین‌جا نمایش داده می‌شود. انتخاب فیلترهای دیگر اجباری نیست؛ فیلترهای یک گروه با هم «یا» و گروه‌های مختلف با هم «و» هستند.</div>
+ <div class="btns" style="margin-bottom:10px"><button class="btn" data-act="clearCowFilters">پاک‌کردن همه فیلترها</button></div>
+ ${cowFilterGroups()}
+ <h3 style="margin:16px 0 8px">فهرست دام‌های مطابق فیلتر</h3>
+ <div class="panel-box" id="cowfilterresults">${cowFilterPreview()}</div></section>`;
 }
 function vMore(){
   const tabs=orderedTabs();
