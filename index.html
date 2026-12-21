@@ -1083,6 +1083,10 @@ async function syncCalvingRecord(mother,calf,date,existingEvent=null){
   if(!mother||!calf||!date)return false;
   const prior=existingEvent||S.events.find(e=>e.type==='calving'&&e.cowId===mother.id&&((e.calfId&&e.calfId===calf.id)||(!e.calfId&&deathNumNorm(e.calfTag)===deathNumNorm(calf.tag))));
   const eventId=prior?.id||newId('events');
+  if(prior?.calfId&&prior.calfId!==calf.id){
+    const previousCalf=S.cows.find(x=>x.id===prior.calfId);
+    if(previousCalf&&previousCalf.motherId===mother.id)await put('cows',previousCalf.id,{...previousCalf,motherId:'',dam:''});
+  }
   const record={...(prior||{}),cowId:mother.id,type:'calving',date,time:prior?.time||nowT(),sex:calf.sex==='m'?'m':'f',calfStatus:'alive',calfTag:calf.tag,calfId:calf.id,calvingNo:prior?.calvingNo||((S.info[mother.id]?.calvings||0)+1),note:prior?.note||'ثبت هم‌زمان از شناسنامه گوساله',createdAt:prior?.createdAt||Date.now()};
   await put('events',eventId,record);
   await put('cows',mother.id,{...mother,group:'milking',lastCalvingDate:date});
