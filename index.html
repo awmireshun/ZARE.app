@@ -343,6 +343,7 @@ function cowInfo(cow){
  let group=cow.group||'milking';
  const stateEvents=ev.filter(e=>['calving','dry'].includes(e.type)&&isISODate(e.date));
  if(stateEvents.length&&group!=='bull'){const latest=stateEvents[stateEvents.length-1];group=latest.type==='calving'?'milking':'dry'}
+ const manualGroupAt=Number(cow.manualGroupAt||0),latestGroupEvent=stateEvents.reduce((m,e)=>Math.max(m,Number(e.createdAt||0)),0);if(manualGroupAt>=latestGroupEvent&&manualGroupAt>0)group=cow.group||group;
  // Determine reproductive eligibility from the resolved current group, matching the legacy engine.
  const female=cow.sex!=='m'&&group!=='bull'&&group!=='calf';
  const info={cow,ev,group,female,lastCalving:lc,lastAbortion:abortion,flags:[],dim:null,repro:null,due:null,gest:null,calvings:(Number(cow.priorCalvings)||0)+ofType('calving').length};
@@ -381,6 +382,8 @@ function cowInfo(cow){
    else info.repro='open';
   }
  }
+ const manualAt=Number(cow.manualReproAt||0),latestReproEvent=ev.filter(e=>['insem','preg'].includes(e.type)).reduce((m,e)=>Math.max(m,Number(e.createdAt||0)),0);
+ if(cow.manualRepro&&cow.manualRepro!=='auto'&&manualAt>=latestReproEvent&&female){info.repro=cow.manualRepro;if(cow.manualRepro!=='pregnant'){info.gest=null;info.due=null;info.dryDate=null}if(cow.manualRepro==='inseminated'&&!info.lastInsem)info.sinceIns=null}
  const F=(sev,text)=>info.flags.push({sev,text});
  ev.filter(e=>e.type==='treatment'&&e.done===false).forEach(e=>F('crit',`در درمان: ${e.disease||'بیماری ثبت‌نشده'} (از ${fdate(e.date)})`));
  info.sick=ev.some(e=>e.type==='treatment'&&e.done===false);
@@ -792,6 +795,24 @@ function openTransferSheet(id){
     return true
   }});
 }
+async function exportOneCowBackup(cowId){
+ const cow=S.cows.find(x=>x.id===cowId);if(!cow)return;
+ const data={cow,events:S.events.filter(e=>e.cowId===cowId||e.calfId===cowId),reminders:S.rem.filter(r=>r.cowId===cowId),milk:Object.entries(S.milk).map(([date,row])=>({date,row:row?.rows?.[cowId]})).filter(x=>x.row!==undefined),photos:(await S.db.collection('photos').where('cowId','==',cowId).get()).docs.map(d=>({id:d.id,...d.data()}))};
+ const name='ZARE-cow-'+String(cow.tag).replace(/[^\\w-]/g,'_')+'-'+today()+'.json',file=new File([JSON.stringify({app:'ZARE-COW',schema:1,exportedAt:new Date().toISOString(),data},null,2)],name,{type:'application/json'});
+ if(navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({files:[file],title:'بکاپ گاو '+cow.tag});else{const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}toast('بکاپ گاو آماده شد.');
+}
+function openCowBackup(cowId){const cow=S.cows.find(x=>x.id===cowId);if(!cow)return;const html='<div class="form"><div class="small">بکاپ شامل شناسنامه، رویدادها، یادآوری‌ها، رکوردهای شیر و عکس‌های همین دام است.</div><button class="btn primary" data-act="cowBkExport" data-id="'+esc(cowId)+'">دریافت بکاپ این دام</button><label class="field">انتخاب فایل بکاپ برای بازیابی<input id="cowBkFile" type="file" accept=".json,application/json"></label><div id="cowBkResult" class="small">بازیابی فقط روی همین دام انجام می‌شود و اطلاعات دام‌های دیگر دست‌نخورده می‌ماند.</div></div>';openSheet('بکاپ و بازیابی · دام '+cow.tag,html,{noFocus:true})}
+async function applyCowBackup(){
+ const p=S.pendingCowBk;if(!p)return;const d=p.data,c=d.cow,existing=S.cows.find(x=>x.id===c.id),duplicate=S.cows.find(x=>deathNumNorm(x.tag)===deathNumNorm(c.tag)&&x.id!==c.id);
+ if(duplicate){toast('این شماره گوش با شناسه دیگری در گله وجود دارد؛ بازیابی متوقف شد.');return}
+ for(const e of d.events||[]){const old=S.events.find(x=>x.id===e.id);if(old&&old.cowId!==e.cowId&&old.calfId!==c.id){toast('شناسه یکی از رویدادها متعلق به دام دیگری است؛ بازیابی متوقف شد.');return}}
+ for(const r of d.reminders||[]){const old=S.rem.find(x=>x.id===r.id);if(old&&old.cowId!==c.id){toast('شناسه یادآوری متعلق به دام دیگری است؛ بازیابی متوقف شد.');return}}
+ for(const ph of d.photos||[]){const old=LocalDB.all('photos').get(ph.id);if(old&&old.cowId!==c.id){toast('شناسه یکی از عکس‌ها متعلق به دام دیگری است؛ بازیابی متوقف شد.');return}}
+ if(!existing&&!window.confirm('این دام در گله نیست. پرونده آن با شماره '+c.tag+' اضافه شود؟'))return;
+ await LocalDB.snapPut('pre-'+Date.now(),await buildBackup());await put('cows',c.id,c);for(const e of d.events||[])await put('events',e.id,e);for(const r of d.reminders||[])await put('reminders',r.id,r);
+ for(const m of d.milk||[]){const cur=S.milk[m.date]||{date:m.date,rows:{}};await put('milk',m.date,{...cur,rows:{...(cur.rows||{}),[c.id]:m.row}})}
+ for(const ph of d.photos||[]){if(!LocalDB.all('photos').has(ph.id))await put('photos',ph.id,ph)}S.pendingCowBk=null;closeSheet();toast('بکاپ همین دام بازیابی شد؛ اطلاعات دام‌های دیگر تغییر نکرد.');
+}
 function vCow(id){
   const c=S.cows.find(x=>x.id===id);
   if(!c)return `<a class="btn" href="#cows">بازگشت به گاوها</a>`+emptyBox('این گاو پیدا نشد','ممکن است حذف شده باشد.');
@@ -811,7 +832,7 @@ function vCow(id){
   const motherSummary=c.sex!=='m'&&c.group!=='calf'?'<section class="sec"><h2>خلاصه زایش و گوساله‌ها</h2><div class="facts">'+fact('تعداد کل زایمان‌ها',fa(i.calvings)+' بار')+fact('تعداد سقط‌ها',fa(i.ev.filter(e=>e.type==='abortion').length)+' بار')+fact('دوره شیردهی فعلی',i.group==='milking'&&i.dim!=null?fa(i.dim)+' روز':'در حال حاضر شیرده نیست')+fact('تعداد گوساله‌های ثبت‌شده',fa(motherCalves.length))+'</div><div class="panel-box" style="margin-top:8px">'+(calfRows.length?calfRows.map(x=>'<div class="row"><span class="grow"><b>شماره گوساله: '+esc(x.tag)+'</b><div class="small">'+(x.date?'تولد: '+fdate(x.date,true):'تاریخ تولد ثبت نشده')+'</div></span>'+(x.calf?'<a class="btn sm" href="#cow-'+x.calf.id+'">شناسنامه گوساله</a>':'<span class="chip info">فقط رویداد زایمان</span>')+'</div>').join(''):emptyBox('گوساله‌ای ثبت نشده','با ثبت زایمان یا ثبت گوساله، شماره‌ها اینجا نمایش داده می‌شوند.'))+'</div></section>':'';
   const tabs=[['overview','نمای کلی','file'],['health','سلامت و درمان','medical'],['repro','تولیدمثل','dna'],['milk','مشخصات تولید','milk'],['history','سوابق','clipboard']];
   const tabbar=`<nav class="cow-tabs" aria-label="بخش‌های پرونده">${tabs.map(([k,n,ic])=>`<button class="cow-tab ${tab===k?'active':''}" data-act="cowTab" data-k="${k}" aria-pressed="${tab===k}"><span>${appIcon(ic)}</span><small>${n}</small></button>`).join('')}</nav>`;
-  const identity=`<section class="sec"><div class="cow-profile panel-box pad">${IMGOK(c.thumb)?`<img src="${c.thumb}" alt="عکس ${c.group==='calf'?'گوساله':'دام'}" style="width:68px;height:68px;object-fit:cover;border-radius:14px;border:1px solid var(--line)">`:''}<div class="cow-profile-tag">${esc(c.tag)}</div><div class="grow"><h2>${esc(c.name||'بدون نام')}</h2><div class="chips">${chipsOf(i)}${c.out?`<span class="chip crit">خارج شده${c.outReason?`: ${esc(c.outReason)}`:''}</span>`:''}</div><div class="small">${esc(c.breed||'نژاد ثبت نشده')} · ${esc(c.penName||'تخصیص‌نیافته')}</div></div></div><div class="btns" style="margin-top:9px"><a class="btn sm" href="#cows">← فهرست گاوها</a><button class="btn sm" data-act="editCow" data-id="${id}">ویرایش مشخصات</button><button class="btn sm" data-act="summary" data-id="${id}">خلاصه برای ارسال</button></div></section>${tabbar}`;
+  const identity=`<section class="sec"><div class="cow-profile panel-box pad">${IMGOK(c.thumb)?`<img src="${c.thumb}" alt="عکس ${c.group==='calf'?'گوساله':'دام'}" style="width:68px;height:68px;object-fit:cover;border-radius:14px;border:1px solid var(--line)">`:''}<div class="cow-profile-tag">${esc(c.tag)}</div><div class="grow"><h2>${esc(c.name||'بدون نام')}</h2><div class="chips">${chipsOf(i)}${c.out?`<span class="chip crit">خارج شده${c.outReason?`: ${esc(c.outReason)}`:''}</span>`:''}</div><div class="small">${esc(c.breed||'نژاد ثبت نشده')} · ${esc(c.penName||'تخصیص‌نیافته')}</div></div></div><div class="btns" style="margin-top:9px"><a class="btn sm" href="#cows">← فهرست گاوها</a><button class="btn sm" data-act="editCow" data-id="${id}">ویرایش مشخصات</button><button class="btn sm" data-act="cowBackup" data-id="${id}">بکاپ دام</button><button class="btn sm" data-act="summary" data-id="${id}">خلاصه برای ارسال</button></div></section>${tabbar}`;
   let body='';
   if(tab==='overview'){
     body=`<section class="sec"><h2>${c.group==='calf'?'شناسنامه گوساله':'شناسنامه دام'} <button class="btn sm" data-act="addPhoto">+ افزودن ${c.group==='calf'?'عکس گوساله':'عکس'}</button></h2><div class="panel-box"><div id="gal" class="gal"><span class="small">در حال بارگذاری عکس‌ها…</span></div><div class="facts" style="border:0;border-top:1px solid var(--line);border-radius:0">${[['شماره گوش',c.tag],['نام',c.name],['جنس',c.sex==='m'?'نر':'ماده'],['تاریخ تولد',c.birth?fdate(c.birth,true):''],['سن',ageOf(c.birth)],['نژاد',c.breed],['پدر (اسپرم)',c.sire],['شماره مادر',c.dam],['پلاک ملی',c.nid],['منشأ',c.origin==='bought'?'خریداری‌شده':'متولد گله'],['قیمت خرید',c.buyPrice?money(c.buyPrice):'']].map(([l,v])=>`<div class="fact"><span>${l}</span><b>${v?esc(v):'—'}</b></div>`).join('')}</div></div>${c.group==='calf'&&c.motherId&&S.cows.some(x=>x.id===c.motherId)?`<a class="btn sm" href="#cow-${c.motherId}">مشاهده پرونده مادر · ${esc(c.dam||S.cows.find(x=>x.id===c.motherId)?.tag||'')}</a>`:''}<input type="file" id="photoIn" accept="image/*" hidden></section>
@@ -1181,7 +1202,7 @@ function cowForm(c){c=c||{};
    <div class="two">${fld('پلاک ملی / شماره شناسنامه',inp('f_nid',c.nid,'','dir="ltr"'))}${fld('منشأ',sel('f_origin',[['born','متولد گله'],['bought','خریداری‌شده']],c.origin||'born'))}</div>
    ${fld('قیمت خرید (تومان، اگر خریداری شده)',inp('f_buy',c.buyPrice?pd(c.buyPrice):'','','inputmode="numeric" dir="ltr"'))}
    <div id="reproductiveFields"${(c.group==='calf'||c.sex==='m')?' hidden':''}>
-   ${fld('تعداد کل زایش‌ها',inp('f_priorCalvings',pd(totalCalvings),'مثلاً ۳','inputmode="numeric" dir="ltr"'))}
+   ${fld('تعداد کل زایش‌ها',inp('f_priorCalvings',pd(totalCalvings),'مثلاً ۳','inputmode="numeric" dir="ltr"'))}${c.id?fld('وضعیت تولیدمثل (اصلاح دستی)',sel('f_manualRepro',[['auto','محاسبه از سوابق'],['open','خالی'],['inseminated','تلقیح‌شده'],['pregnant','آبستن']],c.manualRepro||'auto')):''}
    <label class="check"><input type="checkbox" id="f_hlc"${lastCalvingDate?' checked':''}> تاریخ آخرین زایش را می‌دانم</label>${dateField('f_lastCalving',lastCalvingDate||today())}
    </div>
    ${fld('انتخاب بهاربند',sel('f_penSelect',[['','انتخاب بهاربند'],...penNames().filter(n=>n!=='بدون بهاربند').map(n=>[n,n])],c.penName||''))}
@@ -1220,7 +1241,7 @@ function openCowSheet(c){
     if(enteredCalvings<recordedCalvings){toast('تعداد زایش نمی‌تواند کمتر از زایش‌های ثبت‌شده باشد.');return false}
     const calfBirth=$('#f_hb').checked?dval('f_birth'):(val('f_group')==='calf'?dval('f_birth'):'');
     if(val('f_group')==='calf'&&val('f_dam')&&!calfBirth){toast('برای اتصال گوساله به مادر، تاریخ تولد را مشخص کن.');return false}
-    const pickedMother=selectedCowLookup('damCowLookup');const damTyped=val('f_dam');const exactMother=damTyped?activeCows().find(x=>deathNumNorm(x.tag)===deathNumNorm(damTyped)):null;if(exactMother&&!pickedMother){toast('مشخصات مادر را از فهرست انتخاب و سپس تأیید کن.');return false}const savedGroup=val('f_group');const savedCow={...(c||{}),tag,name:val('f_name')||tag,group:savedGroup,sex:val('f_sex'),milkingClass:val('f_milkingClass'),note:val('f_note'),breed:val('f_breed')||c?.breed||'',sire:val('f_sire'),dam:pickedMother?.tag||damTyped,motherId:savedGroup==='calf'?(pickedMother?.id||exactMother?.id||''):(c?.motherId||''),nid:val('f_nid'),origin:val('f_origin'),buyPrice:toNum(val('f_buy'),true),priorCalvings:enteredCalvings-recordedCalvings,lastCalvingDate:$('#f_hlc').checked?dval('f_lastCalving'):'',penName:assignedPen,birth:calfBirth,createdAt:c?.createdAt||Date.now(),
+    const pickedMother=selectedCowLookup('damCowLookup');const damTyped=val('f_dam');const exactMother=damTyped?activeCows().find(x=>deathNumNorm(x.tag)===deathNumNorm(damTyped)):null;if(exactMother&&!pickedMother){toast('مشخصات مادر را از فهرست انتخاب و سپس تأیید کن.');return false}const savedGroup=val('f_group');const savedCow={...(c||{}),tag,name:val('f_name')||tag,group:savedGroup,sex:val('f_sex'),milkingClass:val('f_milkingClass'),note:val('f_note'),breed:val('f_breed')||c?.breed||'',sire:val('f_sire'),dam:pickedMother?.tag||damTyped,motherId:savedGroup==='calf'?(pickedMother?.id||exactMother?.id||''):(c?.motherId||''),nid:val('f_nid'),origin:val('f_origin'),buyPrice:toNum(val('f_buy'),true),priorCalvings:enteredCalvings-recordedCalvings,manualGroupAt:c&&val('f_group')!==(c.group||'milking')?Date.now():(c?.manualGroupAt||0),manualRepro:c?val('f_manualRepro')||'auto':'auto',manualReproAt:c&&val('f_manualRepro')!==(c.manualRepro||'auto')?Date.now():(c.manualReproAt||0),lastCalvingDate:$('#f_hlc').checked?dval('f_lastCalving'):'',penName:assignedPen,birth:calfBirth,createdAt:c?.createdAt||Date.now(),
       ...(c?{out:!!$('#f_out')?.checked,outReason:val('f_reason')}:{out:false})};
     await put('cows',id,savedCow);
     if(assignedPen&&!penNames().includes(assignedPen))await put('settings','main',{...S.set,pens:[...penNames(),assignedPen]});
@@ -1700,6 +1721,9 @@ document.addEventListener('click',async e=>{
     case 'deathFind':findDeathCow();break;
     case 'deathProfile':{closeSheet();location.hash='#cow-'+b.dataset.id;break}
     case 'editCow':openCowSheet(S.cows.find(c=>c.id===id));break;
+    case 'cowBackup':openCowBackup(id);break;
+    case 'cowBkExport':await exportOneCowBackup(id);break;
+    case 'cowBkApply':if(!b.dataset.armed){b.dataset.armed='1';b.textContent='تأیید نهایی؛ فقط همین دام بازیابی شود'}else await applyCowBackup();break;
     case 'transferCow':openTransferSheet(id);break;
     case 'dryDone':{const i=S.info[id];if(!i||i.cow.out||i.group!=='milking'||i.repro!=='pregnant')break;if(!window.confirm('خشکی دام '+i.cow.tag+' با تاریخ امروز ثبت شود؟'))break;await put('events',newId('events'),{cowId:id,type:'dry',date:today(),time:nowT(),note:'ثبت از فهرست نیازمند خشکی',createdAt:Date.now()});toast('خشکی ثبت شد.');break}
     case 'newEv':openEvSheet(b.dataset.t,id);break;
@@ -1944,7 +1968,7 @@ async function shareBackup(){
     S.lastBackup=Date.now();await LocalDB.metaSet('lastBackup',S.lastBackup);toast('فایل پشتیبان آماده شد.');schedule()}
   catch(e){if(e&&e.name==='AbortError')return;toast('ساخت فایل ممکن نشد. از «کپی متن پشتیبان» استفاده کنید.')}}
 document.addEventListener('change',async e=>{
-  if(e.target.id==='bkFile'&&e.target.files[0]){
+  if(e.target.id==='cowBkFile'&&e.target.files[0]){try{const o=JSON.parse(await e.target.files[0].text());if(o?.app!=='ZARE-COW'||o.schema!==1||!o.data?.cow?.id||!Array.isArray(o.data.events)||!Array.isArray(o.data.reminders)||!Array.isArray(o.data.milk)||!Array.isArray(o.data.photos))throw new Error('bad');S.pendingCowBk=o;$('#cowBkResult').innerHTML='<div class="banner">فایل معتبر است · دام '+esc(o.data.cow.tag)+' · '+fa(o.data.events.length)+' رویداد · '+fa(o.data.photos.length)+' عکس</div><button class="btn danger" data-act="cowBkApply">مرحله اول تأیید بازیابی</button>'}catch(_){S.pendingCowBk=null;$('#cowBkResult').textContent='فایل بکاپ این دام معتبر نیست.'}e.target.value='';return}if(e.target.id==='bkFile'&&e.target.files[0]){
     try{$('#bkText').value=await e.target.files[0].text()}catch(_){toast('خواندن فایل ممکن نشد.');return}
     document.querySelector('[data-act=bkCheck]')?.click()}});
 
