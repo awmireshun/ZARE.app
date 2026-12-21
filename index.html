@@ -373,8 +373,13 @@ function remActive(r){
  if(r.done)return false;
  if(!r.cowId)return true;
  const i=S.info[r.cowId];if(!i||i.cow.out)return false;
- if(!r.auto)return true;
  const ins=i.lastInsem, cycle=i.repro==='pregnant'||i.repro==='inseminated';
+ const reproReminder=['insem','preg','dry'].includes(r.kind)||/آبستنی|انتظار زایش|زایش|زایمان|فحلی برگشتی/.test(r.title||'');
+ if(reproReminder&&i.lastCalving){
+   if(r.date<=i.lastCalving.date)return false;
+   if(ins&&ins.date<i.lastCalving.date)return false;
+ }
+ if(!r.auto)return true;
  if(r.kind==='insem')return i.repro==='open'&&(!i.lastCalving||r.date>i.lastCalving.date)&&(!ins||r.date>ins.date);
  if(r.kind==='preg'){
  if(!cycle||!ins||r.date<ins.date)return false;
@@ -426,10 +431,21 @@ function reproductiveActionLists(){
  const tests=[];
  infos.forEach(i=>{
    if(!i.lastInsem||i.repro==='open')return;
-   const done=i.ev.filter(e=>e.type==='preg'&&e.date>=i.lastInsem.date);
+   const done=i.ev.filter(e=>e.type==='preg'&&e.date>=i.lastInsem.date&&(!i.lastCalving||e.date>i.lastCalving.date))
+     .slice().sort((a,b)=>a.date.localeCompare(b.date)||(a.createdAt||0)-(b.createdAt||0));
+   const normStage=x=>x==='confirm'?'second':x||'first';
+   const latest=done[done.length-1];
+   if(latest&&latest.result==='uncertain'){
+     const due=addDays(latest.date,7),left=diff(due,t);
+     if(left<=7)tests.push({i,stage:'تکرار تست '+(normStage(latest.stage)==='second'?'دوم':normStage(latest.stage)==='third'?'سوم':'اول'),due,left});
+     return;
+   }
    const stages=[{key:'first',day:35,label:'تست اول'},{key:'second',day:60,label:'تست دوم'},{key:'third',day:90,label:'تست سوم'}];
-   const missing=stages.find(st=>!done.some(e=>st.key==='first'?(!e.stage||e.stage==='first'):(e.stage===st.key||(st.key==='second'&&e.stage==='confirm'))));
-   if(missing){const due=addDays(i.lastInsem.date,missing.day),left=diff(due,t);if(left<=7)tests.push({i,stage:missing.label,due,left});}
+   const missing=stages.find(st=>!done.some(e=>normStage(e.stage)===st.key&&e.result!=='uncertain'));
+   if(missing){
+     const due=addDays(i.lastInsem.date,missing.day),left=diff(due,t);
+     if(left<=7)tests.push({i,stage:missing.label,due,left});
+   }
  });
  tests.sort((a,b)=>a.left-b.left);
  const treatments=infos.flatMap(i=>i.ev.filter(e=>e.type==='treatment'&&e.done===false).map(e=>({i,e}))).sort((a,b)=>a.e.date.localeCompare(b.e.date));
