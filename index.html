@@ -451,7 +451,12 @@ function reproductiveActionLists(){
  '<h3>درمان‌های ناتمام <span class="chip">'+fa(treatments.length)+'</span></h3>'+treatmentHTML+
  '<div class="small">خشکی و زایمان بر اساس تاریخ‌های محاسبه‌شده از تلقیح ثبت‌شده‌اند. تست‌ها در روزهای ۳۵، ۶۰ و ۹۰ بررسی می‌شوند و فقط موعدهای رسیده یا تا ۷ روز آینده نمایش داده می‌شوند. درمان ناتمام یعنی رکورد درمانی که هنوز به‌عنوان انجام‌شده علامت نخورده است.</div></div></details>';
 }
-function vAttention(){return '<section class="sec"><h2>فهرست‌های نیازمند پیگیری</h2>'+reproductiveActionLists()+'</section>'+milkThresholdReports()+milkReviewReports()+vAlerts();}
+function todayRemindersSection(){
+ const t=today(),nk=nowKey(),items=S.rem.filter(r=>remActive(r)&&r.date<=t).sort((a,b)=>remKey(a)<remKey(b)?-1:1);
+ const rows=items.map(r=>{const c=S.cows.find(x=>x.id===r.cowId),over=remKey(r)<nk;return '<div class="row"><button class="grow" style="all:unset;cursor:pointer;display:block;min-width:0;flex:1" data-act="remEdit" data-id="'+esc(r.id)+'"><b>'+esc(r.title)+'</b><div class="small">'+(c?'گاو '+esc(c.tag)+' · ':'')+fdate(r.date,true)+' · ساعت '+pd(r.time||'08:00')+'</div></button><span class="chip '+(over?'crit':'warn')+'">'+(over?'عقب‌افتاده':'امروز')+'</span><button class="btn sm primary" data-act="remDone" data-id="'+esc(r.id)+'">انجام شد</button></div>'}).join('');
+ return '<section class="sec"><h2>نیازمند اقدام امروز <span class="chip '+(items.length?'warn':'info')+'">'+fa(items.length)+'</span></h2><div class="panel-box">'+(rows||emptyBox('اقدامی برای امروز ندارید','یادآوری‌های موعدرسیده اینجا نمایش داده می‌شوند.'))+'</div><div class="small">این عدد با شمارنده صفحه اصلی یکسان است و یادآوری‌های عقب‌افتاده و موعد امروز را شامل می‌شود.</div></section>';
+}
+function vAttention(){return todayRemindersSection()+'<section class="sec"><h2>فهرست‌های نیازمند پیگیری</h2>'+reproductiveActionLists()+'</section>'+milkThresholdReports()+milkReviewReports()+vAlerts();}
 function vHome(){
  const t=today(),cows=activeCows(),infos=cows.map(c=>S.info[c.id]);
  const count=g=>infos.filter(i=>i.group===g).length,milking=count('milking'),dry=count('dry'),heifer=count('heifer'),other=count('calf')+count('bull');
@@ -495,7 +500,7 @@ function vHome(){
  '<a class="z-attention-card" href="#alerts"><span class="z-attention-icon">'+appIcon('bell')+'</span><span class="grow"><b>مرکز هوشمند هشدارها</b><small>'+fa(alerts.length)+' هشدار دام · '+fa(due)+' یادآوری موعدرسیده</small></span><span class="z-attention-arrow">‹</span></a>'+
  '<a class="z-attention-card" href="#attention"><span class="z-attention-icon">'+appIcon('medical')+'</span><span class="grow"><b>دام‌های نیازمند توجه</b><small>شیر، خشکی، تلقیح، زایمان و درمان</small></span><span class="z-attention-arrow">‹</span></a>'+
  '<div class="panel-box"><h3>هشدارهای مهم و فوری</h3>'+ (alerts.filter(x=>x.f.sev==='crit'||x.f.sev==='warn'||x.f.sev==='heat').slice(0,6).map(({i,f})=>'<a class="alert '+f.sev+'" href="#cow-'+esc(i.cow.id)+'"><span class="tag">'+esc(i.cow.tag)+'</span><span class="grow">'+esc(f.text)+'</span></a>').join('')||'<div class="pad small">هشدار مهمی ثبت نشده</div>')+'<a class="row" href="#attention"><span class="grow">مشاهده همه موارد پیگیری</span>‹</a></div>'+
- '<div class="z-rem-summary"><div><b>'+fa(upcoming)+'</b><small>یادآوری ۷ روز آینده</small></div><div><b>'+fa(due)+'</b><small>نیازمند اقدام امروز</small></div><div><b>'+fa(sick)+'</b><small>دام بیمار</small></div></div>'+
+ '<div class="z-rem-summary"><a href="#attention"><b>'+fa(upcoming)+'</b><small>یادآوری ۷ روز آینده</small></a><a href="#attention"><b>'+fa(due)+'</b><small>نیازمند اقدام امروز</small></a><a href="#attention"><b>'+fa(sick)+'</b><small>دام بیمار</small></a></div>'+
 
  '<details class="home-fold"><summary><span>'+appIcon('clipboard')+'</span><b>یادآوری‌ها و برنامه‌ها</b><span class="chip">'+fa(due+upcoming)+'</span></summary><div class="home-fold-body">'+remSection()+'</div></details></section>'+
  '<section class="sec z-insight-section"><div class="z-section-head"><div><h3>نبض امروز دامداری</h3><p>خلاصه هوشمند اطلاعات ثبت‌شده</p></div></div><div class="z-kpi-grid">'+
