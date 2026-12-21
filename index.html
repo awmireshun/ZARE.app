@@ -1023,6 +1023,20 @@ function cowForm(c){c=c||{};
    <div class="small">اگر نام جدید وارد کنید، هنگام ذخیره گاو، بهاربند هم ثبت و برای دام‌های بعدی قابل انتخاب می‌شود.</div>
    ${fld('یادداشت',`<textarea id="f_note">${esc(c.note||'')}</textarea>`)}
    ${c.id?`<label class="check"><input type="checkbox" id="f_out"${c.out?' checked':''}> از گله خارج شده (فروش، تلف، ...)</label>${fld('دلیل خروج',inp('f_reason',c.outReason,'مثلاً فروخته شد'))}`:''}</div>`}
+async function syncCalvingRecord(mother,calf,date,existingEvent=null){
+  if(!mother||!calf||!date)return false;
+  const prior=existingEvent||S.events.find(e=>e.type==='calving'&&e.cowId===mother.id&&e.date===date&&((e.calfId&&e.calfId===calf.id)||(!e.calfId&&e.calfTag===calf.tag)));
+  const eventId=prior?.id||newId('events');
+  const record={...(prior||{}),cowId:mother.id,type:'calving',date,time:prior?.time||nowT(),sex:calf.sex==='m'?'m':'f',calfStatus:'alive',calfTag:calf.tag,calfId:calf.id,calvingNo:prior?.calvingNo||((S.info[mother.id]?.calvings||0)+1),note:prior?.note||'ثبت هم‌زمان از شناسنامه گوساله',createdAt:prior?.createdAt||Date.now()};
+  await put('events',eventId,record);
+  await put('cows',mother.id,{...mother,group:'milking',lastCalvingDate:date});
+  await put('cows',calf.id,{...calf,group:'calf',motherId:mother.id,dam:mother.tag,birth:date});
+  for(const rem of S.rem.filter(r=>r.cowId===mother.id&&!r.done&&(r.kind==='preg'||r.kind==='dry'||r.kind==='insem'||/آبستنی|انتظار زایش|زایش|زایمان|فحلی برگشتی/.test(r.title||'')))){
+    await put('reminders',rem.id,{...rem,done:true,doneAt:Date.now(),doneReason:'زایمان ثبت شد'});
+  }
+  if(!prior)await autoRem(record);
+  return true;
+}
 function openCowSheet(c){
   openSheet(c?'ویرایش مشخصات':'گاو جدید',cowForm(c),{onSave:async()=>{
     const tag=val('f_tag');if(!tag){toast('شماره گوش را بنویسید.');return false}
@@ -1032,9 +1046,17 @@ function openCowSheet(c){
     const enteredCalvings=Math.max(0,Math.floor(toNum(val('f_priorCalvings'))));
     const recordedCalvings=c?(S.evBy[c.id]||[]).filter(e=>e.type==='calving').length:0;
     if(enteredCalvings<recordedCalvings){toast('تعداد زایش نمی‌تواند کمتر از زایش‌های ثبت‌شده باشد.');return false}
-    await put('cows',id,{...(c||{}),tag,name:val('f_name')||tag,group:val('f_group'),sex:val('f_sex'),milkingClass:val('f_milkingClass'),note:val('f_note'),breed:val('f_breed')||c?.breed||'',sire:val('f_sire'),dam:val('f_dam'),nid:val('f_nid'),origin:val('f_origin'),buyPrice:toNum(val('f_buy'),true),priorCalvings:enteredCalvings-recordedCalvings,lastCalvingDate:$('#f_hlc').checked?dval('f_lastCalving'):'',penName:assignedPen,birth:$('#f_hb').checked?dval('f_birth'):'',createdAt:c?.createdAt||Date.now(),
-      ...(c?{out:!!$('#f_out')?.checked,outReason:val('f_reason')}:{out:false})});
+    const calfBirth=$('#f_hb').checked?dval('f_birth'):(val('f_group')==='calf'?dval('f_birth'):'');
+    if(val('f_group')==='calf'&&val('f_dam')&&!calfBirth){toast('برای اتصال گوساله به مادر، تاریخ تولد را مشخص کن.');return false}
+    const savedCow={...(c||{}),tag,name:val('f_name')||tag,group:val('f_group'),sex:val('f_sex'),milkingClass:val('f_milkingClass'),note:val('f_note'),breed:val('f_breed')||c?.breed||'',sire:val('f_sire'),dam:val('f_dam'),nid:val('f_nid'),origin:val('f_origin'),buyPrice:toNum(val('f_buy'),true),priorCalvings:enteredCalvings-recordedCalvings,lastCalvingDate:$('#f_hlc').checked?dval('f_lastCalving'):'',penName:assignedPen,birth:calfBirth,createdAt:c?.createdAt||Date.now(),
+      ...(c?{out:!!$('#f_out')?.checked,outReason:val('f_reason')}:{out:false})};
+    await put('cows',id,savedCow);
     if(assignedPen&&!penNames().includes(assignedPen))await put('settings','main',{...S.set,pens:[...penNames(),assignedPen]});
+    if(savedCow.group==='calf'&&savedCow.dam&&savedCow.birth){
+      const mother=S.cows.find(x=>!x.out&&x.sex!=='m'&&x.group!=='calf'&&deathNumNorm(x.tag)===deathNumNorm(savedCow.dam));
+      if(mother)await syncCalvingRecord(mother,savedCow,savedCow.birth);
+      else toast('گوساله ذخیره شد؛ مادر با این شماره پیدا نشد، شماره مادر را بررسی کن.');
+    }
     if(!c)location.hash='#cow-'+id;return true},
    onDelete:c?async()=>{for(const e of (S.evBy[c.id]||[]))await del('events',e.id);await del('cows',c.id);location.hash='#cows';return true}:null})}
 
@@ -1069,9 +1091,27 @@ function openEvSheet(type,cowId,e,opts={}){
     if(type==='treatment'){d.disease=val('f_dis');d.drug=val('f_drug');d.vet=val('f_vet');d.cost=toNum(val('f_cost'),true);d.withdraw=Math.round(toNum(val('f_wd')));d.done=!!$('#f_done').checked}
     if(type==='insem'){d.semen=val('f_semen');d.tech=val('f_tech')}
     if(type==='preg'){d.result=val('f_res');d.stage=val('f_stage')||'first';d.method=val('f_method')||'ultrasound'}
-    if(type==='calving'){const m=S.cows.find(c=>c.id===cid);let calf=d.calfId?S.cows.find(c=>c.id===d.calfId):S.cows.find(c=>c.motherId===cid&&c.tag===d.calfTag);if(d.calfStatus==='alive'&&d.sex!=='x'&&d.calfTag){if(!calf&&S.cows.some(c=>c.tag===d.calfTag)){toast('شماره گوساله قبلاً برای دام دیگری ثبت شده؛ ارتباط خودکار انجام نشد.')}else if(calf){d.calfId=calf.id;await put('cows',calf.id,{...calf,tag:d.calfTag,group:'calf',sex:d.sex,motherId:cid,dam:m?.tag||'',birth:d.date,out:false,outReason:''})}else if(!e||$('#f_addcalf')?.checked){d.calfId=newId('cows');await put('cows',d.calfId,{tag:d.calfTag,name:'',group:'calf',sex:d.sex,motherId:cid,dam:m?.tag||'',birth:d.date,note:`مادر: ${m?m.tag:''} · متولد ${fdate(d.date,true)}`,out:false,createdAt:Date.now()})}}else if(d.calfStatus==='dead'&&calf){d.calfId=calf.id;await put('cows',calf.id,{...calf,out:true,outReason:'گوساله تلف شده'})}}
-    await put('events',e?.id||newId('events'),d);
-    if(!e)await autoRem(d);
+    if(type==='calving'){
+      const m=S.cows.find(c=>c.id===cid);
+      let calf=d.calfId?S.cows.find(c=>c.id===d.calfId):S.cows.find(c=>(c.motherId===cid||deathNumNorm(c.dam)===deathNumNorm(m?.tag))&&c.tag===d.calfTag);
+      if(d.calfStatus==='alive'&&d.sex!=='x'&&d.calfTag){
+        if(!calf&&S.cows.some(c=>c.tag===d.calfTag)){toast('شماره گوساله قبلاً برای دام دیگری ثبت شده؛ ارتباط خودکار انجام نشد.')}
+        else if(calf){d.calfId=calf.id;await put('cows',calf.id,{...calf,tag:d.calfTag,group:'calf',sex:d.sex,motherId:cid,dam:m?.tag||'',birth:d.date,out:false,outReason:''})}
+        else if(!e||$('#f_addcalf')?.checked){d.calfId=newId('cows');calf={id:d.calfId,tag:d.calfTag,name:'',group:'calf',sex:d.sex,motherId:cid,dam:m?.tag||'',birth:d.date,note:`مادر: ${m?m.tag:''} · متولد ${fdate(d.date,true)}`,out:false,createdAt:Date.now()};await put('cows',d.calfId,calf)}
+      }else if(d.calfStatus==='dead'&&calf){d.calfId=calf.id;await put('cows',calf.id,{...calf,out:true,outReason:'گوساله تلف شده'})}
+      if(m){
+        if(d.calfStatus==='alive'&&d.calfId){const linked=S.cows.find(x=>x.id===d.calfId)||calf;await syncCalvingRecord(m,linked,d.date,e)}
+        else{
+          await put('events',e?.id||newId('events'),d);
+          await put('cows',m.id,{...m,group:'milking',lastCalvingDate:d.date});
+          for(const rem of S.rem.filter(r=>r.cowId===m.id&&!r.done&&(r.kind==='preg'||r.kind==='dry'||r.kind==='insem'||/آبستنی|انتظار زایش|زایش|زایمان|فحلی برگشتی/.test(r.title||''))))await put('reminders',rem.id,{...rem,done:true,doneAt:Date.now(),doneReason:'زایمان ثبت شد'});
+          if(!e)await autoRem(d);
+        }
+      }
+    }else{
+      await put('events',e?.id||newId('events'),d);
+      if(!e)await autoRem(d);
+    }
     if(type==='calving'||type==='abortion')location.hash='cow-'+cid;
     return true},
    onDelete:e?async()=>{await del('events',e.id);return true}:null})}
