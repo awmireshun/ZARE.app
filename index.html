@@ -319,55 +319,66 @@ const sumM=r=>r?(r.total!==undefined&&r.total!==null?Number(r.total)||0:(r.m||0)
 const milkOf=(cowId,date)=>sumM(S.milk[date]?.rows?.[cowId]);
 const dayTotal=date=>{const r=S.milk[date]?.rows;return r?Object.values(r).reduce((a,x)=>a+sumM(x),0):0};
 
-/* ---------- cow status engine ---------- */
+/* ---------- unified cow status engine ---------- */
+const isISODate=v=>typeof v==='string'&&/^\\d{4}-\\d{2}-\\d{2}$/.test(v)&&!Number.isNaN(Date.parse(v+'T12:00:00Z'));
+function eventOrder(a,b){
+ const ad=isISODate(a.date)?a.date:'',bd=isISODate(b.date)?b.date:'';
+ if(ad!==bd)return ad<bd?-1:1;
+ const at=String(a.time||''),bt=String(b.time||'');if(at!==bt)return at<bt?-1:1;
+ const ac=Number(a.createdAt)||0,bc=Number(b.createdAt)||0;if(ac!==bc)return ac-bc;
+ return String(a.id||'').localeCompare(String(b.id||''));
+}
 function cowInfo(cow){
-  const t=today();
-  const ev=(S.evBy[cow.id]||[]).slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.time||'')<(b.time||'')?-1:(a.time||'')>(b.time||'')?1:(a.createdAt||0)-(b.createdAt||0));
-  const last=ty=>{for(let i=ev.length-1;i>=0;i--)if(ev[i].type===ty)return ev[i]};
-  let group=cow.group||'milking';
-  ev.forEach(e=>{if(e.type==='calving'&&group!=='bull')group='milking';else if(e.type==='dry'&&group!=='bull')group='dry'});
-  const eventLc=last('calving'),manualLc=cow.lastCalvingDate?{type:'calving',date:cow.lastCalvingDate,manual:true}:null;
-  const lc=manualLc&&(!eventLc||manualLc.date>eventLc.date)?manualLc:eventLc,ld=last('dry'),lh=last('heat');
-  const female=cow.sex!=='m'&&group!=='bull'&&group!=='calf';
-  const info={cow,ev,group,female,lastCalving:lc,lastHeat:lh||null,flags:[],dim:null,repro:null,due:null,gest:null,calvings:(Number(cow.priorCalvings)||0)+ev.filter(e=>e.type==='calving').length};
-  if(group==='milking'&&lc)info.dim=diff(t,lc.date);
-  if(female){
-    const ab=last('abortion');
-    const afterCalving=e=>(!lc||e.date>lc.date||(e.date===lc.date&&!lc.manual&&ev.indexOf(e)>ev.indexOf(lc)))&&(!ab||ev.indexOf(e)>ev.indexOf(ab));
-    const ins=ev.filter(e=>e.type==='insem'&&afterCalving(e));const li=ins[ins.length-1];
-    if(li){
-      const pr=ev.filter(e=>e.type==='preg'&&e.date>=li.date);const lp=pr[pr.length-1];
-      const heatAfter=lh&&lh.date>li.date;
-      info.lastPreg=lp||null;
-      if(lp&&lp.result==='pos'&&!(heatAfter&&lh.date>lp.date)){info.repro='pregnant';info.gest=diff(t,li.date);info.due=addDays(li.date,283);info.dryDate=addDays(li.date,223)}
-      else if((lp&&lp.result==='neg')||heatAfter)info.repro='open';
-      else{info.repro='inseminated';info.sinceIns=diff(t,li.date)}
-      info.lastInsem=li;
-    }else info.repro='open';
-  }
-  const F=(sev,text)=>info.flags.push({sev,text});
-  // health
-  ev.filter(e=>e.type==='treatment'&&e.done===false).forEach(e=>F('crit',`در درمان: ${e.disease||'بیماری ثبت‌نشده'} (از ${fdate(e.date)})`));
-  info.sick=ev.some(e=>e.type==='treatment'&&e.done===false);
-  let wd=null;ev.filter(e=>e.type==='treatment'&&e.withdraw>0).forEach(e=>{const u=addDays(e.date,e.withdraw);if(u>=t&&(!wd||u>wd))wd=u});
-  if(wd&&group==='milking'){info.withdrawUntil=wd;F('warn',`شیر قابل فروش نیست (دوره منع مصرف تا ${fdate(wd)})`)}
-  // reproduction
-  if(female&&info.repro!=='pregnant'){
-    const sinceHeat=lh&&(!lc||lh.date>lc.date)&&(!last('abortion')||lh.date>last('abortion').date)?diff(t,lh.date):null;
-    const insAfterHeat=info.lastInsem&&lh&&info.lastInsem.date>=lh.date;
-    if(sinceHeat!==null&&sinceHeat>=0&&sinceHeat<=1&&!insAfterHeat)F('heat',`فحل شده (${ago(sinceHeat)}). آماده تلقیح`);
-    else if(sinceHeat!==null&&!insAfterHeat&&info.repro==='open'){const nx=addDays(lh.date,21),dn=diff(nx,t);if(dn>=-1&&dn<=3)F('heat',`فحلی بعدی نزدیک است (حدود ${fdate(nx)})`)}
-    else if(info.dim!==null&&info.dim>=60&&info.repro==='open')F('info',`${fa(info.dim)} روز از زایمان گذشته و تلقیحی ثبت نشده`);
-  }
-  if(info.repro==='inseminated'&&info.sinceIns>=35)F('warn',`${fa(info.sinceIns)} روز از تلقیح گذشته. تست آبستنی انجام شود`);
-  if(info.repro==='pregnant'&&!['second','confirm','third'].includes(info.lastPreg?.stage)&&info.gest>=60)F('warn','تست تأییدی آبستنی موعدش رسیده؛ نتیجه را ثبت کنید');
-  if(info.repro==='pregnant'){
-    const dd=diff(info.due,t);
-    if(dd<=20&&dd>=-10)F('warn',dd>=0?`وقت ورود به انتظار زایش است (${fa(dd)} روز تا زایمان)`:`از موعد زایمان ${fa(-dd)} روز گذشته`);
-    if(group==='milking'&&dd<=70&&dd>=0)F(dd<=60?'warn':'info',dd<=60?`وقت شروع دوره خشکی ۶۰ روزه است (${fdate(info.dryDate)})`:`به محدوده خشک‌کردن نزدیک می‌شود (${fdate(info.dryDate)})`);
-  }
-  info.sev=info.flags.reduce((m,f)=>Math.max(m,{crit:3,warn:2,heat:2,info:1}[f.sev]||0),0);
-  return info;
+ const t=today(),ev=(S.evBy[cow.id]||[]).slice().sort(eventOrder);
+ const ofType=type=>ev.filter(e=>e.type===type&&isISODate(e.date));
+ const last=type=>{const a=ofType(type);return a[a.length-1]||null};
+ const eventLc=last('calving'),manualLc=isISODate(cow.lastCalvingDate)?{type:'calving',date:cow.lastCalvingDate,manual:true}:null;
+ const lc=manualLc&&(!eventLc||manualLc.date>eventLc.date)?manualLc:eventLc,abortion=last('abortion');
+ const afterAnchor=e=>{
+  if(!isISODate(e.date))return false;
+  if(lc&&(e.date<lc.date||(e.date===lc.date&&!lc.manual&&eventOrder(e,lc)<=0)))return false;
+  if(abortion&&(e.date<abortion.date||(e.date===abortion.date&&eventOrder(e,abortion)<=0)))return false;
+  return true;
+ };
+ const female=cow.sex!=='m'&&(cow.group||'')!=='bull'&&(cow.group||'')!=='calf';
+ let group=cow.group||'milking';
+ const stateEvents=ev.filter(e=>['calving','dry'].includes(e.type)&&isISODate(e.date));
+ if(stateEvents.length&&group!=='bull'){const latest=stateEvents[stateEvents.length-1];group=latest.type==='calving'?'milking':'dry'}
+ const info={cow,ev,group,female,lastCalving:lc,lastAbortion:abortion,flags:[],dim:null,repro:null,due:null,gest:null,calvings:(Number(cow.priorCalvings)||0)+ofType('calving').length};
+ if(group==='milking'&&lc)info.dim=Math.max(0,diff(t,lc.date));
+ const cycleEvents=ev.filter(afterAnchor),heats=cycleEvents.filter(e=>e.type==='heat'),lh=heats[heats.length-1]||null;
+ info.lastHeat=lh;
+ if(female){
+  const insems=cycleEvents.filter(e=>e.type==='insem'),li=insems[insems.length-1]||null;
+  if(li){
+   const tests=ev.filter(e=>e.type==='preg'&&isISODate(e.date)&&eventOrder(e,li)>=0),lp=tests[tests.length-1]||null;
+   const heatAfterTest=!!(lh&&eventOrder(lh,lp||li)>0);
+   info.lastPreg=lp;info.lastInsem=li;
+   if(lp?.result==='pos'&&!heatAfterTest){info.repro='pregnant';info.gest=Math.max(0,diff(t,li.date));info.due=addDays(li.date,283);info.dryDate=addDays(info.due,-60)}
+   else if(lp?.result==='neg'||(lh&&eventOrder(lh,li)>0))info.repro='open';
+   else{info.repro='inseminated';info.sinceIns=Math.max(0,diff(t,li.date));if(lp?.result==='uncertain')info.testUncertain=true}
+  }else info.repro='open';
+ }
+ const F=(sev,text)=>info.flags.push({sev,text});
+ ev.filter(e=>e.type==='treatment'&&e.done===false).forEach(e=>F('crit',`در درمان: ${e.disease||'بیماری ثبت‌نشده'} (از ${fdate(e.date)})`));
+ info.sick=ev.some(e=>e.type==='treatment'&&e.done===false);
+ let wd=null;ev.filter(e=>e.type==='treatment'&&e.withdraw>0&&isISODate(e.date)).forEach(e=>{const u=addDays(e.date,e.withdraw);if(u>=t&&(!wd||u>wd))wd=u});
+ if(wd&&group==='milking'){info.withdrawUntil=wd;F('warn',`شیر قابل فروش نیست (دوره منع مصرف تا ${fdate(wd)})`)}
+ if(female&&info.repro!=='pregnant'){
+  const sinceHeat=lh?diff(t,lh.date):null,insAfterHeat=!!(info.lastInsem&&lh&&eventOrder(info.lastInsem,lh)>=0);
+  if(sinceHeat!==null&&sinceHeat>=0&&sinceHeat<=1&&!insAfterHeat)F('heat',`فحل شده (${ago(sinceHeat)}). آماده تلقیح`);
+  else if(sinceHeat!==null&&!insAfterHeat&&info.repro==='open'){const nx=addDays(lh.date,21),dn=diff(nx,t);if(dn>=-1&&dn<=3)F('heat',`فحلی بعدی نزدیک است (حدود ${fdate(nx)})`)}
+  else if(info.dim!==null&&info.dim>=60&&info.repro==='open')F('info',`${fa(info.dim)} روز از زایمان گذشته و تلقیحی ثبت نشده`);
+ }
+ if(info.repro==='inseminated'&&info.sinceIns>=35)F('warn',info.testUncertain?'نتیجه تست آبستنی مشکوک است؛ تست تکرار شود':`${fa(info.sinceIns)} روز از تلقیح گذشته. تست آبستنی انجام شود`);
+ if(info.repro==='pregnant'&&!['second','confirm','third'].includes(info.lastPreg?.stage)&&info.gest>=60)F('warn','تست تأییدی آبستنی موعدش رسیده؛ نتیجه را ثبت کنید');
+ if(info.repro==='pregnant'){
+  const dd=diff(info.due,t);
+  if(dd<=20&&dd>=-10)F('warn',dd>=0?`وقت ورود به انتظار زایش است (${fa(dd)} روز تا زایمان)`:`از موعد زایمان ${fa(-dd)} روز گذشته`);
+  if(group==='milking'&&dd<=70&&dd>=0)F(dd<=60?'warn':'info',dd<=60?`وقت شروع دوره خشکی ۶۰ روزه است (${fdate(info.dryDate)})`:`به محدوده خشک‌کردن نزدیک می‌شود (${fdate(info.dryDate)})`);
+ }
+ info.sev=info.flags.reduce((m,f)=>Math.max(m,{crit:3,warn:2,heat:2,info:1}[f.sev]||0),0);
+ return info;
 }
 function remActive(r){
  if(r.done)return false;
