@@ -387,8 +387,12 @@ function remActive(r){
  const ins=i.lastInsem, cycle=i.repro==='pregnant'||i.repro==='inseminated';
  const reproReminder=['insem','preg','dry'].includes(r.kind)||/آبستنی|انتظار زایش|زایش|زایمان|فحلی برگشتی/.test(r.title||'');
  if(reproReminder&&i.lastCalving){
-   if(r.date<=i.lastCalving.date)return false;
-   if(ins&&ins.date<i.lastCalving.date)return false;
+   const lc=i.lastCalving;
+   // Reminders created before the recorded calving belong to the completed pregnancy cycle,
+   // even when their scheduled date is after the actual calving date.
+   if(r.date<=lc.date)return false;
+   if(ins&&ins.date<lc.date)return false;
+   if(!lc.manual&&Number(r.createdAt||0)>0&&Number(lc.createdAt||0)>0&&Number(r.createdAt)<=Number(lc.createdAt))return false;
  }
  const norm=x=>x==='confirm'?'second':x||'first';
  if(r.kind==='insem'){
