@@ -441,7 +441,7 @@ function reproductiveActionLists(){
    if(kind==='dry'){const n=diff(i.dryDate,t);detail=n<0?'موعد خشکی گذشته؛ '+fa(-n)+' روز تأخیر':n===0?'امروز موعد خشکی است':fa(n)+' روز تا موعد خشکی';}
    if(kind==='calving'){const n=diff(i.due,t);detail=n<0?fa(-n)+' روز از موعد زایمان گذشته':n===0?'موعد زایمان امروز است':fa(n)+' روز تا زایمان';}
    if(kind==='inseminate')detail=i.flags.some(f=>f.sev==='heat')?'فحل؛ آماده تلقیح':fa(i.dim)+' روز از زایمان گذشته و تلقیح ثبت نشده';
-   return '<a class="row" href="#cow-'+i.cow.id+'"><span class="tag">'+esc(i.cow.tag)+'</span><span class="grow"><b>'+esc(i.cow.penName||'نامشخص')+'</b><small class="small">'+detail+'</small></span><span class="chip '+(kind==='calving'?'warn':kind==='inseminate'?'heat':'info')+'">'+(kind==='dry'?'خشکی':kind==='calving'?'زایمان':'تلقیح')+'</span></a>';
+   return (kind==='dry'?'<div class="row">':'')+'<a class="row grow" href="#cow-'+i.cow.id+'"><span class="tag">'+esc(i.cow.tag)+'</span><span class="grow"><b>'+esc(i.cow.penName||'نامشخص')+'</b><small class="small">'+detail+'</small></span><span class="chip '+(kind==='calving'?'warn':kind==='inseminate'?'heat':'info')+'">'+(kind==='dry'?'خشکی':kind==='calving'?'زایمان':'تلقیح')+'</span></a>'+(kind==='dry'?'<button class="btn sm primary" data-act="dryDone" data-id="'+esc(i.cow.id)+'">انجام شد</button></div>':'');
  }).join('')+'</div>':emptyBox('موردی برای پیگیری نیست','با ثبت و به‌روزرسانی اطلاعات تولیدمثل، این فهرست خودکار تکمیل می‌شود.');
  return '<details class="home-fold" open><summary><span>'+appIcon('clipboard')+'</span><b>فهرست‌های عملیاتی دام</b><span class="chip">'+fa(dry.length+calving.length+inseminate.length)+'</span></summary><div class="home-fold-body">'+
  '<h3>گاوهای نزدیک به خشکی <span class="chip">'+fa(dry.length)+'</span></h3>'+list(dry,'dry')+
@@ -1463,6 +1463,7 @@ document.addEventListener('click',async e=>{
     case 'deathProfile':{closeSheet();location.hash='#cow-'+b.dataset.id;break}
     case 'editCow':openCowSheet(S.cows.find(c=>c.id===id));break;
     case 'transferCow':openTransferSheet(id);break;
+    case 'dryDone':{const i=S.info[id];if(!i||i.cow.out||i.group!=='milking'||i.repro!=='pregnant')break;if(!window.confirm('خشکی دام '+i.cow.tag+' با تاریخ امروز ثبت شود؟'))break;await put('events',newId('events'),{cowId:id,type:'dry',date:today(),time:nowT(),note:'ثبت از فهرست نیازمند خشکی',createdAt:Date.now()});toast('خشکی ثبت شد.');break}
     case 'newEv':openEvSheet(b.dataset.t,id);break;
     case 'quickEv':openEvSheet(b.dataset.t,b.dataset.id||null);break;
     case 'quickEntry':openQuickEntrySheet();break;
