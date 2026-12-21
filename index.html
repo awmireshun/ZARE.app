@@ -1065,7 +1065,7 @@ function openCowSheet(c){
     if(enteredCalvings<recordedCalvings){toast('تعداد زایش نمی‌تواند کمتر از زایش‌های ثبت‌شده باشد.');return false}
     const calfBirth=$('#f_hb').checked?dval('f_birth'):(val('f_group')==='calf'?dval('f_birth'):'');
     if(val('f_group')==='calf'&&val('f_dam')&&!calfBirth){toast('برای اتصال گوساله به مادر، تاریخ تولد را مشخص کن.');return false}
-    const pickedMother=selectedCowLookup('damCowLookup');const damTyped=val('f_dam');const exactMother=damTyped?activeCows().find(x=>deathNumNorm(x.tag)===deathNumNorm(damTyped)):null;if(exactMother&&!pickedMother){toast('مشخصات مادر را از فهرست انتخاب و سپس تأیید کن.');return false}const savedCow={...(c||{}),tag,name:val('f_name')||tag,group:val('f_group'),sex:val('f_sex'),milkingClass:val('f_milkingClass'),note:val('f_note'),breed:val('f_breed')||c?.breed||'',sire:val('f_sire'),dam:pickedMother?.tag||damTyped,motherId:pickedMother?.id||c?.motherId||'',nid:val('f_nid'),origin:val('f_origin'),buyPrice:toNum(val('f_buy'),true),priorCalvings:enteredCalvings-recordedCalvings,lastCalvingDate:$('#f_hlc').checked?dval('f_lastCalving'):'',penName:assignedPen,birth:calfBirth,createdAt:c?.createdAt||Date.now(),
+    const pickedMother=selectedCowLookup('damCowLookup');const damTyped=val('f_dam');const exactMother=damTyped?activeCows().find(x=>deathNumNorm(x.tag)===deathNumNorm(damTyped)):null;if(exactMother&&!pickedMother){toast('مشخصات مادر را از فهرست انتخاب و سپس تأیید کن.');return false}const savedGroup=val('f_group');const savedCow={...(c||{}),tag,name:val('f_name')||tag,group:savedGroup,sex:val('f_sex'),milkingClass:val('f_milkingClass'),note:val('f_note'),breed:val('f_breed')||c?.breed||'',sire:val('f_sire'),dam:pickedMother?.tag||damTyped,motherId:savedGroup==='calf'?(pickedMother?.id||exactMother?.id||''):(c?.motherId||''),nid:val('f_nid'),origin:val('f_origin'),buyPrice:toNum(val('f_buy'),true),priorCalvings:enteredCalvings-recordedCalvings,lastCalvingDate:$('#f_hlc').checked?dval('f_lastCalving'):'',penName:assignedPen,birth:calfBirth,createdAt:c?.createdAt||Date.now(),
       ...(c?{out:!!$('#f_out')?.checked,outReason:val('f_reason')}:{out:false})};
     await put('cows',id,savedCow);
     if(assignedPen&&!penNames().includes(assignedPen))await put('settings','main',{...S.set,pens:[...penNames(),assignedPen]});
@@ -1104,7 +1104,7 @@ function openEvSheet(type,cowId,e,opts={}){
     const cid=cowId||val('f_cow');if(!cid){toast('گاو را انتخاب کنید.');return false}
     const d={cowId:cid,type,date:dval('f_date'),time:val('f_time')||nowT(),note:val('f_note'),createdAt:e?.createdAt||Date.now()};
     if(type==='gnrh'||type==='pgf')d.drug=val('f_drug');
-    if(type==='calving'){d.sex=val('f_sex');d.ease=val('f_ease');d.calfTag=val('f_calf');d.calfStatus=val('f_calfStatus')||'alive';d.calvingNo=e?.calvingNo||((S.info[cid]?.calvings||0)+1);const pickedCalf=selectedCowLookup('calfCowLookup');const exactCalf=d.calfTag?S.cows.find(x=>deathNumNorm(x.tag)===deathNumNorm(d.calfTag)):null;if(exactCalf&&!pickedCalf){toast('مشخصات گوساله را از فهرست انتخاب و سپس تأیید کن.');return false}d.calfId=pickedCalf?.id||e?.calfId||''}
+    if(type==='calving'){d.sex=val('f_sex');d.ease=val('f_ease');d.calfTag=val('f_calf');d.calfStatus=val('f_calfStatus')||'alive';d.calvingNo=e?.calvingNo||((S.info[cid]?.calvings||0)+1);const pickedCalf=selectedCowLookup('calfCowLookup');const exactCalf=d.calfTag?S.cows.find(x=>deathNumNorm(x.tag)===deathNumNorm(d.calfTag)):null;if(exactCalf&&exactCalf.group!=='calf'){toast('این شماره قبلاً برای دام دیگری ثبت شده؛ شماره گوساله را بررسی کن.');return false}if(exactCalf&&!pickedCalf){toast('مشخصات گوساله را از فهرست انتخاب و سپس تأیید کن.');return false}d.calfId=pickedCalf?.id||e?.calfId||''}
     if(type==='treatment'){d.disease=val('f_dis');d.drug=val('f_drug');d.vet=val('f_vet');d.cost=toNum(val('f_cost'),true);d.withdraw=Math.round(toNum(val('f_wd')));d.done=!!$('#f_done').checked}
     if(type==='insem'){d.semen=val('f_semen');d.tech=val('f_tech')}
     if(type==='preg'){d.result=val('f_res');d.stage=val('f_stage')||'first';d.method=val('f_method')||'ultrasound'}
@@ -1131,7 +1131,7 @@ function openEvSheet(type,cowId,e,opts={}){
     }
     if(type==='calving'||type==='abortion')location.hash='cow-'+cid;
     return true},
-   onDelete:e?async()=>{await del('events',e.id);return true}:null});if(type==='calving')bindCowLookup('f_calf','calfCowLookup',x=>x.group==='calf'||x.sex!=='m')}
+   onDelete:e?async()=>{await del('events',e.id);return true}:null});if(type==='calving')bindCowLookup('f_calf','calfCowLookup',x=>x.group==='calf')}
 
 function staffForm(s){s=s||{};return `<div class="form">${fld('نام',inp('f_name',s.name))}${fld('سمت',inp('f_role',s.role,'مثلاً شیرده، چوپان، راننده'))}
   <div class="two">${fld('نوع پرداخت',sel('f_wt',[['monthly','ماهانه'],['daily','روزانه']],s.wageType||'monthly'))}${fld('مبلغ (تومان)',inp('f_wage',s.wage?pd(s.wage):'','','inputmode="numeric" dir="ltr"'))}</div>
@@ -1811,7 +1811,7 @@ function openDeathSheet(){
 function renderDeathResults(){
   const q=deathNumNorm(val('f_deadtag')),el=$('#deathResults');
   const matches=q?activeCows().filter(c=>deathNumNorm(c.tag).includes(q)).sort((a,b)=>Number(deathNumNorm(b.tag)===q)-Number(deathNumNorm(a.tag)===q)):[];
-  el.innerHTML=matches.length?matches.map(c=>'<div class="row" style="direction:rtl"><a class="grow" href="#cow-'+esc(c.id)+'" data-act="deathProfile" data-id="'+esc(c.id)+'"><b>'+esc(cowName(c))+'</b><div class="small">مشاهده پرونده</div></a><input type="checkbox" name="deathChoice" value="'+esc(c.id)+'" aria-label="انتخاب دام" style="width:24px;height:24px;flex:none;accent-color:var(--accent)" /></div>').join(''):'<div class="pad small">'+(q?'دامی پیدا نشد':'شماره دام را وارد کنید')+'</div>';
+  el.innerHTML=matches.length?matches.map(c=>'<div class="row" style="direction:rtl"><a class="grow" href="#cow-'+esc(c.id)+'" data-act="deathProfile" data-id="'+esc(c.id)+'"><b>'+esc(cowName(c))+'</b><div class="small">'+esc(cowLookupDetails(c))+'</div></a><input type="checkbox" name="deathChoice" value="'+esc(c.id)+'" aria-label="انتخاب دام" style="width:24px;height:24px;flex:none;accent-color:var(--accent)" /></div>').join(''):'<div class="pad small">'+(q?'دامی پیدا نشد':'شماره دام را وارد کنید')+'</div>';
   $('#deathSubmit').disabled=true;
   el.querySelectorAll('input').forEach(x=>x.addEventListener('change',()=>{if(x.checked)el.querySelectorAll('input').forEach(z=>{if(z!==x)z.checked=false});$('#deathSubmit').disabled=!el.querySelector('input:checked')}));
 }
