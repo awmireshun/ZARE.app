@@ -1791,7 +1791,7 @@ document.addEventListener('click',async e=>{
     case 'bkCopy':{const txt=JSON.stringify(await buildBackup());try{await navigator.clipboard.writeText(txt);S.lastBackup=Date.now();await LocalDB.metaSet('lastBackup',S.lastBackup);toast('متن پشتیبان کپی شد. در یادداشت یا پیام ذخیره کنید.')}catch(_){const ta=$('#bkText');ta.value=txt;ta.select();toast('متن در کادر پایین آمد. آن را کپی کنید.')}break}
     case 'bkCheck':{const t=$('#bkText').value.trim();if(!t){toast('فایل یا متن پشتیبان را وارد کنید.');break}const r=await checkBackup(t),box=$('#bkRes');
       if(!r.ok){box.innerHTML=`<div class="banner" style="background:var(--crit-bg);color:var(--crit)">${esc(r.err)}</div>`;S.pendingBk=null;break}
-      S.pendingBk=r.obj;box.innerHTML=`<div class="banner" style="background:var(--ok-bg);color:var(--ok)">فایل سالم است. ساخته‌شده در ${fdate(isoOf(new Date(r.obj.exportedAt)),true)}. شامل: ${esc(cntLine(r.counts))}.</div><div class="btns" style="margin-top:8px"><button class="btn danger" data-act="bkApply" data-m="replace">جایگزینی کامل</button><button class="btn" data-act="bkApply" data-m="merge">ادغام با اطلاعات فعلی</button></div><div class="small" style="margin-top:6px">جایگزینی کامل اطلاعات فعلی را پاک می‌کند. قبل از آن خودکار یک نسخه از اطلاعات فعلی ذخیره می‌شود.</div>`;break}
+      S.pendingBk=r.obj;const reportCount=(r.obj.data.settings?.main?.machineMilkReports||[]).length;box.innerHTML=`<div class="banner" style="background:var(--ok-bg);color:var(--ok)">فایل ${r.complete?'کامل':'قدیمی و ناقص از نظر بخش درآمد'} و سالم است. ساخته‌شده در ${fdate(isoOf(new Date(r.obj.exportedAt)),true)}. شامل: ${esc(cntLine(r.counts))}.<br>گزارش پیامکی شیر: ${fa(reportCount)} · درآمد ثبت‌شده: ${fa(r.counts.income||0)}</div>${r.complete?'<div class="btns" style="margin-top:8px"><button class="btn danger" data-act="bkApply" data-m="replace">جایگزینی کامل</button><button class="btn" data-act="bkApply" data-m="merge">ادغام با اطلاعات فعلی</button></div>':'<div class="btns" style="margin-top:8px"><button class="btn" data-act="bkApply" data-m="merge">ادغام اطلاعات موجود در این فایل</button></div><div class="small">این فایل قدیمی است و بخش درآمد را ندارد؛ برای جلوگیری از پاک‌شدن اطلاعات فعلی، جایگزینی کامل غیرفعال شده است. درآمدهای ثبت‌نشده در این فایل قابل بازیابی نیستند.</div>'}<div class="small" style="margin-top:6px">ادغام، اطلاعات داخل فایل را اضافه/به‌روزرسانی می‌کند و رکوردهای فعلیِ خارج از فایل را پاک نمی‌کند. برای انتقال کامل، از نسخه جدید یک پشتیبان کامل بگیرید.</div>`;break}
     case 'bkApply':{if(!S.pendingBk)break;if(b.dataset.m==='replace'&&!b.dataset.armed){b.dataset.armed='1';b.textContent='تأیید نهایی: پاک و جایگزین شود';break}
       try{await LocalDB.snapPut('pre-'+Date.now(),await buildBackup());if(b.dataset.m==='replace')await LocalDB.replaceAll(S.pendingBk.data);else await LocalDB.mergeAll(S.pendingBk.data);const fixed=await reconcileCalvingLinks();S.pendingBk=null;await pruneSnaps();closeSheet();toast('اطلاعات بازیابی شد؛ '+fa(fixed)+' ارتباط مادر و گوساله بررسی و تطبیق شد.')}catch(_){toast('بازیابی انجام نشد. اطلاعات قبلی دست‌نخورده است.')}break}
     case 'snapRestore':{if(!b.dataset.armed){b.dataset.armed='1';b.textContent='تأیید بازگرداندن';break}
@@ -1895,7 +1895,8 @@ const LocalDB=(()=>{
 async function sha(t){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return''}}
 async function buildBackup(){const data={},counts={};
   COLS.forEach(c=>{data[c]={};LocalDB.all(c).forEach((d,id)=>data[c][id]=d);counts[c]=Object.keys(data[c]).length});
-  return{app:'ZARE',schema:1,exportedAt:new Date().toISOString(),counts,sha256:await sha(JSON.stringify(data)),data}}
+  const smsReports=(data.settings?.main?.machineMilkReports||[]).length;
+  return{app:'ZARE',schema:2,exportedAt:new Date().toISOString(),counts,summary:{incomeRecords:counts.income||0,machineMilkSmsReports:smsReports,milkDays:counts.milk||0,cows:counts.cows||0},sha256:await sha(JSON.stringify(data)),data}}
 /* ---------- repair mother/calf links after backup restore ---------- */
 async function reconcileCalvingLinks(){
   const cows=LocalDB.all('cows'),events=LocalDB.all('events');
@@ -1941,16 +1942,17 @@ async function reconcileCalvingLinks(){
 }
 async function checkBackup(text){let o;
   try{o=JSON.parse(text)}catch(e){return{ok:false,err:'فایل خراب است یا فایل پشتیبان ZARE نیست.'}}
-  if(!o||o.app!=='ZARE'||!o.data||typeof o.data!=='object')return{ok:false,err:'این فایل پشتیبان ZARE نیست.'};
-  if(o.schema>1)return{ok:false,err:'این فایل با نسخه جدیدتری ساخته شده. برنامه را به‌روز کنید.'};
-  const counts={};
+  if(!o||o.app!=='ZARE'||!o.data||typeof o.data!=='object'||Array.isArray(o.data))return{ok:false,err:'این فایل پشتیبان ZARE نیست.'};
+  if((Number(o.schema)||1)>2)return{ok:false,err:'این فایل با نسخه جدیدتری ساخته شده. برنامه را به‌روز کنید.'};
+  const counts={},missing=COLS.filter(c=>!Object.prototype.hasOwnProperty.call(o.data,c));
   for(const[c,v]of Object.entries(o.data)){
     if(!COLS.includes(c))return{ok:false,err:'بخش ناشناخته در فایل: '+c};
     if(!v||typeof v!=='object'||Array.isArray(v))return{ok:false,err:'ساختار فایل درست نیست.'};
     for(const d of Object.values(v))if(!d||typeof d!=='object'||Array.isArray(d))return{ok:false,err:'یکی از رکوردها خراب است.'};
     counts[c]=Object.keys(v).length}
+  if((Number(o.schema)||1)>=2&&missing.length)return{ok:false,err:'این پشتیبان کامل نیست؛ بخش‌های زیر در فایل وجود ندارند: '+missing.map(c=>BKN[c]||c).join('، ')};
   if(o.sha256){const h=await sha(JSON.stringify(o.data));if(h&&h!==o.sha256)return{ok:false,err:'محتوای فایل با اثر انگشتش نمی‌خواند. فایل ناقص است یا تغییر کرده.'}}
-  return{ok:true,obj:o,counts}}
+  return{ok:true,obj:o,counts,missing,complete:missing.length===0}}
 const BKN={cows:'گاو',events:'رویداد',staff:'کارگر',expenses:'هزینه',income:'درآمد',milk:'روز ثبت شیر',attendance:'روز حضور و غیاب',reminders:'یادآوری',feeds:'خوراک',rations:'جیره',settings:'تنظیمات',payments:'پرداخت',photos:'عکس'};
 const cntLine=c=>Object.entries(c).filter(([,n])=>n).map(([k,n])=>`${fa(n)} ${BKN[k]}`).join('، ')||'بدون داده';
 async function pruneSnaps(){const l=await LocalDB.snapList();
