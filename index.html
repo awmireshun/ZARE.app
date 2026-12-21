@@ -1169,6 +1169,7 @@ function openEvSheet(type,cowId,e,opts={}){
       if(!e)await autoRem(d);
     }
     if(type==='calving'||type==='abortion')location.hash='cow-'+cid;
+    if(typeof opts.afterSave==='function')await opts.afterSave(d);
     return true},
    onDelete:e?async()=>{await del('events',e.id);return true}:null});if(type==='calving')bindCowLookup('f_calf','calfCowLookup',x=>x.group==='calf')}
 
@@ -1589,10 +1590,15 @@ document.addEventListener('click',async e=>{
 
     case 'proto':openProto(id);break;
     case 'remDone':{const r=S.rem.find(x=>x.id===id);if(!r)break;try{
-      await put('reminders',id,{...r,done:true,doneAt:Date.now()});
-      if(r.cowId&&['gnrh','pgf','dry','insem'].includes(r.kind)){const ev={cowId:r.cowId,type:r.kind,date:today(),time:nowT()};
-        await put('events',newId('events'),{...ev,note:'ثبت از یادآوری',createdAt:Date.now()});toast('انجام شد و در پرونده ثبت شد.');await autoRem(ev)}
-      else if(r.cowId&&r.kind==='preg')openEvSheet('preg',r.cowId,null,{stage:r.stage||'first',date:r.date});else toast('انجام شد.')}catch(_){}break}
+      if(r.cowId&&r.kind==='preg'){
+        openEvSheet('preg',r.cowId,null,{stage:r.stage||'first',date:r.date,afterSave:async()=>{await put('reminders',id,{...r,done:true,doneAt:Date.now(),doneReason:'نتیجه تست ثبت شد'})}});
+      }else if(r.cowId&&['gnrh','pgf','dry','insem'].includes(r.kind)){
+        const ev={cowId:r.cowId,type:r.kind,date:today(),time:nowT(),note:'ثبت از یادآوری',createdAt:Date.now()};
+        await put('events',newId('events'),ev);
+        await put('reminders',id,{...r,done:true,doneAt:Date.now(),doneReason:'رویداد در پرونده ثبت شد'});
+        toast('انجام شد و در پرونده ثبت شد.');await autoRem(ev);
+      }else{await put('reminders',id,{...r,done:true,doneAt:Date.now()});toast('انجام شد.')}
+    }catch(_){toast('ثبت انجام نشد؛ یادآوری باز نگه داشته شد.')}break}
     case 'addPhoto':$('#photoIn')?.click();break;
     case 'photo':{const p=(S.gal||[]).find(x=>x.id===id);if(!p)break;openSheet('عکس گاو',`<img src="${p.data}" alt="عکس گاو" style="width:100%;border-radius:10px">`,{onDelete:async()=>{await del('photos',id);loadGallery(route().id);return true}});break}
     case 'feedTab':S.ui.feedTab=b.dataset.k;render();break;
