@@ -287,7 +287,7 @@ const MILK_CLASSES={high:'پرشیر',first:'شکم‌یک',low:'کم‌شیر'}
 const MIX_TYPES={dairy:'گاو شیری',fattening:'گاو پرواری',dry:'گاو خشک',heifer:'تلیسه'};
 const CATS=['خوراک و علوفه','دارو و دامپزشک','حقوق و دستمزد','برق، آب و سوخت','تعمیرات و تجهیزات','تلقیح و اسپرم','سایر'];
 const ATT={p:'حاضر',a:'غایب',l:'مرخصی',h:'نیم‌روز'};
-const ICON={
+const ICON={recent:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/>',
  home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
  cows:'<path d="M3.5 6.5L6 4l3 2h6l3-2 2.5 2.5-2 3.5v4.5a4 4 0 0 1-4 4H9.5a4 4 0 0 1-4-4V10z"/><circle cx="9.5" cy="12" r=".6"/><circle cx="14.5" cy="12" r=".6"/>',
  milk:'<path d="M12 3c3.5 4.5 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 2.5-6.5 6-11z"/>',
@@ -295,8 +295,8 @@ const ICON={
  search:'<circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/>',money:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',income:'<circle cx="12" cy="12" r="9"/><path d="M12 7v10m3-7c0-1-1-2-3-2s-3 1-3 2 1 2 3 2 3 1 3 2-1 2-3 2-3-1-3-2"/>',
  feed:'<path d="M12 21V9M12 9c-2-1-3-3-3-5 2 0 3 2 3 5zm0 0c2-1 3-3 3-5-2 0-3 2-3 5zM12 15c-2-1-4-3-4-5 2 0 4 2 4 5zm0 0c2-1 4-3 4-5-2 0-4 2-4 5z"/>'};
 function appIcon(name){const p={home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',search:'<circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/>',herd:'<path d="M4 8 2 5m18 3 2-3M5 8h14v8a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z"/><path d="M9 13h.01M15 13h.01M10 17h4"/>',grain:'<path d="M12 21V4m0 8C8 12 6 9 6 6c4 0 6 2 6 6Zm0-3c0-4 2-6 6-6 0 3-2 6-6 6Zm0 8c-4 0-6-3-6-6 4 0 6 2 6 6Zm0-3c0-4 2-6 6-6 0 3-2 6-6 6Z"/>',mix:'<path d="M7 3h10M9 3v5l-4 9a3 3 0 0 0 3 4h8a3 3 0 0 0 3-4l-4-9V3"/><path d="M7 14h10"/>',ration:'<path d="M4 7h16M6 7l1 13h10l1-13M9 7V4h6v3M9 12h6"/>',barn:'<path d="m3 10 9-7 9 7v10H3z"/><path d="M8 20v-7h8v7M3 10h18"/>',chart:'<path d="M4 20V4m0 16h17"/><path d="m7 15 4-4 3 2 6-7"/>',coins:'<ellipse cx="9" cy="7" rx="6" ry="3"/><path d="M3 7v5c0 1.7 2.7 3 6 3s6-1.3 6-3V7M15 10c3.3 0 6 1.3 6 3s-2.7 3-6 3M15 16v3c0 1.1 1.8 2 4 2s4-.9 4-2v-6"/>',milk:'<path d="M9 3h6l2 4-1 14H8L7 7z"/><path d="M7 7h10M10 3v4m4-4v4"/>',staff:'<circle cx="9" cy="8" r="3"/><path d="M3 21v-2a6 6 0 0 1 12 0v2m2-11a3 3 0 1 0 0-6m1 9a5 5 0 0 1 3 5v1"/>',money:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 9h.01M18 15h.01"/>',dna:'<path d="M7 3c0 6 10 12 10 18M17 3C17 9 7 15 7 21M8 7h8M6 12h12M8 17h8"/>',clipboard:'<rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V3h6v2M8 10h8M8 14h8M8 18h5"/>',zap:'<path d="M13 2 4 14h7l-1 8 10-12h-7z"/>',medical:'<path d="M12 3v18M3 12h18"/><rect x="3" y="3" width="18" height="18" rx="4"/>',bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="m19 13 2 1-2 4-2-1-2 1v2H9v-2l-2-1-2 1-2-4 2-1v-2l-2-1 2-4 2 1 2-1V4h6v2l2 1 2-1 2 4-2 1z"/>',file:'<path d="M6 3h8l5 5v13H6z"/><path d="M14 3v6h5M9 13h7M9 17h7"/>',back:'<path d="m15 18-6-6 6-6M9 12h12"/>',undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h9a7 7 0 0 1 0 14h-2"/>'};return '<svg class="app-icon" viewBox="0 0 24 24" aria-hidden="true">'+(p[name]||p.file)+'</svg>'}
-const TABS=[['home','خانه'],['cows','گاوها'],['search','جستجو'],['milk','شیر'],['staff','کارکنان'],['feed','جیره'],['income','درآمدها'],['money','مخارج']];
-function orderedTabs(){const order=Array.isArray(S.set.tabOrder)?S.set.tabOrder:[];const rest=TABS.filter(([k])=>!['home','cows','search'].includes(k)).sort((a,b)=>{const x=order.indexOf(a[0]),y=order.indexOf(b[0]);return (x<0?999:x)-(y<0?999:y)});return [...TABS.filter(([k])=>['home','cows','search'].includes(k)).sort((a,b)=>['home','cows','search'].indexOf(a[0])-['home','cows','search'].indexOf(b[0])),...rest]}
+const TABS=[['home','خانه'],['cows','گاوها'],['search','جستجو'],['recent','رویدادها'],['milk','شیر'],['staff','کارکنان'],['feed','جیره'],['income','درآمدها'],['money','مخارج']];
+function orderedTabs(){const order=Array.isArray(S.set.tabOrder)?S.set.tabOrder:[];const rest=TABS.filter(([k])=>!['home','cows','search','recent'].includes(k)).sort((a,b)=>{const x=order.indexOf(a[0]),y=order.indexOf(b[0]);return (x<0?999:x)-(y<0?999:y)});return [...TABS.filter(([k])=>['home','cows','search','recent'].includes(k)).sort((a,b)=>['home','cows','search','recent'].indexOf(a[0])-['home','cows','search','recent'].indexOf(b[0])),...rest]}
 
 function toast(msg){const t=$('#toast');t.innerHTML=`<span>${esc(msg)}</span>`;clearTimeout(toast.t);toast.t=setTimeout(()=>t.innerHTML='',3200)}
 
@@ -1123,8 +1123,8 @@ function vMoney(){
    <div class="small">هزینه درمان هر گاو و پرداخت به کارگران را در پرونده خودشان بنویسید؛ به‌صورت خودکار در جمع بالا حساب می‌شود و دوباره ثبتشان نکنید.</div></section>`}
 
 /* ---------- render ---------- */
-function route(){const h=location.hash.replace('#','');if(h.startsWith('cow-'))return{v:'cow',id:h.slice(4)};if(h==='yield-high'||h==='yield-low')return{v:'yield',kind:h==='yield-high'?'high':'low'};if(h.startsWith('worker-'))return{v:'worker',id:h.slice(7)};if(h.startsWith('rationpen-')){let n=h.slice(10);try{n=decodeURIComponent(n)}catch(e){}return{v:'rationPen',name:n}}if(h.startsWith('pen-')){let n=h.slice(4);try{n=decodeURIComponent(n)}catch(e){}return{v:'pen',name:n}}return{v:['herd','cows','pens','milk','staff','income','money','feed','more','reports','help','repro','cull','alerts','attention','search'].includes(h)?h:'home'}}
-const TITLES={search:'جست‌وجوی پیشرفته',income:'درآمدها',attention:'دام‌های نیازمند توجه',alerts:'مرکز هشدارها',home:'گاوداری زارع',herd:'آمار کل گله',cows:'گاوها',pens:'بهاربندها',pen:'گاوهای بهاربند',rationPen:'جزئیات جیره بهاربند',milk:'ثبت شیر',staff:'کارکنان',money:'مخارج',feed:'جیره و سودآوری',cow:'پرونده گاو',yield:'فهرست تولید شیر',worker:'پرونده کارگر',more:'بیشتر',reports:'گزارش‌ها',help:'راهنما',repro:'تابلوی تلقیح',cull:'تلفات و حذف دام'};
+function route(){const h=location.hash.replace('#','');if(h.startsWith('cow-'))return{v:'cow',id:h.slice(4)};if(h==='yield-high'||h==='yield-low')return{v:'yield',kind:h==='yield-high'?'high':'low'};if(h.startsWith('worker-'))return{v:'worker',id:h.slice(7)};if(h.startsWith('rationpen-')){let n=h.slice(10);try{n=decodeURIComponent(n)}catch(e){}return{v:'rationPen',name:n}}if(h.startsWith('pen-')){let n=h.slice(4);try{n=decodeURIComponent(n)}catch(e){}return{v:'pen',name:n}}return{v:['herd','cows','pens','milk','staff','income','money','feed','more','reports','help','repro','cull','alerts','attention','search','recent'].includes(h)?h:'home'}}
+const TITLES={recent:'آخرین رویدادها',search:'جست‌وجوی پیشرفته',income:'درآمدها',attention:'دام‌های نیازمند توجه',alerts:'مرکز هشدارها',home:'گاوداری زارع',herd:'آمار کل گله',cows:'گاوها',pens:'بهاربندها',pen:'گاوهای بهاربند',rationPen:'جزئیات جیره بهاربند',milk:'ثبت شیر',staff:'کارکنان',money:'مخارج',feed:'جیره و سودآوری',cow:'پرونده گاو',yield:'فهرست تولید شیر',worker:'پرونده کارگر',more:'بیشتر',reports:'گزارش‌ها',help:'راهنما',repro:'تابلوی تلقیح',cull:'تلفات و حذف دام'};
 const PAGE_ICONS={search:'file',income:'coins',attention:'medical',alerts:'medical',home:'home',herd:'chart',cows:'herd',pens:'barn',pen:'herd',rationPen:'ration',milk:'milk',staff:'staff',money:'money',feed:'grain',cow:'herd',worker:'staff',more:'settings',reports:'chart',help:'file',repro:'dna',cull:'clipboard'};
 function render(){
   const r=route();
@@ -1136,8 +1136,8 @@ function render(){
   if(!need.every(k=>S.ready[k])){v.innerHTML=emptyBox(S.err?'خطا در بارگذاری اطلاعات':'در حال بارگذاری…',S.slow?'اتصال کند است. اطلاعات ممکن است کامل نباشد.':'');if(!S.err&&!S.slow)return}
   rebuild();
   const ban=S.canWrite===false?'<div class="banner">فقط اجازه مشاهده دارید. برای ثبت اطلاعات باید دسترسی «مشارکت‌کننده» بگیرید.</div>':'';
-  v.innerHTML=ban+(r.v==='home'?homeBanners():'')+({attention:vAttention,alerts:vAlerts,home:vHome,herd:vHerdCount,search:vSearch,cows:vCows,pens:vPens,pen:()=>vPen(r.name),rationPen:()=>vRationPen(r.name),milk:vMilk,staff:vStaff,income:vIncome,money:vMoney,feed:vFeed,cow:()=>vCow(r.id),yield:()=>vCowYield(r.kind),worker:()=>vWorker(r.id),more:vMore,reports:vReports,help:vHelp,repro:vRepro,cull:vCull})[r.v]();
-  if(r.v==='cow')loadGallery(r.id);if(r.v==='more')fillStorage();
+  v.innerHTML=ban+(r.v==='home'?homeBanners():'')+({attention:vAttention,alerts:vAlerts,home:vHome,herd:vHerdCount,search:vSearch,recent:vRecentEvents,cows:vCows,pens:vPens,pen:()=>vPen(r.name),rationPen:()=>vRationPen(r.name),milk:vMilk,staff:vStaff,income:vIncome,money:vMoney,feed:vFeed,cow:()=>vCow(r.id),yield:()=>vCowYield(r.kind),worker:()=>vWorker(r.id),more:vMore,reports:vReports,help:vHelp,repro:vRepro,cull:vCull})[r.v]();
+  if(r.v==='recent')bindRecentEvents();if(r.v==='cow')loadGallery(r.id);if(r.v==='more')fillStorage();
   applySectionOrdering(r.v);
 }
 function applySectionOrdering(view){const root=$('#view');if(!root)return;let secs=[...root.children].filter(x=>x.classList?.contains('sec'));if(secs.length<2)return;const order=(S.set.sectionOrders||{})[view]||[];secs.sort((a,b)=>{const key=x=>x.dataset.sectionKey||x.querySelector(':scope > h2')?.textContent?.trim()||'';const x=order.indexOf(key(a)),y=order.indexOf(key(b));return(x<0?999:x)-(y<0?999:y)});secs.forEach((sec,i)=>{root.appendChild(sec);const head=sec.querySelector(':scope > h2');if(!head)return;if(!sec.dataset.sectionKey)sec.dataset.sectionKey=head.textContent.trim();let tools=head.querySelector('.section-order-tools');if(!tools){tools=document.createElement('span');tools.className='section-order-tools';tools.style.cssText='display:inline-flex;gap:4px;flex:none';head.appendChild(tools)}tools.draggable=true;tools.title='برای جابه‌جایی بکشید';tools.style.cursor='grab';const key=sec.dataset.sectionKey||head.textContent.trim();tools.innerHTML=`<button class="btn sm" data-act="sectionMove" data-key="${esc(key)}" data-d="-1" ${i===0?'disabled':''}>↑</button><button class="btn sm" data-act="sectionMove" data-key="${esc(key)}" data-d="1" ${i===secs.length-1?'disabled':''}>↓</button>`})}
@@ -1983,6 +1983,34 @@ function cowFilterPreview(){
  if(!selected.length)return '<div class="pad"><b>هنوز فیلتری انتخاب نشده</b><div class="small">برای نمایش فهرست، فقط یکی از فیلترها را انتخاب کن؛ لازم نیست فیلترهای دیگر را هم پر کنی.</div></div>';
  return cowList('');
 }
+
+function recentEventRows(){
+ const cows=new Map(S.cows.map(c=>[c.id,c]));
+ const labels={...Object.fromEntries(Object.entries(ET).map(([k,v])=>[k,v.n])),dead:'تلفات',cull:'حذف دام',sold:'فروش دام',entry:'ثبت دام',vaccination:'واکسیناسیون'};
+ const rows=S.events.map(e=>({ ...e,label:labels[e.type]||e.type,cow:cows.get(e.cowId),calf:e.type==='calving'?(cows.get(e.calfId)||S.cows.find(c=>e.calfTag&&deathNumNorm(c.tag)===deathNumNorm(e.calfTag))):null,detail:evLine(e)}));
+ for(const c of S.cows){
+ if(c.out&&c.outDate)rows.push({type:c.outType||'cull',label:labels[c.outType]||'خروج دام',date:c.outDate,cow:c,detail:c.outReason||''});
+ if(Number(c.createdAt)>0){const d=new Date(Number(c.createdAt));if(!isNaN(d.getTime()))rows.push({type:'entry',label:labels.entry,date:d.toISOString().slice(0,10),cow:c,detail:'ثبت پرونده دام'});}
+ }
+ return rows.sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.time||'').localeCompare(String(a.time||''))||Number(b.createdAt||0)-Number(a.createdAt||0));
+}
+function refreshRecentEvents(){
+ const q=deathNumNorm($('#recentQ').value),type=$('#recentType').value,from=$('#recentFrom').value,to=$('#recentTo').value;
+ const rows=recentEventRows().filter(e=>(!type||e.type===type)&&(!from||e.date>=from)&&(!to||e.date<=to)&&(!q||[e.cow?.tag,e.calf?.tag,e.calfTag].some(t=>t&&deathNumNorm(t)===q)));
+ const link=(c,label)=>c?'<a class="btn sm" href="#cow-'+esc(c.id)+'">'+label+' '+esc(c.tag)+'</a>':'';
+ $('#recentResults').innerHTML='<div class="small pad">'+fa(rows.length)+' رویداد</div>'+ (rows.length?rows.map(e=>'<div class="row" style="align-items:flex-start"><div class="grow"><b>'+esc(e.label)+'</b><div class="small">'+(isISODate(e.date)?fdate(e.date,true):'تاریخ نامشخص')+(e.time?' · '+esc(pd(e.time)):'')+'</div><div>'+esc(e.detail||'')+'</div><div class="btns">'+link(e.cow,e.type==='calving'?'مادر':'دام')+link(e.calf,'گوساله')+(e.id&&ET[e.type]&&e.type!=='transfer'&&S.canWrite!==false?'<button class="btn sm" data-act="editEv" data-id="'+esc(e.id)+'">ویرایش</button>':'')+'</div></div></div>').join(''):emptyBox('رویدادی پیدا نشد'));
+}
+function vRecentEvents(){
+ const u=S.ui.recentEvents||{};
+ const types=new Map(recentEventRows().map(e=>[e.type,e.label]));
+ return '<section class="sec"><h2>آخرین رویدادها</h2><input id="recentQ" type="search" inputmode="numeric" placeholder="شماره گوش مادر یا دام" value="'+esc(u.q||'')+'"><select id="recentType"><option value="">همه رویدادها</option>'+[...types].map(([k,n])=>'<option value="'+esc(k)+'" '+(u.type===k?'selected':'')+'>'+esc(n)+'</option>').join('')+'</select><div class="two"><label>از تاریخ<input id="recentFrom" type="date" value="'+esc(u.from||'')+'"></label><label>تا تاریخ<input id="recentTo" type="date" value="'+esc(u.to||'')+'"></label></div><div class="panel-box" id="recentResults"></div></section>';
+}
+function bindRecentEvents(){
+ const update=()=>{S.ui.recentEvents={q:$('#recentQ').value,type:$('#recentType').value,from:$('#recentFrom').value,to:$('#recentTo').value};refreshRecentEvents()};
+ for(const id of ['recentQ','recentType','recentFrom','recentTo'])$('#'+id).addEventListener('input',update);
+ refreshRecentEvents();
+}
+
 function vSearch(){
  return `<section class="sec"><h2>جست‌وجوی پیشرفته در کل گاوداری</h2>
  <input type="search" id="gq" inputmode="search" placeholder="نام، بیماری، کارگر، خوراک، رویداد یا عبارت موردنظر…" value="${esc(S.ui.gq||'')}" aria-label="جست‌وجوی پیشرفته">
