@@ -280,7 +280,7 @@ const S={cows:[],events:[],rem:[],feeds:[],pay:[],rat:{},set:{},staff:[],exp:[],
   ui:{filter:'all',q:'',showAll:false,evFilter:'all',backHash:''},undoStack:[],redoStack:[],undoBusy:false};
 S.ui.milkDate=today();S.ui.staffDate=today();
 {const j=jparts(today());S.ui.month=ytable(j.y).map[j.m*100+1];S.ui.expMonth=S.ui.month}
-const ET={heat:{n:'فحلی',c:'heat'},gnrh:{n:'گناد (GnRH)',c:'heat'},pgf:{n:'پیجی (PGF)',c:'heat'},insem:{n:'تلقیح',c:'info'},preg:{n:'تست آبستنی',c:'info'},dry:{n:'خشک‌کردن',c:'mute'},calving:{n:'زایمان',c:'ok'},treatment:{n:'درمان',c:'crit'},transfer:{n:'انتقال بهاربند',c:'info'}};
+const ET={heat:{n:'فحلی',c:'heat'},gnrh:{n:'گناد (GnRH)',c:'heat'},pgf:{n:'پیجی (PGF)',c:'heat'},insem:{n:'تلقیح',c:'info'},preg:{n:'تست آبستنی',c:'info'},dry:{n:'خشک‌کردن',c:'mute'},calving:{n:'زایمان',c:'ok'},abortion:{n:'سقط',c:'crit'},treatment:{n:'درمان',c:'crit'},transfer:{n:'انتقال بهاربند',c:'info'}};
 const NEED=['cows','events','staff','exp','milk','attendance','rem','feeds','rat','set','pay','income'];
 const GROUPS={milking:'شیرده',dry:'خشک',heifer:'تلیسه',calf:'گوساله',bull:'گاو نر'};
 const MILK_CLASSES={high:'پرشیر',first:'شکم‌یک',low:'کم‌شیر'};
@@ -332,7 +332,8 @@ function cowInfo(cow){
   const info={cow,ev,group,female,lastCalving:lc,flags:[],dim:null,repro:null,due:null,gest:null,calvings:(Number(cow.priorCalvings)||0)+ev.filter(e=>e.type==='calving').length};
   if(group==='milking'&&lc)info.dim=diff(t,lc.date);
   if(female){
-    const afterCalving=e=>!lc||e.date>lc.date||(e.date===lc.date&&!lc.manual&&ev.indexOf(e)>ev.indexOf(lc));
+    const ab=last('abortion');
+    const afterCalving=e=>(!lc||e.date>lc.date||(e.date===lc.date&&!lc.manual&&ev.indexOf(e)>ev.indexOf(lc)))&&(!ab||ev.indexOf(e)>ev.indexOf(ab));
     const ins=ev.filter(e=>e.type==='insem'&&afterCalving(e));const li=ins[ins.length-1];
     if(li){
       const pr=ev.filter(e=>e.type==='preg'&&e.date>=li.date);const lp=pr[pr.length-1];
@@ -655,7 +656,7 @@ function vCow(id){
     const treatments=i.ev.filter(e=>e.type==='treatment').slice().reverse();
     body=`<section class="sec"><h2>سلامت و درمان</h2><div class="btns"><button class="btn primary" data-act="newEv" data-t="treatment" data-id="${id}">+ ثبت درمان</button></div><div class="panel-box">${treatments.length?treatments.map(e=>`<button class="row" data-act="editEv" data-id="${e.id}"><span class="chip ${e.done===false?'crit':'ok'}">${e.done===false?'در حال درمان':'پایان‌یافته'}</span><span class="grow"><b>${esc(e.disease||'درمان ثبت‌شده')}</b><div class="small">${fdate(e.date,true)} · ${esc(e.drug||'دارو ثبت نشده')}${e.withdraw?` · منع مصرف ${fa(e.withdraw)} روز`:''}</div></span></button>`).join(''):emptyBox('سابقه درمانی ثبت نشده','درمان‌ها و بیماری‌های دام را از همین بخش ثبت کن.')}</div></section>${i.withdrawUntil?`<section class="sec"><div class="alert warn">منع مصرف شیر تا ${fdate(i.withdrawUntil,true)}</div></section>`:''}`;
   }else if(tab==='repro'){
-    const events=i.ev.filter(e=>['heat','gnrh','pgf','insem','preg','dry','calving'].includes(e.type)).slice().reverse();
+    const events=i.ev.filter(e=>['heat','gnrh','pgf','insem','preg','dry','calving','abortion'].includes(e.type)).slice().reverse();
     const inseminations=i.ev.filter(e=>e.type==='insem').slice().reverse();
     body=`<section class="sec"><h2>عملیات تولیدمثل</h2><div class="btns"><button class="btn primary" data-act="quickEv" data-t="insem" data-id="${id}">+ تلقیح</button><button class="btn" data-act="quickEv" data-t="preg" data-id="${id}">+ تست آبستنی</button><button class="btn" data-act="newEv" data-t="heat" data-id="${id}">+ فحلی</button></div><div class="facts">${fact('تعداد کل تلقیح',fa(inseminations.length)+' بار')}${fact('وضعیت',i.repro==='pregnant'?'آبستن':i.repro==='inseminated'?'تلقیح‌شده':i.female?'خالی':'—')}${fact('آخرین تلقیح',i.lastInsem?fdate(i.lastInsem.date,true):'—')}${fact('موعد زایمان',i.due?fdate(i.due,true):'—')}${fact('آخرین فحلی',(()=>{const h=events.find(e=>e.type==='heat');return h?fdate(h.date,true):'—'})())}</div><h2 style="margin-top:16px">تاریخچه تلقیح · ${fa(inseminations.length)} بار</h2><div class="panel-box">${inseminations.length?inseminations.map((e,idx)=>`<button class="row" data-act="editEv" data-id="${e.id}" style="align-items:flex-start"><span class="tag">${fa(inseminations.length-idx)}</span><span class="grow"><b>${fdate(e.date,true)}${e.time?' · '+pd(e.time):''}</b><div class="small">اسپرم: ${esc(e.semen||'ثبت نشده')} · تلقیح‌کننده: ${esc(e.tech||'ثبت نشده')}</div>${e.note?`<div class="small">توضیحات: ${esc(e.note)}</div>`:''}</span><span class="chip info">ویرایش</span></button>`).join(''):emptyBox('تلقیحی ثبت نشده','با دکمه «تلقیح» اولین سابقه را ثبت کنید.')}</div><h2 style="margin-top:16px">سایر سوابق تولیدمثل</h2><div class="panel-box">${events.filter(e=>e.type!=='insem').length?events.filter(e=>e.type!=='insem').map(e=>`<button class="row" data-act="editEv" data-id="${e.id}"><span class="chip ${ET[e.type]?.c||''}">${ET[e.type]?.n||e.type}</span><span class="grow">${esc(evLine(e))}<div class="small">${fdate(e.date,true)}</div></span></button>`).join(''):emptyBox('سابقه‌ای ثبت نشده')}</div></section>`;
   }else if(tab==='milk'){
@@ -678,10 +679,12 @@ function vCow(id){
     <section class="sec"><h2>ثبت رویداد جدید</h2><div class="btns">${Object.keys(ET).filter(k=>k!=='transfer').map(k=>`<button class="btn sm" data-act="newEv" data-t="${k}" data-id="${id}">+ ${ET[k].n}</button>`).join('')}</div></section>
     <section class="sec"><h2>فیلتر سوابق</h2><div class="filters">${[['all','همه'],...Object.keys(ET).map(k=>[k,ET[k].n])].map(([k,n])=>`<button data-act="evFilter" data-k="${k}" aria-pressed="${S.ui.evFilter===k}">${n}</button>`).join('')}</div><div class="panel-box">${evs.length?evs.map(e=>e.type==='transfer'? `<div class="row"><span class="chip info">انتقال بهاربند</span><span class="grow">${esc(evLine(e))}<div class="small">${fdate(e.date,true)}</div></span></div>`:`<button class="row" data-act="editEv" data-id="${e.id}"><span class="chip ${ET[e.type]?.c||''}">${ET[e.type]?.n||e.type}</span><span class="grow">${esc(evLine(e))}<div class="small">${fdate(e.date,true)}${e.time?` · ساعت ${pd(e.time)}`:''}</div></span></button>`).join(''):emptyBox('رویدادی ثبت نشده')}</div></section>`;
   }
-  return identity+body;
+  const pregnancyActions=!c.out&&i.repro==='pregnant'?`<section class="sec"><h2>عملیات آبستنی</h2><div class="btns"><button class="btn primary" data-act="newEv" data-t="calving" data-id="${id}">ثبت زایمان</button><button class="btn" data-act="newEv" data-t="abortion" data-id="${id}">ثبت سقط</button></div></section>`:'';
+  return identity+pregnancyActions+body;
 }
 
 function evLine(e){
+  if(e.type==='abortion')return 'سقط جنین'+(e.note?' · '+e.note:'');
   if(e.type==='transfer')return `انتقال از ${e.fromPen||'نامشخص'} به ${e.toPen||'نامشخص'} · علت: ${e.reason||'—'}`;
   if(e.type==='calving')return `گوساله ${e.sex==='f'?'ماده':e.sex==='m'?'نر':'مرده‌زا'}${e.calfTag?` · شماره ${e.calfTag}`:''}${e.ease&&e.ease!=='normal'?` · زایمان ${e.ease==='hard'?'سخت':'کمکی'}`:''}${e.note?` · ${e.note}`:''}`;
   if(e.type==='treatment')return `${e.disease||'درمان'}${e.drug?` · ${e.drug}`:''}${e.done===false?' · ادامه دارد':' · پایان یافته'}${e.withdraw?` · منع مصرف ${fa(e.withdraw)} روز`:''}${e.cost?` · ${money(e.cost)}`:''}${e.vet?` · ${e.vet}`:''}${e.note?` · ${e.note}`:''}`;
@@ -1021,7 +1024,7 @@ function evForm(type,e,cowId,opts={}){e={...(e||{}),...opts};if(type==='preg'&&!
   return `<div class="form">${cowSel}<div class="two">${fld('تاریخ',dateField('f_date',e.date||today()))}${fld('ساعت',`<input type="time" id="f_time" value="${e.time||nowT()}">`)}</div>${x}${fld('یادداشت',`<textarea id="f_note">${esc(e.note||'')}</textarea>`)}</div>`}
 function openQuickEntrySheet(){
   pickEventCow('ثبت سریع دام',()=>true,cid=>{
-    openSheet('ثبت سریع دام',`<div class="form"><input type="hidden" id="f_qcow" value="${esc(cid)}"><div class="small">نوع عملیات را انتخاب کنید.</div><div class="btns" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr))"><button class="btn primary" data-act="quickPick" data-t="insem">تلقیح</button><button class="btn" data-act="quickPick" data-t="preg">تست آبستنی</button><button class="btn" data-act="quickPick" data-t="calving">زایمان</button><button class="btn" data-act="quickPick" data-t="treatment">درمان</button><button class="btn" data-act="quickPick" data-t="transfer">انتقال بهاربند</button></div></div>`,{noFocus:true});
+    openSheet('ثبت سریع دام',`<div class="form"><input type="hidden" id="f_qcow" value="${esc(cid)}"><div class="small">نوع عملیات را انتخاب کنید.</div><div class="btns" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr))"><button class="btn primary" data-act="quickPick" data-t="insem">تلقیح</button><button class="btn" data-act="quickPick" data-t="preg">تست آبستنی</button><button class="btn" data-act="quickPick" data-t="calving">زایمان</button><button class="btn" data-act="quickPick" data-t="abortion">سقط</button><button class="btn" data-act="quickPick" data-t="treatment">درمان</button><button class="btn" data-act="quickPick" data-t="transfer">انتقال بهاربند</button></div></div>`,{noFocus:true});
   });
 }
 function pickEventCow(title,eligible,next){
@@ -1041,7 +1044,7 @@ function openEvSheet(type,cowId,e,opts={}){
     if(type==='calving'){const m=S.cows.find(c=>c.id===cid);let calf=d.calfId?S.cows.find(c=>c.id===d.calfId):S.cows.find(c=>c.motherId===cid&&c.tag===d.calfTag);if(d.calfStatus==='alive'&&d.sex!=='x'&&d.calfTag){if(!calf&&S.cows.some(c=>c.tag===d.calfTag)){toast('شماره گوساله قبلاً برای دام دیگری ثبت شده؛ ارتباط خودکار انجام نشد.')}else if(calf){d.calfId=calf.id;await put('cows',calf.id,{...calf,tag:d.calfTag,group:'calf',sex:d.sex,motherId:cid,dam:m?.tag||'',birth:d.date,out:false,outReason:''})}else if(!e||$('#f_addcalf')?.checked){d.calfId=newId('cows');await put('cows',d.calfId,{tag:d.calfTag,name:'',group:'calf',sex:d.sex,motherId:cid,dam:m?.tag||'',birth:d.date,note:`مادر: ${m?m.tag:''} · متولد ${fdate(d.date,true)}`,out:false,createdAt:Date.now()})}}else if(d.calfStatus==='dead'&&calf){d.calfId=calf.id;await put('cows',calf.id,{...calf,out:true,outReason:'گوساله تلف شده'})}}
     await put('events',e?.id||newId('events'),d);
     if(!e)await autoRem(d);
-    if(type==='calving')location.hash='cow-'+cid;
+    if(type==='calving'||type==='abortion')location.hash='cow-'+cid;
     return true},
    onDelete:e?async()=>{await del('events',e.id);return true}:null})}
 
