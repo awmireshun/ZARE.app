@@ -354,12 +354,14 @@ function cowInfo(cow){
   const insems=ev.filter(e=>e.type==='insem'&&afterCalving(e)),li=insems[insems.length-1]||null;
   if(li){
    const tests=ev.filter(e=>e.type==='preg'&&isISODate(e.date)&&e.date>=li.date),lp=tests[tests.length-1]||null;
-   const heatAfter=!!(lh&&lh.date>li.date);
    info.lastPreg=lp||null;info.lastInsem=li;
-   if(lp&&lp.result==='pos'&&!(heatAfter&&lh.date>lp.date)){
+   // After the latest insemination, keep the cow classified as pregnant
+   // until an explicit negative pregnancy test is recorded.
+   if(!lp||lp.result!=='neg'){
     info.repro='pregnant';info.gest=Math.max(0,diff(t,li.date));info.due=addDays(li.date,283);info.dryDate=addDays(li.date,223);
-   }else if((lp&&lp.result==='neg')||heatAfter)info.repro='open';
-   else{info.repro='inseminated';info.sinceIns=Math.max(0,diff(t,li.date));if(lp?.result==='uncertain')info.testUncertain=true}
+    if(!lp)info.pendingPregTest=true;
+    if(lp?.result==='uncertain')info.testUncertain=true;
+   }else info.repro='open';
   }else info.repro='open';
  }
  const F=(sev,text)=>info.flags.push({sev,text});
