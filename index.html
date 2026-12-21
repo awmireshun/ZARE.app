@@ -340,8 +340,8 @@ function cowInfo(cow){
   if(abortion&&(e.date<abortion.date||(e.date===abortion.date&&eventOrder(e,abortion)<=0)))return false;
   return true;
  };
- const female=cow.sex!=='m'&&(cow.group||'')!=='bull'&&(cow.group||'')!=='calf';
  let group=cow.group||'milking';
+ const female=cow.sex!=='m'&&group!=='bull'&&group!=='calf';
  const stateEvents=ev.filter(e=>['calving','dry'].includes(e.type)&&isISODate(e.date));
  if(stateEvents.length&&group!=='bull'){const latest=stateEvents[stateEvents.length-1];group=latest.type==='calving'?'milking':'dry'}
  const info={cow,ev,group,female,lastCalving:lc,lastAbortion:abortion,flags:[],dim:null,repro:null,due:null,gest:null,calvings:(Number(cow.priorCalvings)||0)+ofType('calving').length};
@@ -351,8 +351,10 @@ function cowInfo(cow){
  if(female){
   const insems=cycleEvents.filter(e=>e.type==='insem'),li=insems[insems.length-1]||null;
   if(li){
-   const tests=ev.filter(e=>e.type==='preg'&&isISODate(e.date)&&eventOrder(e,li)>=0),lp=tests[tests.length-1]||null;
-   const heatAfterTest=!!(lh&&eventOrder(lh,lp||li)>0);
+   // Preserve legacy records: pregnancy tests are linked to an insemination by calendar date,
+   // not by time/createdAt ordering (older records often have missing or inconsistent timestamps).
+   const tests=ev.filter(e=>e.type==='preg'&&isISODate(e.date)&&e.date>=li.date),lp=tests[tests.length-1]||null;
+   const heatAfterTest=!!(lh&&lh.date>(lp||li).date);
    info.lastPreg=lp;info.lastInsem=li;
    if(lp?.result==='pos'&&!heatAfterTest){info.repro='pregnant';info.gest=Math.max(0,diff(t,li.date));info.due=addDays(li.date,283);info.dryDate=addDays(info.due,-60)}
    else if(lp?.result==='neg'||(lh&&eventOrder(lh,li)>0))info.repro='open';
