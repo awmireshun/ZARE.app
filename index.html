@@ -352,25 +352,34 @@ function cowInfo(cow){
   const ab=last('abortion');
   const afterCalving=e=>(!lc||e.date>lc.date||(e.date===lc.date&&!lc.manual&&ev.indexOf(e)>ev.indexOf(lc)))&&(!ab||ev.indexOf(e)>ev.indexOf(ab));
   const insems=ev.filter(e=>e.type==='insem'&&afterCalving(e)),li=insems[insems.length-1]||null;
+  const validPreg=ev.filter(e=>e.type==='preg'&&isISODate(e.date)&&afterCalving(e));
   if(li){
-   const tests=ev.filter(e=>e.type==='preg'&&isISODate(e.date)&&e.date>=li.date),lp=tests[tests.length-1]||null;
+   const tests=validPreg.filter(e=>e.date>=li.date),lp=tests[tests.length-1]||null;
    const hasPositive=tests.some(e=>e.result==='pos');
    info.lastPreg=lp||null;info.lastInsem=li;
    if(lp?.result==='neg'){
-    // Any latest negative test after the latest insemination clears gestation.
+    // A negative test after the latest insemination clears gestation.
     info.repro='open';
    }else if(hasPositive){
-    // Gestation starts only after the first positive test, but is dated
-    // from the latest insemination. Later positive/uncertain tests do not reset it.
+    // Gestation is dated from the latest insemination, not the test date.
     info.repro='pregnant';
     info.gest=Math.max(0,diff(t,li.date));info.due=addDays(li.date,283);info.dryDate=addDays(li.date,223);
     if(lp?.result==='uncertain')info.testUncertain=true;
    }else{
-    // No positive test yet: remain inseminated, not pregnant.
+    // No positive test after the latest insemination yet.
     info.repro='inseminated';info.sinceIns=Math.max(0,diff(t,li.date));
     if(lp?.result==='uncertain')info.testUncertain=true;
    }
-  }else info.repro='open';
+  }else{
+   // Imported/legacy files may contain a confirmed pregnancy test but no
+   // insemination event. Keep the confirmed status instead of showing zero/open;
+   // gestation dates remain unknown until an insemination date is recorded.
+   const lp=validPreg[validPreg.length-1]||null;
+   info.lastPreg=lp;
+   if(lp?.result==='neg')info.repro='open';
+   else if(lp?.result==='pos')info.repro='pregnant';
+   else info.repro='open';
+  }
  }
  const F=(sev,text)=>info.flags.push({sev,text});
  ev.filter(e=>e.type==='treatment'&&e.done===false).forEach(e=>F('crit',`در درمان: ${e.disease||'بیماری ثبت‌نشده'} (از ${fdate(e.date)})`));
