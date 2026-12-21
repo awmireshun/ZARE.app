@@ -1822,25 +1822,43 @@ async function buildBackup(){const data={},counts={};
   return{app:'ZARE',schema:1,exportedAt:new Date().toISOString(),counts,sha256:await sha(JSON.stringify(data)),data}}
 /* ---------- repair mother/calf links after backup restore ---------- */
 async function reconcileCalvingLinks(){
-  const cows=LocalDB.all('cows'),events=LocalDB.all('events'),reminders=LocalDB.all('reminders');
+  const cows=LocalDB.all('cows'),events=LocalDB.all('events');
   const norm=deathNumNorm;
   let linked=0;
+  const validDate=v=>typeof v==='string'&&/^\\d{4}-\\d{2}-\\d{2}$/.test(v)&&!Number.isNaN(Date.parse(v+'T12:00:00Z'));
   for(const [calfId,calf] of cows){
-    if(calf.out||calf.group!=='calf'||!calf.dam||!calf.birth)continue;
-    const key=norm(calf.dam);if(!key)continue;
-    const mother=[...cows.values()].find(c=>!c.out&&c.sex!=='m'&&c.group!=='calf'&&norm(c.tag)===key);
+    if(calf.out||calf.group!=='calf'||!calf.birth)continue;
+    let mother=calf.motherId?cows.get(calf.motherId):null;
+    if(!mother||mother.out||mother.sex==='m'||mother.group==='calf'){
+      const key=norm(calf.dam);if(!key)continue;
+      mother=[...cows.values()].find(c=>!c.out&&c.sex!=='m'&&c.group!=='calf'&&norm(c.tag)===key);
+    }
     if(!mother)continue;
     const matches=[...events.entries()].filter(([,e])=>e.type==='calving'&&e.cowId===mother.id&&((e.calfId&&e.calfId===calfId)||(!e.calfId&&norm(e.calfTag)===norm(calf.tag))));
-    const [eventId,old]=matches.sort((a,b)=>String(b[1].date||'').localeCompare(String(a[1].date||'')))[0]||['calving-link-'+mother.id+'-'+calfId,null];
-    const record={...(old||{}),id:eventId,cowId:mother.id,type:'calving',date:calf.birth,time:old?.time||'12:00',sex:calf.sex==='m'?'m':'f',calfStatus:'alive',calfTag:calf.tag,calfId,calvingNo:old?.calvingNo||((Number(mother.priorCalvings)||0)+matches.length+1),note:old?.note||'تطبیق خودکار پس از بازیابی پشتیبان',createdAt:old?.createdAt||Date.now()};
-    await LocalDB.doc('events/'+eventId).set(record);
-    await LocalDB.doc('cows/'+mother.id).set({...mother,group:'milking',lastCalvingDate:calf.birth});
-    await LocalDB.doc('cows/'+calfId).set({...calf,motherId:mother.id,dam:mother.tag,birth:calf.birth});
-    for(const [rid,r] of reminders){
-      if(r.cowId===mother.id&&!r.done&&(r.kind==='preg'||r.kind==='dry'||r.kind==='insem'||/آبستنی|انتظار زایش|زایش|زایمان|فحلی برگشتی/.test(r.title||''))){
-        await LocalDB.doc('reminders/'+rid).set({...r,done:true,doneAt:Date.now(),doneReason:'زایمان در اطلاعات بازیابی‌شده ثبت و تطبیق داده شد'});
+    const sameDate=[...events.entries()].filter(([,e])=>e.type==='calving'&&e.cowId===mother.id&&e.date===calf.birth);
+    const [matchedId,matched]=matches.sort((a,b)=>String(b[1].date||'').localeCompare(String(a[1].date||'')))[0]||[null,null];
+    const [sameId,same]=sameDate[0]||[null,null];
+    const old=matched||same, eventId=matchedId||sameId||('calving-link-'+mother.id+'-'+calfId);
+    const knownDates=[mother.lastCalvingDate,...[...events.values()].filter(e=>e.type==='calving'&&e.cowId===mother.id).map(e=>e.date)].filter(validDate);
+    const latestKnown=knownDates.sort().at(-1)||'';
+    // Never invent an older calving event or move the mother's last-calving date backwards.
+    // Create a missing calving record only when this calf's birth is newer than all known calvings.
+    const shouldCreate=!old&&validDate(calf.birth)&&(!latestKnown||calf.birth>latestKnown);
+    if(old||shouldCreate){
+      const eventDate=validDate(old?.date)?old.date:calf.birth;
+      const record={...(old||{}),id:eventId,cowId:mother.id,type:'calving',date:eventDate,time:old?.time||'12:00',sex:calf.sex==='m'?'m':'f',calfStatus:'alive',calfTag:calf.tag,calfId,calvingNo:old?.calvingNo||((Number(mother.priorCalvings)||0)+1),note:old?.note||(shouldCreate?'تطبیق خودکار پس از بازیابی پشتیبان':''),createdAt:old?.createdAt||Date.now()};
+      await LocalDB.doc('events/'+eventId).set(record);
+      events.set(eventId,record);
+      if(!latestKnown||eventDate>latestKnown){
+        mother={...mother,lastCalvingDate:eventDate};
+        await LocalDB.doc('cows/'+mother.id).set(mother);
+        cows.set(mother.id,mother);
       }
     }
+    // Link the calf profile without changing an established reproductive cycle.
+    const linkedCalf={...calf,motherId:mother.id,dam:mother.tag,birth:calf.birth};
+    await LocalDB.doc('cows/'+calfId).set(linkedCalf);
+    cows.set(calfId,linkedCalf);
     linked++;
   }
   return linked;
