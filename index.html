@@ -262,11 +262,7 @@ const monthName=iso=>{const j=jparts(iso);return `${MN[j.m-1]} ${faD(j.y)}`};
 const ago=n=>n===0?'امروز':n===1?'دیروز':`${fa(n)} روز پیش`;
 
 /* date picker: Jalali day / month / year selects */
-function dfInner(iso){const j=jparts(iso),T=ytable(j.y),cy=jparts(today()).y;let d='',m='',y='';
-  for(let i=1;i<=T.lens[j.m-1];i++)d+=`<option value="${i}"${i===j.d?' selected':''}>${faD(i)}</option>`;
-  m=MN.map((n,i)=>`<option value="${i+1}"${i+1===j.m?' selected':''}>${n}</option>`).join('');
-  for(let k=1200;k<=Math.max(cy+2,j.y);k++)y+=`<option value="${k}"${k===j.y?' selected':''}>${faD(k)}</option>`;
-  return `<select data-p="d" aria-label="روز">${d}</select><select data-p="m" aria-label="ماه">${m}</select><select data-p="y" aria-label="سال">${y}</select>`}
+function dfInner(iso){const j=jparts(iso);return `<div style="grid-column:1/-1;text-align:center"><b data-date-label>${fdate(iso,true)}</b><input data-date-text dir="ltr" style="width:100%;text-align:center" aria-label="تاریخ شمسی" placeholder="۱۴۰۵/۰۷/۰۶" value="${pd(j.y+'/'+pad(j.m)+'/'+pad(j.d))}"></div>`}
 const dateField=(id,iso,nod)=>`<div class="df${nod?' nod':''}" id="${id}" data-v="${iso}">${dfInner(iso)}</div>`;
 function updateCowFormSections(){
   const group=$('#f_group')?.value||'milking',sex=$('#f_sex')?.value||'f';
@@ -277,10 +273,8 @@ function updateCowFormSections(){
 document.addEventListener('change',e=>{
   if(e.target.id==='f_group'||e.target.id==='f_sex')updateCowFormSections();
 });
-document.addEventListener('change',e=>{const df=e.target.closest('.df');if(!df)return;const g=p=>+df.querySelector(`[data-p=${p}]`).value;
-  const y=g('y'),m=g('m'),T=ytable(y);const d=Math.min(g('d'),T.lens[m-1]);const iso=T.map[m*100+d];df.dataset.v=iso;df.innerHTML=dfInner(iso);
-  df.dispatchEvent(new CustomEvent('datechange',{bubbles:true,detail:iso}))});
-
+document.addEventListener('input',e=>{if(!e.target.matches('[data-date-text]'))return;const df=e.target.closest('.df'),v=e.target.value.replace(/[۰-۹]/g,d=>PD.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));const m=v.match(/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})$/);const iso=m&&+m[1]>=1200&&+m[1]<=1600?ytable(+m[1]).map[+m[2]*100+ +m[3]]:null;df.dataset.invalid=iso?'':'1';e.target.setCustomValidity(iso?'':'تاریخ نامعتبر');df.querySelector('[data-date-label]').textContent=iso?fdate(iso,true):'تاریخ شمسی را کامل وارد کنید';if(iso)df.dataset.v=iso;});
+document.addEventListener('change',e=>{if(!e.target.matches('[data-date-text]'))return;const df=e.target.closest('.df');if(df.dataset.invalid)return;df.dispatchEvent(new CustomEvent('datechange',{bubbles:true,detail:df.dataset.v}));});
 /* ---------- state ---------- */
 const S={cows:[],events:[],rem:[],feeds:[],pay:[],rat:{},set:{},staff:[],exp:[],milk:{},att:{},evBy:{},info:{},ready:{},db:null,user:null,nodb:false,canWrite:true,err:null,slow:false,marketPrices:null,
   ui:{filter:'all',q:'',showAll:false,evFilter:'all',backHash:''},undoStack:[],redoStack:[],undoBusy:false};
