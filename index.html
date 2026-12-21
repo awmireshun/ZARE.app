@@ -1277,7 +1277,21 @@ function openEvSheet(type,cowId,e,opts={}){
     if(type==='calving'||type==='abortion')location.hash='cow-'+cid;
     if(typeof opts.afterSave==='function')await opts.afterSave(d);
     return true},
-   onDelete:e?async()=>{await del('events',e.id);return true}:null});if(type==='calving')bindCowLookup('f_calf','calfCowLookup',x=>x.group==='calf')}
+   onDelete:e?async()=>{await del('events',e.id);return true}:null});
+  if(type==='calving'){
+    bindCowLookup('f_calf','calfCowLookup',x=>x.group==='calf');
+    const panel=$('#calfCowLookup');
+    const fillCalfBirth=()=>{
+      const selected=selectedCowLookup('calfCowLookup');
+      if(selected&&isISODate(selected.birth)){
+        const dateInput=$('#f_date');
+        if(dateInput)dateInput.value=selected.birth;
+      }
+    };
+    panel?.addEventListener('change',e=>{if(e.target.matches('input[type="radio"]'))fillCalfBirth()});
+    fillCalfBirth();
+  }
+}
 
 function staffForm(s){s=s||{};return `<div class="form">${fld('نام',inp('f_name',s.name))}${fld('سمت',inp('f_role',s.role,'مثلاً شیرده، چوپان، راننده'))}
   <div class="two">${fld('نوع پرداخت',sel('f_wt',[['monthly','ماهانه'],['daily','روزانه']],s.wageType||'monthly'))}${fld('مبلغ (تومان)',inp('f_wage',s.wage?pd(s.wage):'','','inputmode="numeric" dir="ltr"'))}</div>
