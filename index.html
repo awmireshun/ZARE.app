@@ -1036,7 +1036,7 @@ function milkReviewReports(){
 }
 
 function excelMilkPanel(d){
- return '<div class="panel-box pad"><b>ورود گروهی رکورد شیر از اکسل</b><div class="small">شماره بدن، صبح، ظهر، شب — بدون حذف رکوردهای قبلی</div><button class="btn" type="button" data-excel-milk>انتخاب فایل اکسل</button></div>';
+ return '<div class="panel-box pad"><b>ورود گروهی رکورد شیر از اکسل</b><div class="small">شماره بدن، صبح، ظهر، شب — بدون حذف رکوردهای قبلی</div><button class="btn" type="button" data-excel-milk>انتخاب فایل اکسل</button> <button class="btn primary" type="button" data-text-milk>ورود گروهی از متن</button></div>';
 }
 let excelMilkLoading=false;
 function excelMilkLibrary(){
@@ -1070,8 +1070,11 @@ async function excelMilkPreview(file){
  if(!records.length)throw Error('فایل بدون رکورد است');
  let initial=S.ui.milkDate;
  const notes=wb.Sheets['توضیحات'];if(notes){const a=X.utils.sheet_to_json(notes,{header:1,raw:true});const date=a.find(r=>String(r[0]).trim()==='تاریخ');const m=normalizeSmsDigits(date?.[1]).match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/);if(m)initial=ytable(+m[1]).map[+m[2]*100+ +m[3]]||initial}
+ return milkImportPreview(records,initial);
+}
+function milkImportPreview(records,initial){
  const dialog=document.createElement('dialog');dialog.style.cssText='width:min(94vw,680px);max-height:85vh;overflow:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:16px';
- dialog.innerHTML='<h3>پیش‌نمایش ورود اکسل</h3><label>تاریخ رکورد <input type="date" data-ex-date></label><div class="small" data-ex-jdate></div><p class="small">اعداد فایل را با برگه اصلی بررسی کنید. رکوردهای موجود بازنویسی نمی‌شوند.</p><div data-ex-summary></div><div style="max-height:42vh;overflow:auto" data-ex-table></div><div class="btns"><button class="btn primary" data-ex-save>ثبت موارد معتبر</button><button class="btn" data-ex-close>انصراف</button></div>';
+ dialog.innerHTML='<h3>پیش‌نمایش ورود رکورد شیر</h3><label>تاریخ رکورد <input type="date" data-ex-date></label><div class="small" data-ex-jdate></div><p class="small">اعداد ورودی را با برگه اصلی بررسی کنید. رکوردهای موجود بازنویسی نمی‌شوند.</p><div data-ex-summary></div><div style="max-height:42vh;overflow:auto" data-ex-table></div><div class="btns"><button class="btn primary" data-ex-save>ثبت موارد معتبر</button><button class="btn" data-ex-close>انصراف</button></div>';
  document.body.append(dialog);const date=dialog.querySelector('[data-ex-date]'),save=dialog.querySelector('[data-ex-save]'),close=dialog.querySelector('[data-ex-close]');date.value=initial;
  const refresh=()=>{const d=date.value;const plan=excelMilkPlan(records,S.milk[d]?.rows||{},activeCows());dialog.querySelector('[data-ex-jdate]').textContent=isISODate(d)?fdate(d,true):'تاریخ نامعتبر';dialog.querySelector('[data-ex-summary]').textContent=fa(plan.filter(r=>!r.reason).length)+' قابل ثبت از '+fa(plan.length)+' رکورد';dialog.querySelector('[data-ex-table]').innerHTML='<table><thead><tr><th>شماره</th><th>صبح</th><th>ظهر</th><th>شب</th><th>وضعیت</th></tr></thead><tbody>'+plan.map(r=>'<tr><td>'+esc(r.tag)+'</td>'+[r.m,r.n,r.e].map(v=>'<td>'+ (Number.isFinite(v)?fa(v):'—')+'</td>').join('')+'<td>'+esc(r.reason||'آماده')+'</td></tr>').join('')+'</tbody></table>';save.disabled=!isISODate(d)||!plan.some(r=>!r.reason)};
  date.addEventListener('change',refresh);close.onclick=()=>dialog.close();dialog.addEventListener('close',()=>dialog.remove());refresh();dialog.showModal();
@@ -1083,6 +1086,32 @@ async function excelMilkPreview(file){
  }catch(e){toast('ثبت اکسل انجام نشد');close.disabled=false;date.disabled=false;refresh()}};
 }
 document.addEventListener('click',e=>{if(!e.target.closest('[data-excel-milk]')||excelMilkLoading)return;const input=document.createElement('input');input.type='file';input.accept='.xlsx,.xls';input.onchange=async()=>{if(!input.files?.[0])return;excelMilkLoading=true;try{await excelMilkPreview(input.files[0])}catch(err){alert(err.message||'خطا در خواندن فایل')}finally{excelMilkLoading=false}};input.click()});
+
+
+function parseMilkText(input){
+ const t=normalizeSmsDigits(input).replace(/٫/g,'.').replace(/،/g,',');
+ const records=[];let invalid=0;
+ for(const line of t.split(/\r?\n/)){
+ const l=line.trim();if(!l||!/^\d+\s*[,;\t]/.test(l))continue;
+ const p=l.split(/[,;\t]/).map(x=>x.trim());
+ if(p.length!==4){invalid++;continue}
+ records.push({tag:excelMilkTag(p[0]),m:excelMilkNumber(p[1]),n:excelMilkNumber(p[2]),e:excelMilkNumber(p[3])});
+ }
+ if(invalid)throw Error('تعداد ستون‌های '+invalid+' سطر اشتباه است');
+ if(!records.length)throw Error('هیچ رکوردی پیدا نشد. هر سطر: شماره، صبح، ظهر، شب');
+ let initial=S.ui.milkDate;
+ const m=t.match(/\b(1[34]\d{2})\/(\d{1,2})\/(\d{1,2})\b/);
+ if(m){initial=ytable(+m[1]).map[+m[2]*100+ +m[3]];if(!initial)throw Error('تاریخ نامعتبر است')}
+ return {records,initial};
+}
+document.addEventListener('click',e=>{
+ if(!e.target.closest('[data-text-milk]'))return;
+ const d=document.createElement('dialog');d.style.cssText='width:min(94vw,680px);background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:16px';
+ d.innerHTML='<h3>ورود گروهی از متن</h3><p class="small">کل پرامپت یا لیست CSV را اینجا بچسبانید. هر سطر: شماره بدن، صبح، ظهر، شب.</p><textarea dir="auto" style="width:100%;min-height:180px" placeholder="906,24.1,22.5,22.1"></textarea><div class="btns"><button class="btn primary" data-preview>پیش‌نمایش</button><button class="btn" data-cancel>انصراف</button></div>';
+ document.body.append(d);d.addEventListener('close',()=>d.remove());d.querySelector('[data-cancel]').onclick=()=>d.close();
+ d.querySelector('[data-preview]').onclick=()=>{try{const p=parseMilkText(d.querySelector('textarea').value);d.close();milkImportPreview(p.records,p.initial)}catch(err){alert(err.message)}};
+ d.showModal();
+});
 
 function vMilk(){
   const ranking=milkProductionRanking(),best=ranking[0],lowest=ranking[ranking.length-1];
