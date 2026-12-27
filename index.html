@@ -344,6 +344,9 @@ function cowInfo(cow){
  const stateEvents=ev.filter(e=>['calving','dry'].includes(e.type)&&isISODate(e.date));
  if(stateEvents.length&&group!=='bull'){const latest=stateEvents[stateEvents.length-1];group=latest.type==='calving'?'milking':'dry'}
  const manualGroupAt=Number(cow.manualGroupAt||0),latestGroupEvent=stateEvents.reduce((m,e)=>Math.max(m,Number(e.createdAt||0)),0);if(manualGroupAt>=latestGroupEvent&&manualGroupAt>0)group=cow.group||group;
+ // Age-based classification, including existing calves; retain original records.
+ const ageDays=isISODate(cow.birth)?diff(t,cow.birth):NaN;
+ if(!cow.out&&group==='calf'&&ageDays>=183&&!lc){if(cow.sex==='m')group='bull';else if(cow.sex==='f')group='heifer'}
  // Determine reproductive eligibility from the resolved current group, matching the legacy engine.
  const female=cow.sex!=='m'&&group!=='bull'&&group!=='calf';
  const info={cow,ev,group,female,lastCalving:lc,lastAbortion:abortion,flags:[],dim:null,repro:null,due:null,gest:null,calvings:(Number(cow.priorCalvings)||0)+ofType('calving').length};
@@ -446,7 +449,8 @@ function rebuild(){
 const activeCows=()=>S.cows.filter(c=>!c.out);
 const cowName=c=>c?(c.tag+(c.name?` · ${c.name}`:'')):'؟';
 const reproChip=i=>i.repro==='pregnant'?`<span class="chip info">آبستن${i.gest!=null?` · ${fa(i.gest)} روزه`:''}</span>`:i.repro==='inseminated'?'<span class="chip info">تلقیح‌شده</span>':i.repro==='open'&&i.female?'<span class="chip">خالی</span>':'';
-function chipsOf(i){let h=`<span class="chip ${i.group==='milking'?'ok':''}">${GROUPS[i.group]||'—'}${i.dim!=null?` · ${fa(i.dim)} روز`:''}</span>`+reproChip(i);
+function ageGroupLabel(i){return i.group==='heifer'&&isISODate(i.cow.birth)?(diff(today(),i.cow.birth)<365?'تلیسه زیر یک سال':'تلیسه یک سال و بالاتر'):(GROUPS[i.group]||'—')}
+function chipsOf(i){let h=`<span class="chip ${i.group==='milking'?'ok':''}">${ageGroupLabel(i)}${i.dim!=null?` · ${fa(i.dim)} روز`:''}</span>`+reproChip(i);
   if(i.group==='milking'&&i.cow.milkingClass&&MILK_CLASSES[i.cow.milkingClass])h+=`<span class="chip info">${MILK_CLASSES[i.cow.milkingClass]}</span>`;
   if(i.sick)h+='<span class="chip crit">بیمار</span>';
   if(i.cow.penName)h+=`<span class="chip">بهاربند ${esc(i.cow.penName)}</span>`;
@@ -591,7 +595,7 @@ function vCows(){
    <div class="small" style="margin:6px 0 10px">شماره کامل یا بخشی از آن را بنویس؛ مثلاً ۱۱۰۹ یا 110. اعداد فارسی و انگلیسی قابل جست‌وجو هستند.</div>
    <div class="panel-box" id="cowlist">${cowList()}</div></section>`}
 const COW_FILTER_GROUPS=[
- {title:'وضعیت دام',items:[['all','همه دام‌ها'],['milking','شیرده'],['dry','خشک'],['heifer','تلیسه'],['calf','گوساله'],['bull','نر'],['female','ماده'],['out','خارج‌شده'],['noPen','بدون بهاربند']]},
+ {title:'وضعیت دام',items:[['all','همه دام‌ها'],['milking','شیرده'],['dry','خشک'],['heifer','تلیسه'],['heiferUnder','تلیسه زیر یک سال'],['heiferOver','تلیسه یک سال و بالاتر'],['calf','گوساله'],['bull','نر'],['female','ماده'],['out','خارج‌شده'],['noPen','بدون بهاربند']]},
  {title:'تولیدمثل',items:[['pregnant','آبستن'],['open','غیرآبستن'],['heat','فحل'],['parity0','بدون زایش'],...Array.from({length:10},(_,n)=>['parity'+(n+1),'شکم '+fa(n+1)])]},
  {title:'تولید شیر',items:[['highYield','۵۰ کیلو و بیشتر'],['midYield','۳۰ تا ۴۹ کیلو'],['lowYield','زیر ۳۰ کیلو'],['veryLowYield','زیر ۱۰ کیلو'],['noRecentMilk','بدون رکورد شیر در ۳ روز اخیر'],['cutoff','قطع شیر / خشک']]},
  {title:'سلامت و پیگیری',items:[['sick','بیمار'],['treatment','دارای درمان ثبت‌شده'],['attention','دارای هشدار فعال']]}
@@ -608,6 +612,7 @@ function cowMatchesFilter(c,k){
  if(k==='out')return !!c.out;
  if(c.out)return false;
  if(k==='noPen')return !(c.penName||'').trim();
+ if(k==='heiferUnder'||k==='heiferOver')return i.group==='heifer'&&isISODate(i.cow.birth)&&(k==='heiferUnder'?diff(today(),i.cow.birth)<365:diff(today(),i.cow.birth)>=365);
  if(k==='milking'||k==='dry'||k==='heifer'||k==='calf')return i.group===k;
  if(k==='female')return !!i.female;
  if(k==='bull')return c.sex==='m'||i.group==='bull';
@@ -866,7 +871,7 @@ function vCow(id){
   let body='';
   if(tab==='overview'){
     body=`<section class="sec"><h2>${c.group==='calf'?'شناسنامه گوساله':'شناسنامه دام'} <button class="btn sm" data-act="addPhoto">+ افزودن ${c.group==='calf'?'عکس گوساله':'عکس'}</button></h2><div class="panel-box"><div id="gal" class="gal"><span class="small">در حال بارگذاری عکس‌ها…</span></div><div class="facts" style="border:0;border-top:1px solid var(--line);border-radius:0">${[['شماره گوش',c.tag],['نام',c.name],['جنس',c.sex==='m'?'نر':'ماده'],['تاریخ تولد',c.birth?fdate(c.birth,true):''],['سن',ageOf(c.birth)],['نژاد',c.breed],['پدر (اسپرم)',c.sire],['شماره مادر',c.dam],['پلاک ملی',c.nid],['منشأ',c.origin==='bought'?'خریداری‌شده':'متولد گله'],['قیمت خرید',c.buyPrice?money(c.buyPrice):'']].map(([l,v])=>`<div class="fact"><span>${l}</span><b>${v?esc(v):'—'}</b></div>`).join('')}</div></div>${c.group==='calf'&&c.motherId&&S.cows.some(x=>x.id===c.motherId)?`<a class="btn sm" href="#cow-${c.motherId}">مشاهده پرونده مادر · ${esc(c.dam||S.cows.find(x=>x.id===c.motherId)?.tag||'')}</a>`:''}<input type="file" id="photoIn" accept="image/*" hidden></section>
-    <section class="sec"><h2>وضعیت فعلی</h2><div class="facts">${fact('گروه دام',GROUPS[i.group]||'—')}${fact('بهاربند',esc(c.penName||'تخصیص‌نیافته'))}${fact('روز شیردهی',i.dim!=null?`${fa(i.dim)} روز`:'—')}${fact('آخرین زایمان',i.lastCalving?fdate(i.lastCalving.date):'ثبت نشده')}${fact('تعداد شکم زاییده',fa(i.calvings))}${fact('تولید امروز',milkOf(id,t)?`${fa(milkOf(id,t))} لیتر`:'—')}${fact('میانگین ۷ روز',avg7?`${fa(avg7)} لیتر`:'—')}${i.female?fact('وضعیت تولیدمثل',i.repro==='pregnant'?`آبستن (${fa(i.gest)} روزه)`:i.repro==='inseminated'?`تلقیح‌شده (${fa(i.sinceIns)} روز پیش)`:'خالی'):' '}${i.due?fact('موعد زایمان',fdate(i.due,true)):''}${fact('سلامت',i.sick?'در درمان':i.withdrawUntil?`منع مصرف تا ${fdate(i.withdrawUntil)}`:'سالم')}</div>${c.note?`<div class="small">${esc(c.note)}</div>`:''}</section>${i.flags.length?`<section class="sec"><h2>هشدارهای فعال</h2><div class="panel-box">${i.flags.map(f=>`<div class="alert ${f.sev}"><span class="grow">${esc(f.text)}</span></div>`).join('')}</div></section>`:''}${remSection(id)}${econSection(i)}`;
+    <section class="sec"><h2>وضعیت فعلی</h2><div class="facts">${fact('گروه دام',ageGroupLabel(i))}${fact('بهاربند',esc(c.penName||'تخصیص‌نیافته'))}${fact('روز شیردهی',i.dim!=null?`${fa(i.dim)} روز`:'—')}${fact('آخرین زایمان',i.lastCalving?fdate(i.lastCalving.date):'ثبت نشده')}${fact('تعداد شکم زاییده',fa(i.calvings))}${fact('تولید امروز',milkOf(id,t)?`${fa(milkOf(id,t))} لیتر`:'—')}${fact('میانگین ۷ روز',avg7?`${fa(avg7)} لیتر`:'—')}${i.female?fact('وضعیت تولیدمثل',i.repro==='pregnant'?`آبستن (${fa(i.gest)} روزه)`:i.repro==='inseminated'?`تلقیح‌شده (${fa(i.sinceIns)} روز پیش)`:'خالی'):' '}${i.due?fact('موعد زایمان',fdate(i.due,true)):''}${fact('سلامت',i.sick?'در درمان':i.withdrawUntil?`منع مصرف تا ${fdate(i.withdrawUntil)}`:'سالم')}</div>${c.note?`<div class="small">${esc(c.note)}</div>`:''}</section>${i.flags.length?`<section class="sec"><h2>هشدارهای فعال</h2><div class="panel-box">${i.flags.map(f=>`<div class="alert ${f.sev}"><span class="grow">${esc(f.text)}</span></div>`).join('')}</div></section>`:''}${remSection(id)}${econSection(i)}`;
   }else if(tab==='health'){
     const treatments=i.ev.filter(e=>e.type==='treatment').slice().reverse();
     body=`<section class="sec"><h2>سلامت و درمان</h2><div class="btns"><button class="btn primary" data-act="newEv" data-t="treatment" data-id="${id}">+ ثبت درمان</button></div><div class="panel-box">${treatments.length?treatments.map(e=>`<button class="row" data-act="editEv" data-id="${e.id}"><span class="chip ${e.done===false?'crit':'ok'}">${e.done===false?'در حال درمان':'پایان‌یافته'}</span><span class="grow"><b>${esc(e.disease||'درمان ثبت‌شده')}</b><div class="small">${fdate(e.date,true)} · ${esc(e.drug||'دارو ثبت نشده')}${e.withdraw?` · منع مصرف ${fa(e.withdraw)} روز`:''}</div></span></button>`).join(''):emptyBox('سابقه درمانی ثبت نشده','درمان‌ها و بیماری‌های دام را از همین بخش ثبت کن.')}</div></section>${i.withdrawUntil?`<section class="sec"><div class="alert warn">منع مصرف شیر تا ${fdate(i.withdrawUntil,true)}</div></section>`:''}`;
@@ -1305,7 +1310,7 @@ const sel=(id,opts,v)=>`<select id="${id}">${opts.map(([k,n])=>`<option value="$
 const val=id=>($('#'+id)?.value??'').trim();
 const dval=id=>$('#'+id)?.dataset.v||today();
 
-function cowLookupDetails(c){const i=S.info[c.id]||cowInfo(c);return 'گروه: '+(GROUPS[i.group]||'—')+' · '+(c.sex==='m'?'نر':'ماده')+(c.breed?' · '+c.breed:'')+(c.penName?' · بهاربند '+c.penName:'')+(c.birth?' · تولد '+fdate(c.birth,true):'')+(i.repro==='pregnant'?' · آبستن':i.repro==='inseminated'?' · تلقیح‌شده':i.female?' · خالی':'')}
+function cowLookupDetails(c){const i=S.info[c.id]||cowInfo(c);return 'گروه: '+(ageGroupLabel(i))+' · '+(c.sex==='m'?'نر':'ماده')+(c.breed?' · '+c.breed:'')+(c.penName?' · بهاربند '+c.penName:'')+(c.birth?' · تولد '+fdate(c.birth,true):'')+(i.repro==='pregnant'?' · آبستن':i.repro==='inseminated'?' · تلقیح‌شده':i.female?' · خالی':'')}
 function cowLookupPanel(inputId,panelId,eligible=()=>true){const q=deathNumNorm(val(inputId)),el=$('#'+panelId);if(!el)return;const matches=q?activeCows().filter(c=>eligible(c)&&cowNumberQueryMatch(c.tag,q)).sort((a,b)=>Number(deathNumNorm(a.tag)===q)-Number(deathNumNorm(b.tag)===q)).reverse().slice(0,8):[];const exact=matches.filter(c=>deathNumNorm(c.tag)===q);el.innerHTML=matches.length?matches.map(c=>'<label class="row" style="align-items:center;direction:rtl;gap:10px"><span class="grow"><b>'+esc(cowName(c))+'</b><div class="small">'+esc(cowLookupDetails(c))+'</div></span><input type="radio" name="'+esc(panelId)+'Choice" value="'+esc(c.id)+'" '+(exact.length===1&&exact[0].id===c.id?'checked':'')+' style="width:24px;height:24px;flex:none"></label>').join(''):'<div class="pad small">'+(q?'دامی با این شماره پیدا نشد':'شماره دام را وارد کنید')+'</div>'}
 function bindCowLookup(inputId,panelId,eligible=()=>true){const el=$('#'+inputId);if(!el)return;const draw=()=>cowLookupPanel(inputId,panelId,eligible);el.addEventListener('input',draw);draw()}
 function selectedCowLookup(panelId){const id=$('#'+panelId+' input:checked')?.value;return id?S.cows.find(c=>c.id===id):null}
@@ -1464,7 +1469,7 @@ function openExpSheet(e){e=e||{};
    onDelete:e.id?async()=>{await del('expenses',e.id);return true}:null})}
 
 function summaryText(id){const i=S.info[id],c=i.cow,t=today();
-  const L=[`پرونده گاو شماره ${c.tag}${c.name?` (${c.name})`:''}`,`تاریخ: ${fdate(t,true)}`,'',`وضعیت: ${GROUPS[i.group]||'—'}${i.dim!=null?` · روز شیردهی: ${fa(i.dim)}`:''}`];
+  const L=[`پرونده گاو شماره ${c.tag}${c.name?` (${c.name})`:''}`,`تاریخ: ${fdate(t,true)}`,'',`وضعیت: ${ageGroupLabel(i)}${i.dim!=null?` · روز شیردهی: ${fa(i.dim)}`:''}`];
   if(i.female)L.push(`تولیدمثل: ${i.repro==='pregnant'?`آبستن، ${fa(i.gest)} روزه، موعد زایمان ${fdate(i.due,true)}`:i.repro==='inseminated'?`تلقیح‌شده ${fa(i.sinceIns)} روز پیش`:'خالی'}`);
   L.push(`آخرین زایمان: ${i.lastCalving?fdate(i.lastCalving.date,true):'ثبت نشده'} · تعداد زایش: ${fa(i.calvings)}`);
   const a=[...Array(7)].map((_,k)=>milkOf(id,addDays(t,-k))).filter(x=>x>0);L.push(`میانگین شیر ۷ روز اخیر: ${a.length?fa(a.reduce((p,q)=>p+q,0)/a.length)+' لیتر':'—'}`);
@@ -1485,7 +1490,7 @@ function mixProduct(type){
 }
 const mixProducts=()=>Object.keys(MIX_TYPES).map(mixProduct).filter(Boolean);
 const feedById=id=>S.feeds.find(f=>f.id===id)||mixProducts().find(f=>f.id===id);
-function cowRationGroup(c){return c&&c.group==='milking'&&c.milkingClass?'milking_'+c.milkingClass:(c?.group||'milking')}
+function cowRationGroup(c){const g=S.info[c?.id]?.group||c?.group||'milking';return g==='milking'&&c?.milkingClass?'milking_'+c.milkingClass:g}
 function rawPenRationKey(pen,g){return 'pen__'+encodeURIComponent(pen||'بدون بهاربند')+'__'+g}
 function penRationKey(pen,g){const k=rawPenRationKey(pen,g);if(g!=='ration')return k;const source=S.rat[k]?.sharedSource;return source&&Array.isArray(S.rat[source]?.rows)&&!S.rat[source]?.sharedSource?source:k}
 function rationRows(g,pen){if(pen!==undefined&&pen!==null){const p=S.rat[penRationKey(pen,g)];if(p&&Array.isArray(p.rows))return p.rows;if(pen!=='بدون بهاربند')return []}const own=S.rat[g];if(own&&Array.isArray(own.rows))return own.rows;if(String(g).startsWith('milking_'))return S.rat.milking?.rows||[];return own?.rows||[]}
