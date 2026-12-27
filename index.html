@@ -724,7 +724,7 @@ function openPenManageSheet(oldName){
 
 function openBulkText(){
  let approved='',busy=false;
- openSheet('ورود گروهی متن رکورد و بهاربند', '<div class="form"><div class="small">متن کامل پرامپت را اینجا پیست کنید. شماره‌های نامعتبر و رکوردهای متعارض ثبت نمی‌شوند.</div><textarea id="bulkTextInput" rows="12" placeholder="متن کامل پرامپت"></textarea><div id="bulkTextPreview" class="panel-box pad"></div></div>',{noFocus:true,saveLabel:'بررسی / ادغام',onSave:async()=>{
+ openSheet('ورود گروهی متن رکورد و بهاربند', '<div class="form"><div class="small">متن کامل پرامپت را اینجا پیست کنید. شماره‌های نامعتبر ثبت نمی‌شوند؛ رکورد قبلی همان دام و تاریخ پس از تأیید جایگزین می‌شود.</div><textarea id="bulkTextInput" rows="12" placeholder="متن کامل پرامپت"></textarea><div id="bulkTextPreview" class="panel-box pad"></div></div>',{noFocus:true,saveLabel:'بررسی / ادغام',onSave:async()=>{
  if(busy)return false;
  const raw=cowNormalize(val('bulkTextInput')),issues=[],pens=[],milk=[],seenP=new Set(),seenM=new Set();let mode='',date='',sections=0;
  const names=['پرشیر','تازه‌زا','شکم‌اول'],classes=['high',null,'first'];
@@ -744,7 +744,7 @@ function openBulkText(){
  if(['57','126','1059','921','1054','175'].includes(tag)){issues.push(tag+' : نیازمند بررسی؛ ثبت نشد');continue}
  const c=lookup(tag);if(!c)continue;
  const v={m:+m,n:+n,e:+e};const old=S.milk[date]?.rows?.[c.id];
- if(old&&(old.total!=null||['m','n','e'].some(k=>old[k]!=null&&Number(old[k])!==v[k]))){issues.push(tag+' : رکورد قبلی متفاوت؛ حفظ شد');continue}
+ if(old&&(old.total!=null||['m','n','e'].some(k=>old[k]!=null&&Number(old[k])!==v[k])))issues.push(tag+' : رکورد قبلی با مقدار جدید جایگزین می‌شود');
  milk.push({c,v});
  }else for(const tag of parts){
  if(!/^\d+$/.test(tag)||seenP.has(tag)){issues.push('شماره نامعتبر یا تکراری: '+tag);continue}seenP.add(tag);
@@ -758,11 +758,11 @@ function openBulkText(){
  const signature=JSON.stringify([raw,date,pens.map(x=>[x.c.id,x.c.penName,x.c.milkingClass,x.name]),milk.map(x=>[x.c.id,x.v,S.milk[date]?.rows?.[x.c.id]]),issues]);
  $('#bulkTextPreview').innerHTML='<b>بهاربند: '+fa(pens.length)+' · رکورد شیر: '+fa(milk.length)+'</b><div class="small">تاریخ: '+(date?fdate(date,true):'—')+'</div>'+issues.map(x=>'<div class="small">'+esc(x)+'</div>').join('')+pens.map(x=>'<div class="small">'+esc(x.c.tag)+' ← '+esc(x.name)+'</div>').join('')+milk.map(x=>'<div class="small">'+esc(x.c.tag)+' : '+fa(sumM(x.v))+' kg</div>').join('');
  if(approved!==signature){approved=signature;toast('پیش‌نمایش را بررسی کنید؛ برای ادغام دوباره بزنید.');return false}
- if(!window.confirm('موارد معتبر ثبت و موارد گزارش‌شده بدون تغییر بمانند؟'))return false;
+ if(!window.confirm('رکورد قبلی دام‌های معتبر در همین تاریخ با رکورد جدید جایگزین شود؟ سایر سوابق حفظ می‌شوند.'))return false;
  busy=true;try{
  const data={cows:{}};for(const x of pens){const c=LocalDB.all('cows').get(x.c.id);if(!c)throw Error('missing cow');data.cows[x.c.id]={...c,penName:x.name,...(x.cls?{milkingClass:x.cls}:{})}}
  if(pens.length)data.settings={main:{...(LocalDB.all('settings').get('main')||S.set),pens:[...new Set([...penNames(),...pens.map(x=>x.name)])]}};
- if(milk.length){const old=LocalDB.all('milk').get(date)||{date,rows:{}};const rows={...old.rows};for(const x of milk){const v=rows[x.c.id];if(v&&(v.total!=null||['m','n','e'].some(k=>v[k]!=null&&Number(v[k])!==x.v[k])))throw Error('milk conflict');rows[x.c.id]={...v,...x.v};delete rows[x.c.id].total}data.milk={[date]:{...old,date,rows}}}
+ if(milk.length){const old=LocalDB.all('milk').get(date)||{date,rows:{}};const rows={...old.rows};for(const x of milk){const v=rows[x.c.id];rows[x.c.id]={...v,...x.v};delete rows[x.c.id].total}data.milk={[date]:{...old,date,rows}}}
  await LocalDB.snapPut('bulk-text-'+Date.now(),await buildBackup());await LocalDB.mergeAll(data);toast('ادغام انجام شد.');return true;
  }finally{busy=false}
  }});
