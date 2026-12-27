@@ -721,6 +721,53 @@ function openPenManageSheet(oldName){
   }});
 }
 
+
+function openBulkText(){
+ let approved='',busy=false;
+ openSheet('ورود گروهی متن رکورد و بهاربند', '<div class="form"><div class="small">متن کامل پرامپت را اینجا پیست کنید. شماره‌های نامعتبر و رکوردهای متعارض ثبت نمی‌شوند.</div><textarea id="bulkTextInput" rows="12" placeholder="متن کامل پرامپت"></textarea><div id="bulkTextPreview" class="panel-box pad"></div></div>',{noFocus:true,saveLabel:'بررسی / ادغام',onSave:async()=>{
+ if(busy)return false;
+ const raw=cowNormalize(val('bulkTextInput')),issues=[],pens=[],milk=[],seenP=new Set(),seenM=new Set();let mode='',date='',sections=0;
+ const names=['پرشیر','تازه‌زا','شکم‌اول'],classes=['high',null,'first'];
+ const norm=x=>cowNormalize(x).replace(/[\s‌-]/g,'');
+ const targets=names.map((n,i)=>penNames().find(p=>norm(p)===norm(n)||(i===2&&norm(p)==='شکمیک'))||n);
+ const lookup=tag=>{const a=S.cows.filter(c=>cowNormalize(c.tag).trim()===tag);if(a.length!==1){issues.push(tag+' : شماره ناموجود یا مبهم');return null}return a[0]};
+ for(const line0 of raw.split(/\r?\n/)){
+ const line=line0.trim();if(!line)continue;
+ if(/^(?:#+\s*)?بهاربند/.test(line)){const i=names.findIndex(n=>norm(line).includes(norm(n)));mode=i<0?'':String(i);if(i>=0)sections++;continue}
+ if(/^(?:#+\s*)?رکورد شیر تاریخ/.test(line)){const m=line.match(/(\d{4})[/-](\d{1,2})[/-](\d{1,2})/);date=m&&+m[1]>=1200&&+m[1]<=1600?ytable(+m[1]).map[+m[2]*100+ +m[3]]:'';mode='milk';sections++;continue}
+ if(/^(?:#+\s*)?قوانین ثبت/.test(line)){mode='';continue}
+ if(/^\d/.test(line)&&mode!==''){
+ const parts=line.split(/[,،\s]+/).filter(Boolean);
+ if(mode==='milk'){
+ if(parts.length!==4||!parts.every(x=>/^\d+(?:\.\d+)?$/.test(x))||!/^\d+$/.test(parts[0])){issues.push('ردیف شیر نامعتبر: '+line);continue}
+ const [tag,m,n,e]=parts;if(seenM.has(tag)){issues.push('رکورد تکراری: '+tag);continue}seenM.add(tag);
+ if(['57','126','1059','921','1054','175'].includes(tag)){issues.push(tag+' : نیازمند بررسی؛ ثبت نشد');continue}
+ const c=lookup(tag);if(!c)continue;
+ const v={m:+m,n:+n,e:+e};const old=S.milk[date]?.rows?.[c.id];
+ if(old&&(old.total!=null||['m','n','e'].some(k=>old[k]!=null&&Number(old[k])!==v[k]))){issues.push(tag+' : رکورد قبلی متفاوت؛ حفظ شد');continue}
+ milk.push({c,v});
+ }else for(const tag of parts){
+ if(!/^\d+$/.test(tag)||seenP.has(tag)){issues.push('شماره نامعتبر یا تکراری: '+tag);continue}seenP.add(tag);
+ const c=lookup(tag);if(!c)continue;
+ if(c.out||S.info[c.id]?.group!=='milking'){issues.push(tag+' : شیرده فعال نیست؛ بهاربند حفظ شد');continue}
+ pens.push({c,name:targets[+mode],cls:classes[+mode]});
+ }
+ }
+ }
+ if(!sections||(!pens.length&&!milk.length)||(seenM.size&&!date)){toast('متن یا تاریخ معتبر نیست.');return false}
+ const signature=JSON.stringify([raw,date,pens.map(x=>[x.c.id,x.c.penName,x.c.milkingClass,x.name]),milk.map(x=>[x.c.id,x.v,S.milk[date]?.rows?.[x.c.id]]),issues]);
+ $('#bulkTextPreview').innerHTML='<b>بهاربند: '+fa(pens.length)+' · رکورد شیر: '+fa(milk.length)+'</b><div class="small">تاریخ: '+(date?fdate(date,true):'—')+'</div>'+issues.map(x=>'<div class="small">'+esc(x)+'</div>').join('')+pens.map(x=>'<div class="small">'+esc(x.c.tag)+' ← '+esc(x.name)+'</div>').join('')+milk.map(x=>'<div class="small">'+esc(x.c.tag)+' : '+fa(sumM(x.v))+' kg</div>').join('');
+ if(approved!==signature){approved=signature;toast('پیش‌نمایش را بررسی کنید؛ برای ادغام دوباره بزنید.');return false}
+ if(!window.confirm('موارد معتبر ثبت و موارد گزارش‌شده بدون تغییر بمانند؟'))return false;
+ busy=true;try{
+ const data={cows:{}};for(const x of pens){const c=LocalDB.all('cows').get(x.c.id);if(!c)throw Error('missing cow');data.cows[x.c.id]={...c,penName:x.name,...(x.cls?{milkingClass:x.cls}:{})}}
+ if(pens.length)data.settings={main:{...(LocalDB.all('settings').get('main')||S.set),pens:[...new Set([...penNames(),...pens.map(x=>x.name)])]}};
+ if(milk.length){const old=LocalDB.all('milk').get(date)||{date,rows:{}};const rows={...old.rows};for(const x of milk){const v=rows[x.c.id];if(v&&(v.total!=null||['m','n','e'].some(k=>v[k]!=null&&Number(v[k])!==x.v[k])))throw Error('milk conflict');rows[x.c.id]={...v,...x.v};delete rows[x.c.id].total}data.milk={[date]:{...old,date,rows}}}
+ await LocalDB.snapPut('bulk-text-'+Date.now(),await buildBackup());await LocalDB.mergeAll(data);toast('ادغام انجام شد.');return true;
+ }finally{busy=false}
+ }});
+}
+
 function openBulkPens(){
  const defaults=[[104,139,112,136,151,54,75,17,960,24,966,83,128,978,10,55,105,976,61,19,79,953,108,95,875,168,64,149,138,132,107,49,134,887,91,89,159,906,133,1109,993,81,1189,37,995,986,127,51,1186,147,44,14,1147,970,174,109,87,973,39,1127,865,106,119,131,1049,135,85,961,80,58,163,1126,129,889,43,990,965,1128,956,933,989,102,946,23],[57,189,125,962,165,900,118,92,99,66,914,47],[173,158,186,167,155,146,176,177,184,148,190,153,93,166,120,178,162,152,193,172,187,183,150,169,144,103,157,156,122,182,170,142,181,161,179]],labels=['پرشیر','تازه‌زا','شکم‌اول'],classes=['high',null,'first'];
  let approved='';
@@ -752,7 +799,7 @@ function vPens(){
   activeCows().forEach(c=>{const name=(c.penName||'').trim();if(name)groups[name]=(groups[name]||0)+1});
   const names=[...new Set([...penNames().filter(n=>n!=='بدون بهاربند'),...Object.keys(groups)])].filter(n=>n&&n!=='بدون بهاربند').sort((a,b)=>a.localeCompare(b,'fa'));
   const transfers=S.events.filter(e=>e.type==='transfer').sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.createdAt||0)-(a.createdAt||0)).slice(0,30);
-  return `<section class="sec"><div class="btns"><a class="btn" href="#cows">← فهرست همه گاوها</a><a class="btn primary" href="#herd">آمار تفکیکی کل گله</a><button class="btn primary" data-act="addPen">+ افزودن بهاربند</button><button class="btn primary" data-act="bulkPens">ثبت گروهی گاوها</button></div>
+  return `<section class="sec"><div class="btns"><a class="btn" href="#cows">← فهرست همه گاوها</a><a class="btn primary" href="#herd">آمار تفکیکی کل گله</a><button class="btn primary" data-act="addPen">+ افزودن بهاربند</button><button class="btn primary" data-act="bulkPens">ثبت گروهی گاوها</button><button class="btn primary" data-act="bulkText">ورود گروهی متن</button></div>
     <div class="stats"><div class="stat"><b>${fa(activeCows().length)}</b><span>کل دام فعال</span></div><div class="stat"><b>${fa(names.length)}</b><span>تعداد بهاربندها</span></div></div>
     <div class="panel-box">${names.length?names.map(n=>`<div class="row"><a class="grow" href="#pen-${encodeURIComponent(n)}"><b>${esc(n)}</b><div class="small">مشاهده گاوهای این بهاربند</div></a><span class="tag">${fa(groups[n]||0)}</span><button class="btn sm" data-act="editPenRation" data-pen="${esc(n)}">تنظیم جیره</button><button class="btn sm" data-act="managePen" data-name="${esc(n)}">مدیریت</button><span>‹</span></div>`).join(''):emptyBox('هنوز گاوی ثبت نشده','برای شروع، گاوها را ثبت و نام بهاربندشان را مشخص کنید.')}</div>
   </section>
@@ -1174,7 +1221,7 @@ function vMilk(){
   const cows=collective?all:all.filter(c=>ids.includes(c.id));
   const tot=dayTotal(d),n=Object.values(rows).filter(r=>sumM(r)>0).length;
   const v=x=>x?pd(x):'';
-  return `<section class="sec"><div class="row" style="align-items:center;justify-content:space-between"><div class="grow"><b>قیمت فروش شیر</b><div class="small">قیمت هر لیتر: ${milkPrice()?money(milkPrice())+' تومان':'هنوز ثبت نشده'}</div></div><button class="btn primary" data-act="setEdit">${milkPrice()?'تغییر قیمت':'ثبت قیمت شیر'}</button></div><div class="small">قیمت را اینجا ثبت کن تا در محاسبه درآمد و سود و زیان گله استفاده شود.</div></section><section class="sec">${excelMilkPanel(d)}${yieldQuickHTML}${machineMilkSection(d)}${rankingHTML}<div class="btns"><button class="btn ${collective?'':'primary'}" data-milk-mode="low">رکوردگیری زیر ۱۰ کیلو</button><button class="btn ${collective?'primary':''}" data-milk-mode="all">رکوردگیری جمعی</button></div>${collective?'':`<div class="panel-box pad"><label>شماره گاو</label><input id="lowCowSearch" inputmode="numeric" autocomplete="off" placeholder="شماره پلاک را وارد کنید"><div id="lowCowResults"></div></div>`}<div class="datebar"><button class="btn sm" data-act="mday" data-n="1" aria-label="روز بعد">›</button>${dateField('mdf',d)}<button class="btn sm" data-act="mday" data-n="-1" aria-label="روز قبل">‹</button></div>
+  return `<section class="sec"><button class="btn primary" data-act="bulkText">ورود گروهی متن</button><div class="row" style="align-items:center;justify-content:space-between"><div class="grow"><b>قیمت فروش شیر</b><div class="small">قیمت هر لیتر: ${milkPrice()?money(milkPrice())+' تومان':'هنوز ثبت نشده'}</div></div><button class="btn primary" data-act="setEdit">${milkPrice()?'تغییر قیمت':'ثبت قیمت شیر'}</button></div><div class="small">قیمت را اینجا ثبت کن تا در محاسبه درآمد و سود و زیان گله استفاده شود.</div></section><section class="sec">${excelMilkPanel(d)}${yieldQuickHTML}${machineMilkSection(d)}${rankingHTML}<div class="btns"><button class="btn ${collective?'':'primary'}" data-milk-mode="low">رکوردگیری زیر ۱۰ کیلو</button><button class="btn ${collective?'primary':''}" data-milk-mode="all">رکوردگیری جمعی</button></div>${collective?'':`<div class="panel-box pad"><label>شماره گاو</label><input id="lowCowSearch" inputmode="numeric" autocomplete="off" placeholder="شماره پلاک را وارد کنید"><div id="lowCowResults"></div></div>`}<div class="datebar"><button class="btn sm" data-act="mday" data-n="1" aria-label="روز بعد">›</button>${dateField('mdf',d)}<button class="btn sm" data-act="mday" data-n="-1" aria-label="روز قبل">‹</button></div>
    <div class="small">${wday(d)}${d===today()?' · امروز':''}</div>
    <div class="stats"><div class="stat"><b id="mtot">${fa(tot)}</b><span>مجموع شیر ثبت‌شده (لیتر)</span></div><div class="stat"><b id="mcnt">${fa(n)}</b><span>گاو دارای رکورد در این تاریخ</span></div><div class="stat"><b id="mavg">${n?fa(tot/n):'—'}</b><span>میانگین هر گاو</span></div></div>
    <div class="panel-box">${cows.length?cows.map(c=>{const r=rows[c.id]||{};return `<div class="mrow" data-cow="${c.id}"${collective?'':' data-confirm-milk'}><div class="who"><b>${esc(c.tag)}</b><span class="small">${esc(c.name||'')}</span><span class="small">${esc(milkCompareText(c.id,d))}</span></div>
@@ -1841,6 +1888,7 @@ document.addEventListener('click',async e=>{
     case 'evFilter':S.ui.evFilter=b.dataset.k;render();break;
     case 'cowTab':S.ui.cowTab=b.dataset.k;render();break;
     case 'addCow':openCowSheet();break;
+    case 'bulkText':openBulkText();break;
     case 'bulkPens':openBulkPens();break;
     case 'addPen':openPenSheet();break;
     case 'managePen':openPenManageSheet(b.dataset.name);break;
