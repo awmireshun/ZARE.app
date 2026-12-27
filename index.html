@@ -742,6 +742,8 @@ function vHerdCount(){
   const pregnant=females.filter(x=>x.i.group!=='calf'&&x.i.repro==='pregnant').length;
   const open=females.filter(x=>x.i.group!=='calf'&&x.i.repro==='open').length;
   const stat=(n,label)=>`<div class="stat"><b>${fa(n)}</b><span>${label}</span></div>`;
+  const adultCount=females.filter(x=>x.i.group!=='calf').length;
+  const pct=n=>fa(adultCount?Math.round(n/adultCount*1000)/10:0)+'٪';
   const line=(n,label)=>`<div class="row"><span class="grow">${label}</span><b class="num">${fa(n)} رأس</b></div>`;
   return `<section class="sec">
     <div class="btns"><a class="btn" href="#pens">← فهرست بهاربندها</a><a class="btn" href="#cows">فهرست دام‌ها</a></div>
@@ -754,7 +756,7 @@ function vHerdCount(){
     ${line(femaleWait.length,'انتظار زایش (۲۰ روز مانده یا موعد گذشته)')}
     ${line(femaleCalves.length,'گوساله ماده')}
     ${otherFemales.length?line(otherFemales.length,'سایر ماده‌ها / نیازمند تعیین گروه'):''}
-    <div class="pad"><div class="small" style="font-weight:700;margin-bottom:8px">وضعیت آبستنی ماده‌های بالغ</div><div class="stats">${stat(pregnant,'حامله / آبستن')}${stat(open,'خالی / غیرحامله')}</div><div class="small" style="margin-top:8px">این دو عدد وضعیت تولیدمثلی را نشان می‌دهند و زیرمجموعه تعداد ماده‌ها هستند؛ با گروه‌های بالا جمع نمی‌شوند.</div></div>
+    <div class="pad"><div class="small" style="font-weight:700;margin-bottom:8px">وضعیت آبستنی ماده‌های بالغ</div><div class="stats">${stat(pregnant,'آبستن · '+pct(pregnant))}${stat(open,'خالی · '+pct(open))}${stat(adultCount-pregnant-open,'سایر وضعیت‌ها · '+pct(adultCount-pregnant-open))}</div><div class="small" style="margin-top:8px">این دو عدد وضعیت تولیدمثلی را نشان می‌دهند و زیرمجموعه تعداد ماده‌ها هستند؛ با گروه‌های بالا جمع نمی‌شوند.</div></div>
   </div></section>
   <section class="sec"><h2>دام‌های نر</h2><div class="panel-box">
     ${line(maleCalves.length,'گوساله نر')}
