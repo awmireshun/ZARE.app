@@ -715,12 +715,39 @@ function openPenManageSheet(oldName){
     toast('بهاربند حذف شد.');location.hash='#pens';return true
   }});
 }
+
+function openBulkPens(){
+ const defaults=[[104,139,112,136,151,54,75,17,960,24,966,83,128,978,10,55,105,976,61,19,79,953,108,95,875,168,64,149,138,132,107,49,134,887,91,89,159,906,133,1109,993,81,1189,37,995,986,127,51,1186,147,44,14,1147,970,174,109,87,973,39,1127,865,106,119,131,1049,135,85,961,80,58,163,1126,129,889,43,990,965,1128,956,933,989,102,946,23],[57,189,125,962,165,900,118,92,99,66,914,47],[173,158,186,167,155,146,176,177,184,148,190,153,93,166,120,178,162,152,193,172,187,183,150,169,144,103,157,156,122,182,170,142,181,161,179]],labels=['پرشیر','تازه‌زا','شکم‌اول'],classes=['high',null,'first'];
+ let approved='';
+ openSheet('ثبت گروهی گاوها', '<div class="form"><div class="small">فهرست شماره‌ها را با فاصله، ویرگول یا خط جدید وارد کنید. فقط گاوهای شیرده موجود منتقل می‌شوند.</div>'+labels.map((n,i)=>fld('نام بهاربند',inp('bulkPen'+i,penNames().find(p=>cowNormalize(p).replace(/[\s‌-]/g,'')===cowNormalize(n).replace(/[\s‌-]/g,''))||(i===2?penNames().find(p=>/شکم[\s‌-]*یک/.test(p)):null)||n))+fld(n,'<textarea id="bulkTags'+i+'" rows="5">'+defaults[i].join(', ')+'</textarea>')).join('')+'<div id="bulkPreview" class="panel-box pad"></div></div>',{noFocus:true,saveLabel:'بررسی / تأیید ثبت',onSave:async()=>{
+ const rows=[],issues=[],seen=new Set(),names=[];
+ for(let i=0;i<3;i++){const name=val('bulkPen'+i);if(!name){issues.push('نام بهاربند خالی است');continue}names.push(name);
+ const raw=cowNormalize(val('bulkTags'+i));for(const tag of raw.split(/[\s,،;؛]+/).filter(Boolean)){
+ if(!/^\d+$/.test(tag)){issues.push('شماره نامعتبر: '+tag);continue}
+ if(seen.has(tag)){issues.push('شماره تکراری: '+tag);continue}seen.add(tag);
+ const matches=S.cows.filter(c=>cowNormalize(c.tag).trim()===tag);
+ if(matches.length!==1){issues.push(tag+(matches.length?' : چند پرونده':' : یافت نشد'));continue}
+ const cow=matches[0];if(cow.out||(S.info[cow.id]||cowInfo(cow)).group!=='milking'){issues.push(tag+' : شیرده فعال نیست');continue}
+ rows.push({cow,name,cls:classes[i],i});
+ }}
+ const signature=JSON.stringify([names,rows.map(r=>[r.cow.id,r.cow.penName,r.cow.milkingClass,r.name,r.cls]),issues]);
+ $('#bulkPreview').innerHTML='<b>قابل ثبت: '+fa(rows.length)+' رأس</b><div class="small">'+labels.map((n,i)=>esc(n)+': '+fa(rows.filter(r=>r.i===i).length)).join(' · ')+'</div>'+issues.map(x=>'<div class="small">'+esc(x)+'</div>').join('')+rows.map(r=>'<div class="small">'+esc(r.cow.tag)+' : '+esc(r.cow.penName||'نامشخص')+' ← '+esc(r.name)+'</div>').join('');
+ if(!rows.length||issues.length){approved='';toast('ابتدا موارد نامعتبر را بررسی و اصلاح کنید.');return false}
+ if(approved!==signature){approved=signature;toast('پیش‌نمایش را بررسی کنید و دوباره دکمه تأیید را بزنید.');return false}
+ if(!window.confirm('ثبت '+rows.length+' گاو پس از تهیه بکاپ انجام شود؟'))return false;
+ await LocalDB.snapPut('bulk-pens-'+Date.now(),await buildBackup());
+ await put('settings','main',{...S.set,pens:[...new Set([...penNames(),...names])]});
+ for(const r of rows){const current=await S.db.doc('cows/'+r.cow.id).get();if(!current.exists)throw new Error('cow missing');const data=current.data();await put('cows',r.cow.id,{...data,penName:r.name,...(r.cls?{milkingClass:r.cls}:{})});}
+ toast('ثبت گروهی انجام شد.');return true;
+ }});
+}
+
 function vPens(){
   const groups={};
   activeCows().forEach(c=>{const name=(c.penName||'').trim();if(name)groups[name]=(groups[name]||0)+1});
   const names=[...new Set([...penNames().filter(n=>n!=='بدون بهاربند'),...Object.keys(groups)])].filter(n=>n&&n!=='بدون بهاربند').sort((a,b)=>a.localeCompare(b,'fa'));
   const transfers=S.events.filter(e=>e.type==='transfer').sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.createdAt||0)-(a.createdAt||0)).slice(0,30);
-  return `<section class="sec"><div class="btns"><a class="btn" href="#cows">← فهرست همه گاوها</a><a class="btn primary" href="#herd">آمار تفکیکی کل گله</a><button class="btn primary" data-act="addPen">+ افزودن بهاربند</button></div>
+  return `<section class="sec"><div class="btns"><a class="btn" href="#cows">← فهرست همه گاوها</a><a class="btn primary" href="#herd">آمار تفکیکی کل گله</a><button class="btn primary" data-act="addPen">+ افزودن بهاربند</button><button class="btn primary" data-act="bulkPens">ثبت گروهی گاوها</button></div>
     <div class="stats"><div class="stat"><b>${fa(activeCows().length)}</b><span>کل دام فعال</span></div><div class="stat"><b>${fa(names.length)}</b><span>تعداد بهاربندها</span></div></div>
     <div class="panel-box">${names.length?names.map(n=>`<div class="row"><a class="grow" href="#pen-${encodeURIComponent(n)}"><b>${esc(n)}</b><div class="small">مشاهده گاوهای این بهاربند</div></a><span class="tag">${fa(groups[n]||0)}</span><button class="btn sm" data-act="editPenRation" data-pen="${esc(n)}">تنظیم جیره</button><button class="btn sm" data-act="managePen" data-name="${esc(n)}">مدیریت</button><span>‹</span></div>`).join(''):emptyBox('هنوز گاوی ثبت نشده','برای شروع، گاوها را ثبت و نام بهاربندشان را مشخص کنید.')}</div>
   </section>
@@ -1809,6 +1836,7 @@ document.addEventListener('click',async e=>{
     case 'evFilter':S.ui.evFilter=b.dataset.k;render();break;
     case 'cowTab':S.ui.cowTab=b.dataset.k;render();break;
     case 'addCow':openCowSheet();break;
+    case 'bulkPens':openBulkPens();break;
     case 'addPen':openPenSheet();break;
     case 'managePen':openPenManageSheet(b.dataset.name);break;
     case 'cullNew':openCullSheet();break;
