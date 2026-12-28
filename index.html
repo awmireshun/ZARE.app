@@ -589,7 +589,7 @@ function vCows(){
   const names=rationPenNames();
   const counts={};activeCows().forEach(c=>{const n=(c.penName||'').trim();if(n)counts[n]=(counts[n]||0)+1});
   return `<section class="sec"><div class="btns"><button class="btn primary" data-act="addCow">+ گاو جدید</button><button class="btn primary" data-act="addPen">+ افزودن بهاربند</button><a class="btn" href="#pens">مدیریت بهاربندها</a></div>
-   <h2 style="margin-top:14px">بهاربندها</h2><div class="pen-cow-grid">${names.map(n=>`<a class="panel-box pad pen-cow-link" href="#pen-${encodeURIComponent(n)}"><b>${esc(n)}</b><span>${fa(counts[n]||0)} رأس گاو</span></a>`).join('')}</div>
+   <h2>گاوهای شیری · تحلیل اقتصادی</h2>${profitLinks()}<h2 style="margin-top:14px">بهاربندها</h2><div class="pen-cow-grid">${names.map(n=>`<a class="panel-box pad pen-cow-link" href="#pen-${encodeURIComponent(n)}"><b>${esc(n)}</b><span>${fa(counts[n]||0)} رأس گاو</span></a>`).join('')}</div>
    <h2 style="margin-top:18px">جست‌وجوی شماره دام</h2>
    <input type="search" id="q" inputmode="search" placeholder="شماره دام را وارد کن؛ یا نام، مادر و بهاربند…" value="${esc(S.ui.q)}" aria-label="جست‌وجوی شماره یا مشخصات دام">
    <div class="small" style="margin:6px 0 10px">شماره کامل یا بخشی از آن را بنویس؛ مثلاً ۱۱۰۹ یا 110. اعداد فارسی و انگلیسی قابل جست‌وجو هستند.</div>
@@ -597,7 +597,7 @@ function vCows(){
 const COW_FILTER_GROUPS=[
  {title:'وضعیت دام',items:[['all','همه دام‌ها'],['milking','شیرده'],['dry','خشک'],['heifer','تلیسه'],['heiferUnder','تلیسه زیر یک سال'],['heiferOver','تلیسه یک سال و بالاتر'],['calf','گوساله'],['bull','نر'],['female','ماده'],['out','خارج‌شده'],['noPen','بدون بهاربند']]},
  {title:'تولیدمثل',items:[['pregnant','آبستن'],['open','غیرآبستن'],['heat','فحل'],['parity0','بدون زایش'],...Array.from({length:10},(_,n)=>['parity'+(n+1),'شکم '+fa(n+1)])]},
- {title:'تولید شیر',items:[['highYield','۵۰ کیلو و بیشتر'],['midYield','۳۰ تا ۴۹ کیلو'],['lowYield','زیر ۳۰ کیلو'],['veryLowYield','زیر ۱۰ کیلو'],['noRecentMilk','بدون رکورد شیر در ۳ روز اخیر'],['cutoff','قطع شیر / خشک']]},
+ {title:'تولید شیر',items:[['profitPositive','سودده / سربه‌سر'],['profitNegative','زیان‌ده'],['highYield','۵۰ کیلو و بیشتر'],['midYield','۳۰ تا ۴۹ کیلو'],['lowYield','زیر ۳۰ کیلو'],['veryLowYield','زیر ۱۰ کیلو'],['noRecentMilk','بدون رکورد شیر در ۳ روز اخیر'],['cutoff','قطع شیر / خشک']]},
  {title:'سلامت و پیگیری',items:[['sick','بیمار'],['treatment','دارای درمان ثبت‌شده'],['attention','دارای هشدار فعال']]}
 ];
 function cowFilterGroup(k){for(const g of COW_FILTER_GROUPS)if(g.items.some(x=>x[0]===k))return g.title;return ''}
@@ -623,6 +623,7 @@ function cowMatchesFilter(c,k){
  if(k==='treatment')return S.events.some(e=>e.cowId===c.id&&e.type==='treatment');
  if(k==='attention')return (S.rem||[]).some(r=>r.cowId===c.id&&!r.done&&!r.completed);
  if(k.startsWith('parity'))return !!i.female&&i.calvings===Number(k.slice(6));
+ if(k==='profitPositive'||k==='profitNegative'){if(i.group!=='milking')return false;const e=cowEcon(c);return e.ready&&(k==='profitPositive'?e.profit>=0:e.profit<0)}
  if(k==='cutoff')return !!i.female&&i.group==='dry';
  if(['highYield','midYield','lowYield','veryLowYield','noRecentMilk'].includes(k)){
    if(i.group!=='milking')return false;
@@ -1221,7 +1222,7 @@ function vMilk(){
   const cows=collective?all:all.filter(c=>ids.includes(c.id));
   const tot=dayTotal(d),n=Object.values(rows).filter(r=>sumM(r)>0).length;
   const v=x=>x?pd(x):'';
-  return `<section class="sec"><button class="btn primary" data-act="bulkText">ورود گروهی متن</button><div class="row" style="align-items:center;justify-content:space-between"><div class="grow"><b>قیمت فروش شیر</b><div class="small">قیمت هر لیتر: ${milkPrice()?money(milkPrice())+' تومان':'هنوز ثبت نشده'}</div></div><button class="btn primary" data-act="setEdit">${milkPrice()?'تغییر قیمت':'ثبت قیمت شیر'}</button></div><div class="small">قیمت را اینجا ثبت کن تا در محاسبه درآمد و سود و زیان گله استفاده شود.</div></section><section class="sec">${excelMilkPanel(d)}${yieldQuickHTML}${machineMilkSection(d)}${rankingHTML}<div class="btns"><button class="btn ${collective?'':'primary'}" data-milk-mode="low">رکوردگیری زیر ۱۰ کیلو</button><button class="btn ${collective?'primary':''}" data-milk-mode="all">رکوردگیری جمعی</button></div>${collective?'':`<div class="panel-box pad"><label>شماره گاو</label><input id="lowCowSearch" inputmode="numeric" autocomplete="off" placeholder="شماره پلاک را وارد کنید"><div id="lowCowResults"></div></div>`}<div class="datebar"><button class="btn sm" data-act="mday" data-n="1" aria-label="روز بعد">›</button>${dateField('mdf',d)}<button class="btn sm" data-act="mday" data-n="-1" aria-label="روز قبل">‹</button></div>
+  return `<section class="sec"><button class="btn primary" data-act="bulkText">ورود گروهی متن</button><div class="row" style="align-items:center;justify-content:space-between"><div class="grow"><b>قیمت فروش شیر</b><div class="small">قیمت هر لیتر: ${milkPrice()?money(milkPrice())+' تومان':'هنوز ثبت نشده'}</div></div><button class="btn primary" data-act="setEdit">${milkPrice()?'تغییر قیمت':'ثبت قیمت شیر'}</button></div><div class="small">قیمت را اینجا ثبت کن تا در محاسبه درآمد و سود و زیان گله استفاده شود.</div></section><section class="sec">${excelMilkPanel(d)}${yieldQuickHTML}${profitLinks()}${machineMilkSection(d)}${rankingHTML}<div class="btns"><button class="btn ${collective?'':'primary'}" data-milk-mode="low">رکوردگیری زیر ۱۰ کیلو</button><button class="btn ${collective?'primary':''}" data-milk-mode="all">رکوردگیری جمعی</button></div>${collective?'':`<div class="panel-box pad"><label>شماره گاو</label><input id="lowCowSearch" inputmode="numeric" autocomplete="off" placeholder="شماره پلاک را وارد کنید"><div id="lowCowResults"></div></div>`}<div class="datebar"><button class="btn sm" data-act="mday" data-n="1" aria-label="روز بعد">›</button>${dateField('mdf',d)}<button class="btn sm" data-act="mday" data-n="-1" aria-label="روز قبل">‹</button></div>
    <div class="small">${wday(d)}${d===today()?' · امروز':''}</div>
    <div class="stats"><div class="stat"><b id="mtot">${fa(tot)}</b><span>مجموع شیر ثبت‌شده (لیتر)</span></div><div class="stat"><b id="mcnt">${fa(n)}</b><span>گاو دارای رکورد در این تاریخ</span></div><div class="stat"><b id="mavg">${n?fa(tot/n):'—'}</b><span>میانگین هر گاو</span></div></div>
    <div class="panel-box">${cows.length?cows.map(c=>{const r=rows[c.id]||{};return `<div class="mrow" data-cow="${c.id}"${collective?'':' data-confirm-milk'}><div class="who"><b>${esc(c.tag)}</b><span class="small">${esc(c.name||'')}</span><span class="small">${esc(milkCompareText(c.id,d))}</span></div>
@@ -1316,8 +1317,8 @@ function vMoney(){
    <div class="small">هزینه درمان هر گاو و پرداخت به کارگران را در پرونده خودشان بنویسید؛ به‌صورت خودکار در جمع بالا حساب می‌شود و دوباره ثبتشان نکنید.</div></section>`}
 
 /* ---------- render ---------- */
-function route(){const h=location.hash.replace('#','');if(h.startsWith('cow-'))return{v:'cow',id:h.slice(4)};if(h==='yield-high'||h==='yield-low')return{v:'yield',kind:h==='yield-high'?'high':'low'};if(h.startsWith('worker-'))return{v:'worker',id:h.slice(7)};if(h.startsWith('rationpen-')){let n=h.slice(10);try{n=decodeURIComponent(n)}catch(e){}return{v:'rationPen',name:n}}if(h.startsWith('pen-')){let n=h.slice(4);try{n=decodeURIComponent(n)}catch(e){}return{v:'pen',name:n}}return{v:['herd','cows','pens','milk','staff','income','money','feed','more','reports','help','repro','cull','alerts','attention','search','recent'].includes(h)?h:'home'}}
-const TITLES={recent:'آخرین رویدادها',search:'جست‌وجوی پیشرفته',income:'درآمدها',attention:'دام‌های نیازمند توجه',alerts:'مرکز هشدارها',home:'گاوداری زارع',herd:'آمار کل گله',cows:'گاوها',pens:'بهاربندها',pen:'گاوهای بهاربند',rationPen:'جزئیات جیره بهاربند',milk:'ثبت شیر',staff:'کارکنان',money:'مخارج',feed:'جیره و سودآوری',cow:'پرونده گاو',yield:'فهرست تولید شیر',worker:'پرونده کارگر',more:'بیشتر',reports:'گزارش‌ها',help:'راهنما',repro:'تابلوی تلقیح',cull:'تلفات و حذف دام'};
+function route(){const h=location.hash.replace('#','');if(h.startsWith('cow-'))return{v:'cow',id:h.slice(4)};if(h==='profit-positive'||h==='profit-negative')return{v:'profit',kind:h.slice(7)};if(h==='yield-high'||h==='yield-low')return{v:'yield',kind:h==='yield-high'?'high':'low'};if(h.startsWith('worker-'))return{v:'worker',id:h.slice(7)};if(h.startsWith('rationpen-')){let n=h.slice(10);try{n=decodeURIComponent(n)}catch(e){}return{v:'rationPen',name:n}}if(h.startsWith('pen-')){let n=h.slice(4);try{n=decodeURIComponent(n)}catch(e){}return{v:'pen',name:n}}return{v:['herd','cows','pens','milk','staff','income','money','feed','more','reports','help','repro','cull','alerts','attention','search','recent'].includes(h)?h:'home'}}
+const TITLES={profit:'سود و زیان گاوهای شیری',recent:'آخرین رویدادها',search:'جست‌وجوی پیشرفته',income:'درآمدها',attention:'دام‌های نیازمند توجه',alerts:'مرکز هشدارها',home:'گاوداری زارع',herd:'آمار کل گله',cows:'گاوها',pens:'بهاربندها',pen:'گاوهای بهاربند',rationPen:'جزئیات جیره بهاربند',milk:'ثبت شیر',staff:'کارکنان',money:'مخارج',feed:'جیره و سودآوری',cow:'پرونده گاو',yield:'فهرست تولید شیر',worker:'پرونده کارگر',more:'بیشتر',reports:'گزارش‌ها',help:'راهنما',repro:'تابلوی تلقیح',cull:'تلفات و حذف دام'};
 const PAGE_ICONS={search:'file',income:'coins',attention:'medical',alerts:'medical',home:'home',herd:'chart',cows:'herd',pens:'barn',pen:'herd',rationPen:'ration',milk:'milk',staff:'staff',money:'money',feed:'grain',cow:'herd',worker:'staff',more:'settings',reports:'chart',help:'file',repro:'dna',cull:'clipboard'};
 function render(){
   const r=route();
@@ -1329,7 +1330,7 @@ function render(){
   if(!need.every(k=>S.ready[k])){v.innerHTML=emptyBox(S.err?'خطا در بارگذاری اطلاعات':'در حال بارگذاری…',S.slow?'اتصال کند است. اطلاعات ممکن است کامل نباشد.':'');if(!S.err&&!S.slow)return}
   rebuild();
   const ban=S.canWrite===false?'<div class="banner">فقط اجازه مشاهده دارید. برای ثبت اطلاعات باید دسترسی «مشارکت‌کننده» بگیرید.</div>':'';
-  v.innerHTML=ban+(r.v==='home'?homeBanners():'')+({attention:vAttention,alerts:vAlerts,home:vHome,herd:vHerdCount,search:vSearch,recent:vRecentEvents,cows:vCows,pens:vPens,pen:()=>vPen(r.name),rationPen:()=>vRationPen(r.name),milk:vMilk,staff:vStaff,income:vIncome,money:vMoney,feed:vFeed,cow:()=>vCow(r.id),yield:()=>vCowYield(r.kind),worker:()=>vWorker(r.id),more:vMore,reports:vReports,help:vHelp,repro:vRepro,cull:vCull})[r.v]();
+  v.innerHTML=ban+(r.v==='home'?homeBanners():'')+({attention:vAttention,alerts:vAlerts,home:vHome,herd:vHerdCount,search:vSearch,recent:vRecentEvents,cows:vCows,pens:vPens,pen:()=>vPen(r.name),rationPen:()=>vRationPen(r.name),milk:vMilk,staff:vStaff,income:vIncome,money:vMoney,feed:vFeed,cow:()=>vCow(r.id),yield:()=>vCowYield(r.kind),profit:()=>vProfitList(r.kind),worker:()=>vWorker(r.id),more:vMore,reports:vReports,help:vHelp,repro:vRepro,cull:vCull})[r.v]();
   if(r.v==='recent')bindRecentEvents();if(r.v==='cow')loadGallery(r.id);if(r.v==='more')fillStorage();
   applySectionOrdering(r.v);
 }
@@ -1552,11 +1553,13 @@ function cowRationRows(c){const pen=(c?.penName||'').trim();if(pen&&Array.isArra
 function cowRationCost(c,mode){return cowRationRows(c).reduce((a,x)=>{const f=feedById(x.feedId);return a+(f?(x.kg||0)*(mode==='buy'?(f.buyPrice||0):(f.price||0)):0)},0)}
 function rationCost(g,mode,pen){return rationRows(g,pen).reduce((a,x)=>{const f=feedById(x.feedId);return a+(f?(x.kg||0)*(mode==='buy'?(f.buyPrice||0):(f.price||0)):0)},0)}
 function avgMilk(id,days){const t=today(),a=[];for(let k=0;k<(days||7);k++){const v=milkOf(id,addDays(t,-k));if(v>0)a.push(v)}return a.length?a.reduce((p,q)=>p+q,0)/a.length:0}
-function cowEcon(c){const g=S.info[c.id].group,feed=cowRationCost(c),oth=otherCost(),cost=feed+oth,liters=g==='milking'?avgMilk(c.id):0,mp=milkPrice();
-  return{g,feed,oth,cost,liters,income:liters*mp,profit:liters*mp-cost,be:mp?cost/mp:0}}
+function cowEcon(c){const g=S.info[c.id].group,feed=cowRationCost(c),oth=otherCost(),cost=feed+oth,record=g==='milking'?latestCowMilkRecord(c.id):null,liters=record?.value||0,mp=milkPrice(),ready=!!(record&&mp>0&&feed>0&&cowRationRows(c).every(x=>Number(x.kg)<=0||Number(feedById(x.feedId)?.price)>0));
+  return{g,feed,oth,cost,liters,record,ready,income:liters*mp,profit:liters*mp-cost,be:mp?cost/mp:0}}
+function profitLinks(){const H=herdEcon();return '<div class="btns"><a class="btn" href="#profit-positive">سودده / سربه‌سر ('+fa(H.prof)+')</a><a class="btn" href="#profit-negative">زیان‌ده ('+fa(H.loss)+')</a></div>'}
+function vProfitList(kind){const positive=kind==='positive',rows=herdEcon().rows.filter(({e})=>e.ready&&(positive?e.profit>=0:e.profit<0)).sort((a,b)=>positive?b.e.profit-a.e.profit:a.e.profit-b.e.profit);return '<section class="sec"><h2>گاوهای '+(positive?'سودده / سربه‌سر':'زیان‌ده')+' · '+fa(rows.length)+' رأس</h2><div class="small">بر اساس آخرین رکورد شیر و هزینه فعلی جیره و سایر هزینه‌ها</div><div class="panel-box">'+(rows.map(({c,e})=>'<a class="row" href="#cow-'+c.id+'"><span class="tag">'+esc(c.tag)+'</span><span class="grow">'+esc(c.penName||'نامشخص')+'<div class="small">'+fdate(e.record.date,true)+' · '+fa(e.liters)+' کیلو شیر · حد سودآوری '+fa(e.be)+'</div><div class="small">درآمد '+money(e.income)+' · هزینه '+money(e.cost)+'</div></span><b class="chip '+(positive?'ok':'crit')+'">'+smoney(e.profit)+'</b></a>').join('')||emptyBox('دامی در این دسته نیست'))+'</div><a class="btn" href="#milk">بازگشت به شیر</a></section>'}
 function herdEcon(){const rows=[];let income=0,cost=0,liters=0,milkCost=0,loss=0,prof=0;
   activeCows().forEach(c=>{const e=cowEcon(c);cost+=e.cost;income+=e.income;
-    if(e.g==='milking'){milkCost+=e.cost;liters+=e.liters;rows.push({c,e});if(e.liters>0){e.profit>=0?prof++:loss++}}});
+    if(e.g==='milking'){milkCost+=e.cost;liters+=e.liters;rows.push({c,e});if(e.ready){e.profit>=0?prof++:loss++}}});
   return{rows,income,cost,net:income-cost,liters,milkCost,loss,prof}}
 function overheadSuggest(){const cur=monthRange(today()),pm=monthRange(addDays(cur.start,-1));
   let tot=S.exp.filter(e=>e.cat!=='خوراک و علوفه'&&e.date>=pm.start&&e.date<=pm.end).reduce((a,e)=>a+(e.amount||0),0);
@@ -1567,9 +1570,9 @@ function econSection(i){
   const c=i.cow,mp=milkPrice();
   if(!mp||!cowRationCost(c))return `<section class="sec"><h2>سود و زیان این گاو</h2><div class="panel-box"><div class="empty">برای محاسبه، قیمت شیر و جیره را در بخش <a href="#feed" style="color:var(--accent);font-weight:700">جیره</a> وارد کنید.</div></div></section>`;
   const e=cowEcon(c),fact=(l,v)=>`<div class="fact"><span>${l}</span><b>${v}</b></div>`;
-  const ok=e.profit>=0;
+  if(i.group==='milking'&&!e.ready)return '<section class="sec"><h2>سود و زیان این گاو</h2><div class="small">رکورد شیر یا قیمت کامل جیره برای ارزیابی موجود نیست.</div></section>';const ok=e.profit>=0;
   return `<section class="sec"><h2>سود و زیان روزانه</h2><div class="facts">
-   ${i.group==='milking'?fact('میانگین شیر ۷ روز',e.liters?`${fa(e.liters)} لیتر`:'ثبت نشده'):fact('وضعیت','غیرشیرده')}
+   ${i.group==='milking'?fact('آخرین رکورد شیر · '+(e.record?fdate(e.record.date,true):'—'),e.liters?`${fa(e.liters)} لیتر`:'ثبت نشده'):fact('وضعیت','غیرشیرده')}
    ${fact('درآمد شیر',e.income?money(e.income):'—')}${fact('هزینه جیره (قیمت روز)',money(e.feed))}${fact('هزینه دیگر',money(e.oth))}
    ${fact('جمع هزینه',money(e.cost))}${fact(ok?'سود':'زیان',`<span class="chip ${ok?'ok':'crit'}">${smoney(e.profit)}</span>`)}
    ${i.group==='milking'?fact('حداقل شیر برای سودآوری',`${fa(e.be)} لیتر`):''}${i.group==='milking'&&e.liters?fact('هزینه تمام‌شده هر لیتر',money(e.cost/e.liters)):''}</div>
@@ -1600,11 +1603,11 @@ document.addEventListener('change',e=>{if(e.target.id==='photoIn'&&e.target.file
 /* ---------- ranking: super cows and loss-making cows ---------- */
 const TIER={super:{n:'سوپر',c:'ok'},good:{n:'خوب',c:'info'},weak:{n:'ضعیف',c:''},loss:{n:'زیان‌ده',c:'crit'},early:{n:'اوایل شیردهی',c:'warn'}};
 function rankData(){
-  const H=herdEcon(),priced=!!(milkPrice()&&rationCost('milking'));
+  const H=herdEcon(),priced=H.rows.some(r=>r.e.ready);
   const list=H.rows.filter(r=>r.e.liters>0).map(r=>({...r,i:S.info[r.c.id]})).sort((a,b)=>b.e.liters-a.e.liters);
   const n=list.length,avg=n?list.reduce((a,r)=>a+r.e.liters,0)/n:0,topN=Math.max(1,Math.ceil(n*.2));
   list.forEach((r,k)=>{r.rank=k+1;r.pct=avg?(r.e.liters/avg-1)*100:0;const early=r.i.dim!=null&&r.i.dim<60;
-    if(priced&&r.e.profit<0)r.tier=early?'early':'loss';
+    if(r.e.ready&&r.e.profit<0)r.tier=early?'early':'loss';
     else if(k<topN&&r.e.liters>=avg*1.15)r.tier='super';
     else if(r.e.liters>=avg*.9)r.tier='good';
     else r.tier='weak'});
@@ -1622,7 +1625,7 @@ function vRank(){
   const row=(r,extra)=>`<div class="row" style="flex-wrap:wrap"><span class="tag">${esc(r.c.tag)}</span><a class="grow" href="#cow-${r.c.id}" style="min-width:150px"><b>${esc(r.c.name||'بدون نام')}</b><div class="small">${fa(r.e.liters)} لیتر در روز${r.i.dim!=null?` · روز ${fa(r.i.dim)} شیردهی`:''}${D.priced?` · ${smoney(r.e.profit)} در روز`:''}</div></a>${extra}</div>`;
   return `
   <section class="sec"><div class="stats"><div class="stat"><b>${fa(D.avg)} ل</b><span>میانگین شیر هر گاو در روز</span></div><div class="stat"><b>${fa(sup.length)}</b><span>گاو سوپر</span></div><div class="stat"><b>${fa(loss.length)}</b><span>گاو زیان‌ده</span></div></div>
-   <div class="small">بر پایه میانگین شیر ۷ روز اخیر. سوپر یعنی جزو ۲۰٪ بالای گله و دست‌کم ۱۵٪ بالاتر از میانگین.</div></section>
+   <div class="small">بر پایه آخرین رکورد شیر هر گاو. سوپر یعنی جزو ۲۰٪ بالای گله و دست‌کم ۱۵٪ بالاتر از میانگین.</div></section>
   <section class="sec"><h2>گاوهای سوپر (پیشنهاد جداسازی)</h2><div class="panel-box">${sup.length?sup.map(r=>row(r,`<span class="chip ok">${fa(r.pct)}٪ بالاتر از میانگین</span>${penBtn(r,'super')}`)).join(''):emptyBox('گاو سوپری پیدا نشد','وقتی تولید چند گاو از میانگین بالاتر باشد، اینجا نشان داده می‌شود.')}</div>
    ${sup.length?'<div class="small">پیشنهاد: این گاوها را در گروه پرتولید با جیره پرانرژی و مراقبت بیشتر نگه دارید. در بخش جیره می‌توانید برای آن‌ها جیره جدا بنویسید.</div>':''}</section>
   <section class="sec"><h2>گاوهای زیان‌ده</h2>${D.priced?`<div class="panel-box">${loss.length?loss.map(r=>row(r,`<span class="chip crit">${fa(r.e.be-r.e.liters)} لیتر کمتر از حد سودآوری</span>${penBtn(r,'loss')}<div class="small" style="flex-basis:100%">${esc(advice(r))}</div>`)).join(''):emptyBox('گاو زیان‌دهی نیست','همه گاوهای دارای شیر از هزینه جیره بالاترند.')}</div>
@@ -1692,6 +1695,15 @@ function vFeedMain(){
   const sorted=H.rows.slice().sort((a,b)=>(a.e.liters>0?0:1)-(b.e.liters>0?0:1)||a.e.profit-b.e.profit);
   return `
   ${feedHerdSection()}
+  <section class="sec"><h2>حد سودآوری و سود هر گاو</h2>
+   ${H.rows.some(r=>r.e.ready)?`${profitLinks()}<div class="stats">
+     <div class="stat"><b style="font-size:1.05rem">${smoney(H.net)}</b><span>برآورد سود یا زیان کل گله (رکوردهای موجود)</span></div>
+     <div class="stat"><b style="font-size:1.05rem">${H.liters?money(H.milkCost/H.liters):'—'}</b><span>هزینه تمام‌شده هر لیتر شیر</span></div></div>
+     <div class="small">${fa(H.prof)} گاو سودده یا سربه‌سر و ${fa(H.loss)} گاو زیان‌ده؛ ${fa(H.rows.filter(r=>!r.e.ready).length)} رأس بدون داده کافی. هزینه گاوهای خشک، تلیسه و گوساله هم در سود کل گله حساب شده است.</div>
+     <div class="panel-box tablewrap"><table><thead><tr><th>گاو</th><th>تاریخ رکورد</th><th class="n">شیر (کیلو)</th><th class="n">درآمد</th><th class="n">هزینه</th><th class="n">سود یا زیان</th></tr></thead><tbody>
+     ${sorted.map(({c,e})=>`<tr><td><a href="#cow-${c.id}" style="color:var(--accent);font-weight:500">${esc(c.tag)}${c.name?` · ${esc(c.name)}`:''}</a></td><td>${e.record?fdate(e.record.date,true):"—"}</td><td class="n">${e.liters?fa(e.liters):'—'}</td><td class="n">${e.liters?fa(e.income):'—'}</td><td class="n">${fa(e.cost)}</td><td class="n">${e.ready?`<span class="chip ${e.profit>=0?'ok':'crit'}">${smoney(e.profit)}</span>`:'<span class="small">داده ناکافی</span>'}</td></tr>`).join('')}</tbody></table></div>
+     <div class="small">آخرین رکورد هر گاو با هزینه فعلی مقایسه شده؛ تاریخ‌ها ممکن است متفاوت باشند و سود کل برآوردی است. درآمد فقط فروش شیر است و فروش گوساله یا دام را شامل نمی‌شود.</div>`
+   :`<div class="banner">برای محاسبه، قیمت هر لیتر شیر را وارد کنید و جیره «شیرده» را کامل کنید.</div>`}</section>
 
   <section class="sec"><h2>قیمت شیر و هزینه‌های دیگر <button class="btn sm" data-act="setEdit">ویرایش</button></h2>
    <div class="facts"><div class="fact"><span>قیمت هر لیتر شیر</span><b>${mp?money(mp):'وارد نشده'}</b></div><div class="fact"><span>هزینه دیگر هر راس در روز</span><b>${oc?money(oc):'وارد نشده'}</b></div></div>
@@ -1705,17 +1717,7 @@ function vFeedMain(){
    <div class="facts"><div class="fact"><span>وزن کل جیره روزانه</span><b>${fa(tKg)} کیلو</b></div><div class="fact"><span>هزینه نهایی جیره با قیمت روز</span><b>${money(tCur)}</b></div><div class="fact"><span>قیمت هر کیلو جیره (روز)</span><b>${tKg?money(tCur/tKg):'—'}</b></div><div class="fact"><span>قیمت هر کیلو جیره (خرید)</span><b>${tKg?money(tBuy/tKg):'—'}</b></div></div>
    <div class="btns"><button class="btn sm" data-act="ratAdd">+ افزودن خوراک به جیره</button><button class="btn sm" data-act="penRationCopy">کپی جیره بهاربند</button></div>
    ${tBuy>0&&Math.abs(dp)>=0.5?`<div class="small">جیره با قیمت امروز ${fa(Math.abs(dp))}٪ ${dp>0?'گران‌تر':'ارزان‌تر'} از قیمت خرید است. مبلغ‌ها به تومان و برای یک راس در یک روز است.</div>`:'<div class="small">مبلغ‌ها به تومان و برای یک راس در یک روز است.</div>'}</section>
-  ${marketPricesHTML()}
-  <section class="sec"><h2>حد سودآوری و سود هر گاو</h2>
-   ${ready?`<div class="stats"><div class="stat"><b>${fa(beNow)} ل</b><span>حداقل شیر روزانه هر گاو برای سودآوری، با قیمت روز</span></div>
-     <div class="stat"><b>${fa(beBuy)} ل</b><span>همان حد، با قیمت خرید خوراک</span></div>
-     <div class="stat"><b style="font-size:1.05rem">${smoney(H.net)}</b><span>سود یا زیان روزانه کل گله</span></div>
-     <div class="stat"><b style="font-size:1.05rem">${H.liters?money(H.milkCost/H.liters):'—'}</b><span>هزینه تمام‌شده هر لیتر شیر</span></div></div>
-     <div class="small">${fa(H.prof)} گاو سودآور و ${fa(H.loss)} گاو زیان‌ده. هزینه گاوهای خشک، تلیسه و گوساله هم در سود کل گله حساب شده است.</div>
-     <div class="panel-box tablewrap"><table><thead><tr><th>گاو</th><th class="n">شیر (ل)</th><th class="n">درآمد</th><th class="n">هزینه</th><th class="n">سود یا زیان</th></tr></thead><tbody>
-     ${sorted.map(({c,e})=>`<tr><td><a href="#cow-${c.id}" style="color:var(--accent);font-weight:500">${esc(c.tag)}${c.name?` · ${esc(c.name)}`:''}</a></td><td class="n">${e.liters?fa(e.liters):'—'}</td><td class="n">${e.liters?fa(e.income):'—'}</td><td class="n">${fa(e.cost)}</td><td class="n">${e.liters?`<span class="chip ${e.profit>=0?'ok':'crit'}">${smoney(e.profit)}</span>`:'<span class="small">بدون شیر ثبت‌شده</span>'}</td></tr>`).join('')}</tbody></table></div>
-     <div class="small">میانگین شیر ۷ روز اخیر در نظر گرفته شده. درآمد فقط فروش شیر است و فروش گوساله یا دام را شامل نمی‌شود.</div>`
-   :`<div class="banner">برای محاسبه، قیمت هر لیتر شیر را وارد کنید و جیره «شیرده» را کامل کنید.</div>`}</section>
+
 `}
 
 
