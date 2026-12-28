@@ -870,9 +870,11 @@ function openTransferSheet(id){
     if(to===from){toast('بهاربند مقصد با بهاربند فعلی یکسان است.');return false}
     const date=dval('f_transferDate'),eventId=newId('events');
     const report={cowId:id,cowTag:c.tag,type:'transfer',date,fromPen:from,toPen:to,reason,createdAt:Date.now()};
+    const current=S.cows.find(x=>x.id===id)||c;
+    if(!isISODate(date)){toast('تاریخ انتقال معتبر نیست.');return false}
+    if(!penNames().includes(to))await put('settings','main',{...S.set,pens:[...penNames(),to]});
+    await put('cows',id,{...current,penName:to});
     await put('events',eventId,report);
-    await put('cows',id,{...c,penName:to});
-    if(to&&!penNames().includes(to))await put('settings','main',{...S.set,pens:[...penNames(),to]});
     toast('انتقال انجام و گزارش آن ثبت شد.');
     location.hash='#pen-'+encodeURIComponent(to);
     return true
@@ -1449,6 +1451,7 @@ function pickEventCow(title,eligible,next){
   const renderPick=()=>{const q=deathNumNorm(val('f_eventtag')),el=$('#eventCowResults');const matches=q?activeCows().filter(c=>eligible(c)&&cowNumberQueryMatch(c.tag,q)):[];el.innerHTML=matches.length?matches.map(c=>'<div class="row" style="direction:rtl"><a class="grow" data-act="deathProfile" data-id="'+esc(c.id)+'" href="#cow-'+esc(c.id)+'"><b>'+esc(cowName(c))+'</b><div class="small">'+esc(cowLookupDetails(c))+'</div></a><input type="radio" name="eventCowChoice" value="'+esc(c.id)+'" style="width:24px;height:24px;flex:none"></div>').join(''):'<div class="pad small">'+(q?'دامی پیدا نشد':'شماره دام را وارد کنید')+'</div>';};$('#f_eventtag').addEventListener('input',renderPick);renderPick();
 }
 function openEvSheet(type,cowId,e,opts={}){
+  if(type==='transfer'&&!e)return openTransferSheet(cowId);
   if(!cowId){if(e?.cowId)cowId=e.cowId;else{return pickEventCow('انتخاب دام · '+ET[type].n,c=>type==='treatment'||c.sex!=='m',id=>openEvSheet(type,id,e,opts))}}
   openSheet((e?'ویرایش ':'ثبت ')+ET[type].n,evForm(type,e,cowId,opts),{noFocus:!!cowId,saveLabel:type==='calving'?'انجام شد و ثبت زایمان':'ذخیره',onSave:async()=>{
     const cid=cowId||val('f_cow');if(!cid){toast('گاو را انتخاب کنید.');return false}
@@ -1910,7 +1913,7 @@ document.addEventListener('click',async e=>{
     case 'dryDone':{const i=S.info[id];if(!i||i.cow.out||i.group!=='milking'||i.repro!=='pregnant')break;if(!window.confirm('خشکی دام '+i.cow.tag+' با تاریخ امروز ثبت شود؟'))break;await put('events',newId('events'),{cowId:id,type:'dry',date:today(),time:nowT(),note:'ثبت از فهرست نیازمند خشکی',createdAt:Date.now()});toast('خشکی ثبت شد.');break}
     case 'newEv':openEvSheet(b.dataset.t,id);break;
     case 'calvingQuick':openEvSheet('calving',id,null,{date:today()});break;
-    case 'quickEv':openEvSheet(b.dataset.t,b.dataset.id||null);break;
+    case 'quickEv':if(b.dataset.t==='transfer')openTransferSheet(b.dataset.id||null);else openEvSheet(b.dataset.t,b.dataset.id||null);break;
     case 'quickEntry':openQuickEntrySheet();break;
     case 'quickPick':{const cid=val('f_qcow'),type=b.dataset.t;if(!cid){toast('اول شماره گاو را انتخاب کن.');break}closeSheet();if(type==='transfer')openTransferSheet(cid);else openEvSheet(type,cid);break}
     case 'editEv':{const ev=S.events.find(x=>x.id===id);if(ev)openEvSheet(ev.type,ev.cowId,ev);break}
