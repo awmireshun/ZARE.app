@@ -859,14 +859,15 @@ function openTransferSheet(id){
   const from=(c.penName||'').trim();
   const options=penNames().filter(n=>n!==from&&n!=='بدون بهاربند');
   openSheet('انتقال گاو '+c.tag,`<div class="form">
-    <div class="facts"><div class="fact"><span>بهاربند فعلی</span><b>${esc(from||'تخصیص‌نیافته')}</b></div><div class="fact"><span>شماره گاو</span><b>${esc(c.tag)}</b></div></div>
+    <div class="facts"><div class="fact"><span>بهاربند مبدأ (فعلی)</span><b>${esc(from||'تخصیص‌نیافته')}</b></div><div class="fact"><span>شماره گاو</span><b>${esc(c.tag)}</b></div></div>
+    <div class="small">مبدأ از شناسنامه دام به‌صورت خودکار تعیین شده است؛ فقط مقصد را انتخاب کنید.</div>
     ${fld('بهاربند مقصد',sel('f_transferPen',[['','انتخاب بهاربند'],...options.map(n=>[n,n]),['__new_pen__','+ بهاربند جدید']],'') )}<div id="transferNewPen" hidden>${fld('نام بهاربند جدید',inp('f_transferNewPen','','نام بهاربند'))}</div>
     ${fld('تاریخ انتقال',dateField('f_transferDate',today()))}
-    ${fld('علت انتقال',`<textarea id="f_transferReason" placeholder="مثلاً تغییر جیره، تفکیک دام، مدیریت تولید یا درمان…"></textarea>`)}
-  </div>`,{noFocus:true,onSave:async()=>{
+    ${fld('علت انتقال (اختیاری)',`<textarea id="f_transferReason" placeholder="مثلاً تغییر جیره، تفکیک دام، مدیریت تولید یا درمان…"></textarea>`)}
+  </div>`,{noFocus:true,saveLabel:'تأیید انتقال دام',onSave:async()=>{
     const selected=val('f_transferPen'),to=(selected==='__new_pen__'?val('f_transferNewPen'):selected).trim(),reason=val('f_transferReason');
     if(!to){toast('بهاربند مقصد را انتخاب یا وارد کن.');return false}
-    if(!reason){toast('علت انتقال را وارد کنید.');return false}
+    
     if(to===from){toast('بهاربند مقصد با بهاربند فعلی یکسان است.');return false}
     const date=dval('f_transferDate'),eventId=newId('events');
     const report={cowId:id,cowTag:c.tag,type:'transfer',date,fromPen:from,toPen:to,reason,createdAt:Date.now()};
