@@ -219,6 +219,24 @@ html{background:var(--bg)}.panel-box,.stat,.facts,.btn,.home-tile,.home-fold{bor
 
 /* Visually nest daily records under the selected Persian month. */
 .month-days-card{background:color-mix(in srgb,var(--accent) 8%,var(--surface));border:1px solid color-mix(in srgb,var(--accent) 24%,var(--border));border-radius:16px;padding:12px;margin-top:8px}.month-days-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 4px 10px;color:var(--text)}.month-days-heading b{font-size:1rem}.month-days-heading span{font-size:.75rem;color:var(--muted)}.month-days-card>.panel-box{background:transparent;border-color:color-mix(in srgb,var(--accent) 15%,var(--border));}.month-days-card .day-fold>summary{background:color-mix(in srgb,var(--accent) 5%,var(--surface));border-radius:10px;margin:3px 0;padding-inline:10px}.day-exp-group{padding:3px 0;border-bottom:1px solid var(--border)}.day-exp-group:last-child{border-bottom:0}.day-exp-group>.row{background:color-mix(in srgb,var(--accent) 6%,var(--surface));border-radius:9px;margin:4px 0}.day-exp-group>.small{color:var(--muted)}.home-fold>summary,.day-fold>summary{font-family:var(--font);font-size:.92rem;line-height:1.55;color:var(--ink)}.day-fold>summary{border:1px solid color-mix(in srgb,var(--accent) 18%,var(--border));transition:background .15s,border-color .15s}.day-fold[open]>summary{background:color-mix(in srgb,var(--accent) 11%,var(--surface));border-color:color-mix(in srgb,var(--accent) 38%,var(--border))}.day-exp-group>.row{font-family:var(--font);font-size:.9rem;color:var(--ink)}.day-exp-group>.row b{font-size:.9rem}.day-exp-group .small{font-size:.78rem;line-height:1.6}.day-exp-group .num{font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* Clear visual hierarchy for totals and their nested details across ZARE. */
+.stat>b{font-size:1.22rem;font-weight:850;letter-spacing:-.02em}
+.stat>span{font-size:.76rem;color:var(--muted)}
+.total-row{background:color-mix(in srgb,var(--accent) 12%,var(--surface));border:1px solid color-mix(in srgb,var(--accent) 30%,var(--border));border-radius:10px;margin-top:7px;padding:10px 12px}
+.total-row>b{font-weight:850;font-size:1rem}
+.month-days-card .day-fold>summary.day-total-summary{background:color-mix(in srgb,var(--accent) 10%,var(--surface));border:1px solid color-mix(in srgb,var(--accent) 25%,var(--border));border-radius:11px;margin:5px 0;padding:10px 12px}
+.month-days-card .day-total-summary .grow>b{font-size:.98rem;font-weight:850;color:var(--text)}
+.month-days-card .day-total-summary .grow .small{font-size:.7rem;color:var(--muted);margin-top:3px}
+.month-days-card .day-total-summary>.num{font-size:.98rem;font-weight:850;color:var(--accent)}
+.day-exp-group>.day-subtotal{background:color-mix(in srgb,var(--surface) 86%,var(--border));border:1px solid var(--border);border-radius:8px;margin:5px 0 3px;padding:7px 10px}
+.day-exp-group>.day-subtotal b{font-size:.78rem;font-weight:650;color:var(--muted)}
+.day-exp-group>.day-subtotal .num{font-size:.77rem;font-weight:650;color:var(--text)}
+.day-detail-row{padding:7px 10px!important;min-height:0}
+.day-detail-row .grow>b{font-size:.82rem;font-weight:550}
+.day-detail-row .grow .small{font-size:.68rem}
+.day-detail-row>.num{font-size:.76rem;font-weight:550;color:var(--muted)}
+
 </style>
 </head>
 <body>
@@ -1368,35 +1386,42 @@ function vIncomeCategory(cat){
 function expTotal(mr){let s=S.exp.filter(e=>e.date>=mr.start&&e.date<=mr.end).reduce((a,e)=>a+(e.amount||0),0);
   S.events.forEach(e=>{if(e.type==='treatment'&&e.cost&&e.date>=mr.start&&e.date<=mr.end)s+=e.cost});
   S.pay.forEach(p=>{if(p.type!=='fine'&&p.date>=mr.start&&p.date<=mr.end)s+=p.amount||0});return s}
+function expenseCatKey(cat){
+ return ({'خوراک و علوفه':'خرید خوراک و علوفه','دارو و دامپزشک':'دارو و دامپزشکی','سایر':'سایر مخارج'}[cat]||cat);
+}
 function vMoney(){
  const mr=monthRange(S.ui.expMonth),list=S.exp.filter(e=>e.date>=mr.start&&e.date<=mr.end);
  const treatment=S.events.filter(e=>e.type==='treatment'&&e.cost&&e.date>=mr.start&&e.date<=mr.end);
  const payments=S.pay.filter(p=>p.type!=='fine'&&p.date>=mr.start&&p.date<=mr.end);
- const treat=treatment.reduce((a,e)=>a+e.cost,0),payroll=payments.reduce((a,p)=>a+(p.amount||0),0);
- const total=list.reduce((a,e)=>a+(e.amount||0),0)+treat+payroll;
+ const treat=treatment.reduce((a,e)=>a+(e.cost||0),0),payroll=payments.reduce((a,p)=>a+(p.amount||0),0);
+ const expSum=list.reduce((a,e)=>a+(e.amount||0),0),total=expSum+treat+payroll;
+ const catList=cat=>list.filter(e=>expenseCatKey(e.cat)===cat);
+ const catSum=cat=>catList(cat).reduce((a,e)=>a+(e.amount||0),0)+(cat==='دارو و دامپزشکی'?treat:0)+(cat==='حقوق و دستمزد'?payroll:0);
  const icons=['🌾','⚕️','🧬','🔧','⚡','📦'],colors=['#c49a35','#22a6a1','#8b6ac8','#87919b','#e58a35','#89919b'];
- const folders=CATS.map((cat,i)=>{const amount=list.filter(e=>e.cat===cat).reduce((a,e)=>a+(e.amount||0),0)+(cat==='دارو و دامپزشکی'?treat:0);
-   return '<button class="row" data-act="expCat" data-cat="'+esc(cat)+'"><span style="width:38px;height:38px;display:grid;place-items:center;border-radius:11px;background:'+colors[i]+'18;color:'+colors[i]+';font-size:19px">'+icons[i]+'</span><span class="grow"><b>'+esc(cat)+'</b><div class="small">مشاهده سوابق و ثبت هزینه</div></span><b class="num">'+money(amount)+'</b><span>‹</span></button>';}).join('')+
-   '<button class="row" data-act="expCat" data-cat="حقوق و دستمزد"><span style="width:38px;height:38px;display:grid;place-items:center;border-radius:11px;background:#22a6a118;color:#22a6a1;font-size:19px">👷</span><span class="grow"><b>حقوق و دستمزد</b><div class="small">پرونده کارگران و پرداخت‌ها</div></span><b class="num">'+money(payroll)+'</b><span>‹</span></button>';
- let days='';for(let d=mr.start;d<=mr.end;d=addDays(d,1)){
+ const folders=CATS.map((cat,i)=>{const amount=catSum(cat);
+   return '<button class="row" data-act="expCat" data-cat="'+esc(cat)+'"><span style="width:38px;height:38px;display:grid;place-items:center;border-radius:11px;background:'+colors[i]+'18;color:'+colors[i]+';font-size:19px">'+icons[i]+'</span><span class="grow"><b>'+esc(cat==='خرید خوراک و علوفه'?'خوراک و علوفه':cat)+'</b><div class="small">مشاهده سوابق و ثبت هزینه</div></span><b class="num">'+money(amount)+'</b><span>‹</span></button>';}).join('')+
+   '<button class="row" data-act="expCat" data-cat="حقوق و دستمزد"><span style="width:38px;height:38px;display:grid;place-items:center;border-radius:11px;background:#22a6a118;color:#22a6a1;font-size:19px">👷</span><span class="grow"><b>حقوق و دستمزد</b><div class="small">پرونده کارکنان و پرداخت‌ها</div></span><b class="num">'+money(payroll)+'</b><span>‹</span></button>';
+ let days='';
+ for(let d=mr.start;d<=mr.end;d=addDays(d,1)){
    const exp=list.filter(e=>e.date===d),tr=treatment.filter(e=>e.date===d),pay=payments.filter(p=>p.date===d);
    const amount=exp.reduce((a,e)=>a+(e.amount||0),0)+tr.reduce((a,e)=>a+(e.cost||0),0)+pay.reduce((a,p)=>a+(p.amount||0),0);
-   const order=['تعمیرات و تجهیزات','خرید خوراک و علوفه','حقوق و دستمزد',...CATS.filter(c=>c!=='تعمیرات و تجهیزات'&&c!=='خرید خوراک و علوفه')];
+   const order=[...CATS,'حقوق و دستمزد'];
    const grouped=order.map(cat=>{
+     const rows=exp.filter(e=>expenseCatKey(e.cat)===cat);
      const items=cat==='حقوق و دستمزد'
-       ?pay.map(p=>'<div class="row"><span class="grow"><b>'+esc(S.staff.find(x=>x.id===p.staffId)?.name||'کارگر')+'</b><div class="small">'+esc(p.note||'پرداخت حقوق')+'</div></span><b class="num">'+money(p.amount)+'</b></div>').join('')
-       :cat==='دارو و دامپزشکی'
-         ?exp.filter(e=>e.cat===cat).map(e=>'<button class="row" data-act="editExp" data-id="'+e.id+'"><span class="grow"><b>'+esc(e.note||cat)+'</b><div class="small">هزینه ثبت‌شده</div></span><b class="num">'+money(e.amount)+'</b></button>').join('')+tr.map(e=>'<div class="row"><span class="grow"><b>'+esc(e.note||'درمان دام · پرونده دام')+'</b><div class="small">ثبت‌شده در پرونده دام</div></span><b class="num">'+money(e.cost)+'</b></div>').join('')
-         :exp.filter(e=>e.cat===cat).map(e=>'<button class="row" data-act="editExp" data-id="'+e.id+'"><span class="grow"><b>'+esc(e.note||cat)+'</b><div class="small">هزینه ثبت‌شده</div></span><b class="num">'+money(e.amount)+'</b></button>').join('');
-     const sum=cat==='حقوق و دستمزد'?pay.reduce((a,p)=>a+(p.amount||0),0):cat==='دارو و دامپزشکی'?exp.filter(e=>e.cat===cat).reduce((a,e)=>a+(e.amount||0),0)+tr.reduce((a,e)=>a+(e.cost||0),0):exp.filter(e=>e.cat===cat).reduce((a,e)=>a+(e.amount||0),0);
-     return '<div class="day-exp-group"><div class="row"><b class="grow">'+esc(cat==='خرید خوراک و علوفه'?'خوراک و علوفه':cat)+'</b><b class="num">'+money(sum)+'</b></div>'+(items||'<div class="small" style="padding:4px 12px 10px">بدون هزینه ثبت‌شده</div>')+'</div>';
+       ?pay.map(p=>'<div class="row day-detail-row"><span class="grow"><b>'+esc(S.staff.find(x=>x.id===p.staffId)?.name||'کارگر')+'</b><div class="small">'+esc(p.note||'پرداخت حقوق')+'</div></span><b class="num">'+money(p.amount)+'</b></div>').join('')
+       :rows.map(e=>'<button class="row day-detail-row" data-act="editExp" data-id="'+e.id+'"><span class="grow"><b>'+esc(e.note||cat)+'</b><div class="small">هزینه ثبت‌شده</div></span><b class="num">'+money(e.amount)+'</b></button>').join('')+
+        (cat==='دارو و دامپزشکی'?tr.map(e=>'<div class="row day-detail-row"><span class="grow"><b>'+esc(e.note||'درمان دام · پرونده دام')+'</b><div class="small">ثبت‌شده در پرونده دام</div></span><b class="num">'+money(e.cost)+'</b></div>').join(''):'');
+     const sum=rows.reduce((a,e)=>a+(e.amount||0),0)+(cat==='حقوق و دستمزد'?pay.reduce((a,p)=>a+(p.amount||0),0):0)+(cat==='دارو و دامپزشکی'?tr.reduce((a,e)=>a+(e.cost||0),0):0);
+     if(!sum&&!items)return '';
+     return '<div class="day-exp-group"><div class="row day-subtotal"><b class="grow">'+esc(cat==='خرید خوراک و علوفه'?'خوراک و علوفه':cat)+'</b><b class="num">'+money(sum)+'</b></div>'+items+'</div>';
    }).join('');
-   days+='<details class="day-fold"><summary class="row"><span class="grow"><b>'+fdate(d,true)+'</b><div class="small">دسته‌بندی مخارج این روز</div></span><b class="num">'+money(amount)+'</b></summary><div class="panel-box">'+grouped+'</div></details>';
+   days+='<details class="day-fold"><summary class="row day-total-summary"><span class="grow"><b>'+fdate(d,true)+'</b><div class="small">جمع کل روز · برای دیدن ریزمخارج باز کنید</div></span><b class="num">'+money(amount)+'</b></summary><div class="panel-box">'+(grouped||'<div class="small" style="padding:10px">برای این روز ریزمخارجی ثبت نشده است.</div>')+'</div></details>';
  }
- const by=CATS.map(cat=>'<div class="row"><span class="grow">'+esc(cat)+'</span><b class="num">'+money(list.filter(e=>e.cat===cat).reduce((a,e)=>a+(e.amount||0),0)+(cat==='دارو و دامپزشکی'?treat:0))+'</b></div>').join('');
+ const by=[...CATS,'حقوق و دستمزد'].map(cat=>'<div class="row"><span class="grow">'+esc(cat==='خرید خوراک و علوفه'?'خوراک و علوفه':cat)+'</span><b class="num">'+money(catSum(cat))+'</b></div>').join('');
  return '<section class="sec"><div class="datebar">'+dateField('emf',S.ui.expMonth,true)+'</div><div class="stats"><div class="stat" style="grid-column:1/-1"><b>'+money(total)+'</b><span>کل مخارج نقدی ماه · '+monthName(S.ui.expMonth)+'</span></div></div><div class="btns"><button class="btn primary" data-act="addExp">+ ثبت هزینه</button><a class="btn" href="#staff">کارکنان و حقوق</a></div><div class="panel-box">'+folders+'</div></section>'+
- '<section class="sec"><div class="month-days-card"><div class="month-days-heading"><b>روزهای '+monthName(S.ui.expMonth)+'</b><span>کل مخارج ماه: <strong>'+money(total)+'</strong></span></div><div class="panel-box">'+days+'</div></div></section>'+
- '<section class="sec"><h2>مخارج به تفکیک دسته</h2><div class="panel-box">'+by+'<div class="row"><span class="grow">پرداخت واقعی کارکنان</span><b class="num">'+money(payroll)+'</b></div><div class="row"><b class="grow">مجموع کل ماه</b><b class="num">'+money(total)+'</b></div></div></section>';
+ '<section class="sec"><div class="month-days-card"><div class="month-days-heading"><b>روزهای '+monthName(S.ui.expMonth)+'</b><span>جمع کل ماه: <strong>'+money(total)+'</strong></span></div><div class="panel-box">'+days+'</div></div></section>'+
+ '<section class="sec"><h2>مخارج به تفکیک دسته</h2><div class="panel-box">'+by+'<div class="row total-row"><b class="grow">مجموع کل ماه</b><b class="num">'+money(total)+'</b></div></div></section>';
 }
 function vExpenseCategory(cat){
   const mr=monthRange(S.ui.expMonth);
@@ -1408,7 +1433,7 @@ function vExpenseCategory(cat){
     const history=payments.map(p=>'<button class="row" data-act="payEdit" data-id="'+p.id+'"><span class="grow"><b>'+esc(S.staff.find(x=>x.id===p.staffId)?.name||'کارگر')+'</b><div class="small">'+fdate(p.date,true)+(p.note?' · '+esc(p.note):'')+'</div></span><b class="num">'+money(p.amount)+'</b></button>').join('');
     return '<section class="sec"><div class="btns"><a class="btn" href="#money">← همه مخارج</a><a class="btn" href="#staff">پرونده کارکنان</a></div><div class="datebar">'+dateField('emf',S.ui.expMonth,true)+'</div><div class="stats"><div class="stat" style="grid-column:1/-1"><b>'+money(total)+'</b><span>پرداخت واقعی حقوق و دستمزد · '+monthName(S.ui.expMonth)+'</span></div></div><h2>ثبت پرداخت برای کارگر</h2><div class="panel-box">'+(workerRows||emptyBox('کارگری ثبت نشده'))+'</div><h2>سوابق پرداخت این ماه</h2><div class="panel-box">'+(history||emptyBox('پرداختی در این ماه ثبت نشده'))+'</div></section>';
   }
-  const list=S.exp.filter(e=>e.cat===cat&&e.date>=mr.start&&e.date<=mr.end).sort((a,b)=>a.date<b.date?1:-1);
+  const list=S.exp.filter(e=>expenseCatKey(e.cat)===expenseCatKey(cat)&&e.date>=mr.start&&e.date<=mr.end).sort((a,b)=>a.date<b.date?1:-1);
   const treatment=cat==='دارو و دامپزشکی'?S.events.filter(e=>e.type==='treatment'&&e.cost&&e.date>=mr.start&&e.date<=mr.end):[];
   const sum=list.reduce((a,e)=>a+(e.amount||0),0)+treatment.reduce((a,e)=>a+(e.cost||0),0);
   return `<section class="sec"><div class="btns"><a class="btn" href="#money">← همه مخارج</a><button class="btn primary" data-act="addExp" data-cat="${esc(cat)}">+ ثبت هزینه</button></div>
