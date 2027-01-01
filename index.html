@@ -295,8 +295,8 @@ const ICON={recent:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/>',
  search:'<circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/>',money:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',income:'<circle cx="12" cy="12" r="9"/><path d="M12 7v10m3-7c0-1-1-2-3-2s-3 1-3 2 1 2 3 2 3 1 3 2-1 2-3 2-3-1-3-2"/>',
  feed:'<path d="M12 21V9M12 9c-2-1-3-3-3-5 2 0 3 2 3 5zm0 0c2-1 3-3 3-5-2 0-3 2-3 5zM12 15c-2-1-4-3-4-5 2 0 4 2 4 5zm0 0c2-1 4-3 4-5-2 0-4 2-4 5z"/>'};
 function appIcon(name){const p={home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',search:'<circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/>',herd:'<path d="M4 8 2 5m18 3 2-3M5 8h14v8a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z"/><path d="M9 13h.01M15 13h.01M10 17h4"/>',grain:'<path d="M12 21V4m0 8C8 12 6 9 6 6c4 0 6 2 6 6Zm0-3c0-4 2-6 6-6 0 3-2 6-6 6Zm0 8c-4 0-6-3-6-6 4 0 6 2 6 6Zm0-3c0-4 2-6 6-6 0 3-2 6-6 6Z"/>',mix:'<path d="M7 3h10M9 3v5l-4 9a3 3 0 0 0 3 4h8a3 3 0 0 0 3-4l-4-9V3"/><path d="M7 14h10"/>',ration:'<path d="M4 7h16M6 7l1 13h10l1-13M9 7V4h6v3M9 12h6"/>',barn:'<path d="m3 10 9-7 9 7v10H3z"/><path d="M8 20v-7h8v7M3 10h18"/>',chart:'<path d="M4 20V4m0 16h17"/><path d="m7 15 4-4 3 2 6-7"/>',coins:'<ellipse cx="9" cy="7" rx="6" ry="3"/><path d="M3 7v5c0 1.7 2.7 3 6 3s6-1.3 6-3V7M15 10c3.3 0 6 1.3 6 3s-2.7 3-6 3M15 16v3c0 1.1 1.8 2 4 2s4-.9 4-2v-6"/>',milk:'<path d="M9 3h6l2 4-1 14H8L7 7z"/><path d="M7 7h10M10 3v4m4-4v4"/>',staff:'<circle cx="9" cy="8" r="3"/><path d="M3 21v-2a6 6 0 0 1 12 0v2m2-11a3 3 0 1 0 0-6m1 9a5 5 0 0 1 3 5v1"/>',money:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 9h.01M18 15h.01"/>',dna:'<path d="M7 3c0 6 10 12 10 18M17 3C17 9 7 15 7 21M8 7h8M6 12h12M8 17h8"/>',clipboard:'<rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V3h6v2M8 10h8M8 14h8M8 18h5"/>',zap:'<path d="M13 2 4 14h7l-1 8 10-12h-7z"/>',medical:'<path d="M12 3v18M3 12h18"/><rect x="3" y="3" width="18" height="18" rx="4"/>',bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="m19 13 2 1-2 4-2-1-2 1v2H9v-2l-2-1-2 1-2-4 2-1v-2l-2-1 2-4 2 1 2-1V4h6v2l2 1 2-1 2 4-2 1z"/>',file:'<path d="M6 3h8l5 5v13H6z"/><path d="M14 3v6h5M9 13h7M9 17h7"/>',back:'<path d="m15 18-6-6 6-6M9 12h12"/>',undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h9a7 7 0 0 1 0 14h-2"/>'};return '<svg class="app-icon" viewBox="0 0 24 24" aria-hidden="true">'+(p[name]||p.file)+'</svg>'}
-const TABS=[['home','خانه'],['cows','گاوها'],['search','جستجو'],['recent','رویدادها'],['milk','شیر'],['staff','کارکنان'],['feed','جیره'],['income','درآمدها'],['money','مخارج']];
-function orderedTabs(){const order=Array.isArray(S.set.tabOrder)?S.set.tabOrder:[];const rest=TABS.filter(([k])=>!['home','cows','search','recent'].includes(k)).sort((a,b)=>{const x=order.indexOf(a[0]),y=order.indexOf(b[0]);return (x<0?999:x)-(y<0?999:y)});return [...TABS.filter(([k])=>['home','cows','search','recent'].includes(k)).sort((a,b)=>['home','cows','search','recent'].indexOf(a[0])-['home','cows','search','recent'].indexOf(b[0])),...rest]}
+const TABS=[['home','خانه'],['cows','گله'],['milk','شیر'],['money','مالی'],['more','بیشتر']];
+function orderedTabs(){return TABS.slice()}
 
 function toast(msg){const t=$('#toast');t.innerHTML=`<span>${esc(msg)}</span>`;clearTimeout(toast.t);toast.t=setTimeout(()=>t.innerHTML='',3200)}
 
@@ -525,7 +525,7 @@ function todayRemindersSection(){
  return '<section class="sec"><h2>نیازمند اقدام امروز <span class="chip '+(items.length?'warn':'info')+'">'+fa(items.length)+'</span></h2><div class="panel-box">'+(rows||emptyBox('اقدامی برای امروز ندارید','یادآوری‌های موعدرسیده اینجا نمایش داده می‌شوند.'))+'</div><div class="small">این عدد با شمارنده صفحه اصلی یکسان است و یادآوری‌های عقب‌افتاده و موعد امروز را شامل می‌شود.</div></section>';
 }
 function vAttention(){return todayRemindersSection()+'<section class="sec"><h2>فهرست‌های نیازمند پیگیری</h2>'+reproductiveActionLists()+'</section>'+milkThresholdReports()+milkReviewReports()+vAlerts();}
-function vHome(){
+function vHomeFull(){
  const t=today(),cows=activeCows(),infos=cows.map(c=>S.info[c.id]);
  const count=g=>infos.filter(i=>i.group===g).length,milking=count('milking'),dry=count('dry'),heifer=count('heifer'),bull=count('bull'),calf=count('calf'),other=Math.max(0,cows.length-milking-dry-heifer-bull-calf);
  const females=infos.filter(i=>i.female),empty=females.filter(i=>i.repro==='open').length,preg=females.filter(i=>i.repro==='pregnant').length,ins=females.filter(i=>i.repro==='inseminated').length,unknown=females.length-empty-preg-ins,sick=infos.filter(i=>i.sick).length,alerts=[];const rp=n=>females.length?n/females.length*100:0;const reproRows=[['آبستن',preg,'#219c78'],['خالی',empty,'#94a3b8'],['تلقیح‌شده / منتظر تست',ins,'#d4a84e'],...(unknown?[['نامشخص',unknown,'#64748b']]:[])];
@@ -585,6 +585,39 @@ function vHome(){
  '<details class="home-fold"><summary><span>'+appIcon('staff')+'</span><b>کارکنان و مخارج ماهانه</b><span class="home-fold-arrow">⌄</span></summary><div class="home-fold-body"><div class="stats"><a class="stat" href="#staff"><b>'+fa(present)+' از '+fa(ac.length)+'</b><span>کارگر حاضر امروز</span></a><a class="stat" href="#money"><b style="font-size:1.05rem">'+money(mexp)+'</b><span>مخارج '+MN[mr.m-1]+'</span></a></div></div></details>'+
  '<details class="home-fold"><summary><span>'+appIcon('clipboard')+'</span><b>ثبت سایر رویدادها</b><span class="home-fold-arrow">⌄</span></summary><div class="home-fold-body"><div class="btns">'+Object.keys(ET).map(k=>'<button class="btn" data-act="quickEv" data-t="'+k+'">'+ET[k].n+'</button>').join('')+'</div></div></details></section>';
 }
+function vHome(){
+ const t=today(),cows=activeCows(),infos=cows.map(c=>S.info[c.id]);
+ const count=g=>infos.filter(i=>i.group===g).length;
+ const milking=count('milking'),dry=count('dry'),heifer=count('heifer');
+ const alerts=infos.flatMap(i=>i.flags.map(f=>({i,f}))).sort((a,b)=>({crit:0,warn:1,heat:2,info:3}[a.f.sev]??4)-({crit:0,warn:1,heat:2,info:3}[b.f.sev]??4));
+ const mr=monthRange(t),tm=dayTotal(t),mexp=expTotal(mr),due=S.rem.filter(r=>remActive(r)&&r.date<=t).length;
+ const staff=S.staff.filter(x=>!x.out),att=S.att[t]?.rows||{},present=staff.filter(x=>att[x.id]&&(att[x.id].s==='p'||att[x.id].s==='h')).length;
+ const critical=alerts.filter(x=>['crit','warn','heat'].includes(x.f.sev));
+ return '<section class="sec z-dashboard">'+
+ '<div class="z-dash-head"><div><div class="z-eyebrow">ZARE · مدیریت گاوداری</div><h2>خلاصه امروز</h2><div class="z-date-line">'+wday(t)+' · '+fdate(t,true)+'</div></div><div class="z-brand-mark">'+appIcon('herd')+'</div></div>'+
+ '<div class="z-hero"><div class="z-hero-top"><div><span>گله فعال</span><strong>'+fa(cows.length)+' <small>رأس</small></strong></div><span class="z-live"><i></i> نمای زنده</span></div>'+
+ '<div class="z-herd-bar"><i style="width:'+(cows.length?milking/cows.length*100:0)+'%"></i><i style="width:'+(cows.length?dry/cows.length*100:0)+'%"></i><i style="width:'+(cows.length?heifer/cows.length*100:0)+'%"></i></div>'+
+ '<div class="z-herd-legend"><span><i class="z-dot z-dot-milk"></i>شیرده <b>'+fa(milking)+'</b></span><span><i class="z-dot z-dot-dry"></i>خشک <b>'+fa(dry)+'</b></span><span><i class="z-dot z-dot-heifer"></i>تلیسه <b>'+fa(heifer)+'</b></span></div></div>'+
+ '<div class="z-kpi-grid">'+
+ '<a class="z-kpi" href="#milk"><span class="z-kpi-icon">'+appIcon('milk')+'</span><small>شیر امروز</small><strong>'+fa(tm)+' <em>لیتر</em></strong><span class="z-kpi-note">ثبت و مشاهده رکوردها</span></a>'+
+ '<a class="z-kpi" href="#alerts"><span class="z-kpi-icon">'+appIcon('medical')+'</span><small>هشدارهای دام</small><strong>'+fa(alerts.length)+' <em>مورد</em></strong><span class="z-kpi-note">'+fa(due)+' یادآوری موعدرسیده</span></a>'+
+ '<a class="z-kpi" href="#money"><span class="z-kpi-icon">'+appIcon('coins')+'</span><small>مخارج این ماه</small><strong>'+money(mexp)+'</strong><span class="z-kpi-note">'+MN[mr.m-1]+'</span></a>'+
+ '<a class="z-kpi" href="#staff"><span class="z-kpi-icon">'+appIcon('staff')+'</span><small>حضور کارکنان</small><strong>'+fa(present)+' <em>از '+fa(staff.length)+'</em></strong><span class="z-kpi-note">ثبت وضعیت امروز</span></a></div>'+
+ '<div class="z-section-head"><div><h3>ثبت سریع</h3><p>کارهای پرتکرار روزانه</p></div><span class="z-section-icon">'+appIcon('zap')+'</span></div>'+
+ '<div class="z-action-grid">'+
+ '<a class="z-action z-action-main" href="#milk"><span>'+appIcon('milk')+'</span><b>ثبت شیر</b><small>رکورد روزانه</small></a>'+
+ '<button class="z-action" data-act="addExp"><span>'+appIcon('coins')+'</span><b>ثبت هزینه</b><small>مخارج دامداری</small></button>'+
+ '<button class="z-action" data-act="addIncome"><span>'+appIcon('money')+'</span><b>ثبت درآمد</b><small>فروش و درآمدها</small></button>'+
+ '<button class="z-action" data-act="quickEv" data-t="treatment"><span>'+appIcon('medical')+'</span><b>ثبت درمان</b><small>سلامت دام</small></button>'+
+ '<button class="z-action" data-act="quickEntry"><span>'+appIcon('zap')+'</span><b>ثبت رویداد دام</b><small>انتقال، تلقیح و زایمان</small></button></div>'+
+ '<div class="z-section-head"><div><h3>دسترسی سریع</h3><p>بخش‌های اصلی دامداری</p></div><a href="#more">همه بخش‌ها ‹</a></div>'+
+ '<div class="z-module-grid">'+homeTile('herd','گله و دام‌ها','پرونده‌ها و بهاربندها','cows')+homeTile('grain','خوراک و جیره','اقلام و جیره بهاربند','feed')+homeTile('staff','کارکنان','حضور و غیاب و حساب','staff')+homeTile('chart','گزارش‌ها','عملکرد و آمار','reports')+'</div>'+
+ '<div class="panel-box"><div class="row"><b class="grow">موارد نیازمند پیگیری</b><a href="#alerts">همه هشدارها ‹</a></div>'+
+ (critical.slice(0,4).map(({i,f})=>'<a class="alert '+f.sev+'" href="#cow-'+esc(i.cow.id)+'"><span class="tag">'+esc(i.cow.tag)+'</span><span class="grow">'+esc(f.text)+'</span></a>').join('')||'<div class="pad small">هشدار فوری یا مهمی ثبت نشده است.</div>')+
+ '<a class="row" href="#attention"><span class="grow">فهرست کامل پیگیری‌ها و یادآوری‌ها</span>‹</a></div>'+
+ '<div class="small" style="text-align:center;margin:10px 0"><a href="#home-full">نمای کامل داشبورد قبلی</a></div></section>';
+}
+
 function vCows(){
   const names=rationPenNames();
   const counts={};activeCows().forEach(c=>{const n=(c.penName||'').trim();if(n)counts[n]=(counts[n]||0)+1});
@@ -1340,9 +1373,9 @@ function vExpenseCategory(cat){
 }
 
 /* ---------- render ---------- */
-function route(){const h=location.hash.replace('#','');if(h.startsWith('expense-')){let n=h.slice(8);try{n=decodeURIComponent(n)}catch(e){}return{v:'expenseCategory',cat:n}}if(h.startsWith('cow-'))return{v:'cow',id:h.slice(4)};if(h==='profit-positive'||h==='profit-negative')return{v:'profit',kind:h.slice(7)};if(h==='yield-high'||h==='yield-low')return{v:'yield',kind:h==='yield-high'?'high':'low'};if(h.startsWith('worker-'))return{v:'worker',id:h.slice(7)};if(h.startsWith('rationpen-')){let n=h.slice(10);try{n=decodeURIComponent(n)}catch(e){}return{v:'rationPen',name:n}}if(h.startsWith('pen-')){let n=h.slice(4);try{n=decodeURIComponent(n)}catch(e){}return{v:'pen',name:n}}return{v:['herd','cows','pens','milk','staff','income','money','feed','more','reports','help','repro','cull','alerts','attention','search','recent'].includes(h)?h:'home'}}
-const TITLES={profit:'سود و زیان گاوهای شیری',recent:'آخرین رویدادها',search:'جست‌وجوی پیشرفته',income:'درآمدها',attention:'دام‌های نیازمند توجه',alerts:'مرکز هشدارها',home:'گاوداری زارع',herd:'آمار کل گله',cows:'گاوها',pens:'بهاربندها',pen:'گاوهای بهاربند',rationPen:'جزئیات جیره بهاربند',milk:'ثبت شیر',staff:'کارکنان',money:'مخارج',expenseCategory:'مخارج',feed:'جیره و سودآوری',cow:'پرونده گاو',yield:'فهرست تولید شیر',worker:'پرونده کارگر',more:'بیشتر',reports:'گزارش‌ها',help:'راهنما',repro:'تابلوی تلقیح',cull:'تلفات و حذف دام'};
-const PAGE_ICONS={search:'file',income:'coins',attention:'medical',alerts:'medical',home:'home',herd:'chart',cows:'herd',pens:'barn',pen:'herd',rationPen:'ration',milk:'milk',staff:'staff',money:'money',feed:'grain',cow:'herd',worker:'staff',more:'settings',reports:'chart',help:'file',repro:'dna',cull:'clipboard'};
+function route(){const h=location.hash.replace('#','');if(h.startsWith('expense-')){let n=h.slice(8);try{n=decodeURIComponent(n)}catch(e){}return{v:'expenseCategory',cat:n}}if(h.startsWith('cow-'))return{v:'cow',id:h.slice(4)};if(h==='profit-positive'||h==='profit-negative')return{v:'profit',kind:h.slice(7)};if(h==='yield-high'||h==='yield-low')return{v:'yield',kind:h==='yield-high'?'high':'low'};if(h.startsWith('worker-'))return{v:'worker',id:h.slice(7)};if(h.startsWith('rationpen-')){let n=h.slice(10);try{n=decodeURIComponent(n)}catch(e){}return{v:'rationPen',name:n}}if(h.startsWith('pen-')){let n=h.slice(4);try{n=decodeURIComponent(n)}catch(e){}return{v:'pen',name:n}}return{v:['herd','cows','pens','milk','staff','income','money','feed','more','more-full','home-full','reports','help','repro','cull','alerts','attention','search','recent'].includes(h)?h:'home'}}
+const TITLES={'home-full':'داشبورد کامل قبلی','more-full':'تنظیمات پیشرفته',profit:'سود و زیان گاوهای شیری',recent:'آخرین رویدادها',search:'جست‌وجوی پیشرفته',income:'درآمدها',attention:'دام‌های نیازمند توجه',alerts:'مرکز هشدارها',home:'گاوداری زارع',herd:'آمار کل گله',cows:'گاوها',pens:'بهاربندها',pen:'گاوهای بهاربند',rationPen:'جزئیات جیره بهاربند',milk:'ثبت شیر',staff:'کارکنان',money:'مخارج',expenseCategory:'مخارج',feed:'جیره و سودآوری',cow:'پرونده گاو',yield:'فهرست تولید شیر',worker:'پرونده کارگر',more:'بیشتر',reports:'گزارش‌ها',help:'راهنما',repro:'تابلوی تلقیح',cull:'تلفات و حذف دام'};
+const PAGE_ICONS={'home-full':'home','more-full':'settings',search:'file',income:'coins',attention:'medical',alerts:'medical',home:'home',herd:'chart',cows:'herd',pens:'barn',pen:'herd',rationPen:'ration',milk:'milk',staff:'staff',money:'money',feed:'grain',cow:'herd',worker:'staff',more:'settings',reports:'chart',help:'file',repro:'dna',cull:'clipboard'};
 function render(){
   const r=route();
   $('#ttl').innerHTML=appIcon(PAGE_ICONS[r.v]||'file')+' '+TITLES[r.v];const back=$('#backBtn');if(back)back.hidden=(r.v==='home');updateUndoButton();$('#tdate').textContent=`${wday(today())} ${fdate(today(),true)} · ${pd(nowT())}`;
@@ -1353,7 +1386,7 @@ function render(){
   if(!need.every(k=>S.ready[k])){v.innerHTML=emptyBox(S.err?'خطا در بارگذاری اطلاعات':'در حال بارگذاری…',S.slow?'اتصال کند است. اطلاعات ممکن است کامل نباشد.':'');if(!S.err&&!S.slow)return}
   rebuild();
   const ban=S.canWrite===false?'<div class="banner">فقط اجازه مشاهده دارید. برای ثبت اطلاعات باید دسترسی «مشارکت‌کننده» بگیرید.</div>':'';
-  v.innerHTML=ban+(r.v==='home'?homeBanners():'')+({attention:vAttention,alerts:vAlerts,home:vHome,herd:vHerdCount,search:vSearch,recent:vRecentEvents,cows:vCows,pens:vPens,pen:()=>vPen(r.name),rationPen:()=>vRationPen(r.name),milk:vMilk,staff:vStaff,income:vIncome,money:vMoney,expenseCategory:()=>vExpenseCategory(r.cat),feed:vFeed,cow:()=>vCow(r.id),yield:()=>vCowYield(r.kind),profit:()=>vProfitList(r.kind),worker:()=>vWorker(r.id),more:vMore,reports:vReports,help:vHelp,repro:vRepro,cull:vCull})[r.v]();
+  v.innerHTML=ban+(r.v==='home'?homeBanners():'')+({attention:vAttention,alerts:vAlerts,home:vHome,'home-full':vHomeFull,herd:vHerdCount,search:vSearch,recent:vRecentEvents,cows:vCows,pens:vPens,pen:()=>vPen(r.name),rationPen:()=>vRationPen(r.name),milk:vMilk,staff:vStaff,income:vIncome,money:vMoney,expenseCategory:()=>vExpenseCategory(r.cat),feed:vFeed,cow:()=>vCow(r.id),yield:()=>vCowYield(r.kind),profit:()=>vProfitList(r.kind),worker:()=>vWorker(r.id),more:vMore,'more-full':vMoreFull,reports:vReports,help:vHelp,repro:vRepro,cull:vCull})[r.v]();
   if(r.v==='recent')bindRecentEvents();if(r.v==='cow')loadGallery(r.id);if(r.v==='more')fillStorage();
   applySectionOrdering(r.v);
 }
@@ -2257,7 +2290,7 @@ function vSearch(){
  <h3 style="margin:16px 0 8px">فهرست دام‌های مطابق فیلتر</h3>
  <div class="panel-box" id="cowfilterresults">${cowFilterPreview()}</div></section>`;
 }
-function vMore(){
+function vMoreFull(){
   const tabs=orderedTabs();
   return `<section class="sec"><h2>ترتیب آیکون‌های نوار پایین</h2><div class="small">با فلش‌ها جای آیکون‌های خانه، گاوها، شیر، کارکنان، جیره و مخارج را عوض کن. ترتیب روی گوشی ذخیره می‌شود.</div><div class="panel-box">${tabs.map(([k,n],i)=>`<div class="row"><span class="grow">${n}</span><span class="btns"><button class="btn sm" data-act="tabMove" data-i="${i}" data-d="-1" ${i===0?'disabled':''}>↑</button><button class="btn sm" data-act="tabMove" data-i="${i}" data-d="1" ${i===tabs.length-1?'disabled':''}>↓</button></span></div>`).join('')}</div></section>
    <section class="sec"><div class="panel-box">
@@ -2268,6 +2301,24 @@ function vMore(){
    <a class="row" href="#help"><span class="grow"><b>راهنمای نصب و کار بدون اینترنت</b></span><span>‹</span></a></div></section>
   <section class="sec"><h2>فضای ذخیره</h2><div class="panel-box pad small" id="stor">در حال بررسی…</div></section>
   <div class="small" style="text-align:center">ZARE · نسخه ۱٫۰ · اطلاعات فقط روی همین گوشی ذخیره می‌شود</div>`}
+function vMore(){
+ return '<section class="sec"><h2>همه بخش‌ها</h2><div class="panel-box">'+
+ '<a class="row" href="#staff"><span class="hub-mini-icon">'+appIcon('staff')+'</span><span class="grow"><b>کارکنان</b><div class="small">پرونده، حضور و غیاب و حقوق</div></span>‹</a>'+
+ '<a class="row" href="#feed"><span class="hub-mini-icon">'+appIcon('grain')+'</span><span class="grow"><b>خوراک و جیره</b><div class="small">اقلام، قیمت‌ها و جیره بهاربند</div></span>‹</a>'+
+ '<a class="row" href="#income"><span class="hub-mini-icon">'+appIcon('coins')+'</span><span class="grow"><b>درآمدها</b><div class="small">فروش شیر، دام، کود و سایر درآمدها</div></span>‹</a>'+
+ '<a class="row" href="#reports"><span class="hub-mini-icon">'+appIcon('chart')+'</span><span class="grow"><b>گزارش‌ها</b><div class="small">گزارش‌های روزانه و ماهانه</div></span>‹</a>'+
+ '<a class="row" href="#repro"><span class="hub-mini-icon">'+appIcon('dna')+'</span><span class="grow"><b>تولیدمثل</b><div class="small">تلقیح، تست آبستنی و زایمان</div></span>‹</a>'+
+ '<a class="row" href="#search"><span class="hub-mini-icon">'+appIcon('file')+'</span><span class="grow"><b>جست‌وجوی پیشرفته</b><div class="small">جست‌وجو در دام‌ها و سوابق</div></span>‹</a>'+
+ '<a class="row" href="#recent"><span class="hub-mini-icon">'+appIcon('clipboard')+'</span><span class="grow"><b>آخرین رویدادها</b><div class="small">تاریخچه ثبت‌های اخیر</div></span>‹</a>'+
+ '<a class="row" href="#alerts"><span class="hub-mini-icon">'+appIcon('medical')+'</span><span class="grow"><b>مرکز هشدارها</b><div class="small">موارد فوری و نیازمند اقدام</div></span>‹</a>'+
+ '<a class="row" href="#cull"><span class="hub-mini-icon">'+appIcon('clipboard')+'</span><span class="grow"><b>تلفات و حذف دام</b><div class="small">ثبت و آرشیو</div></span>‹</a></div></section>'+
+ '<section class="sec"><h2>پشتیبان‌گیری و تنظیمات</h2><div class="panel-box">'+
+ '<button class="row" data-act="bk"><span class="grow"><b>پشتیبان‌گیری و بازیابی</b><div class="small">ذخیره یا بازیابی همه اطلاعات دامداری</div></span>‹</button>'+
+ '<a class="row" href="#more-full"><span class="grow"><b>تنظیمات و ابزارهای پیشرفته</b><div class="small">ترتیب بخش‌ها، فضای ذخیره و تنظیمات</div></span>‹</a>'+
+ '<a class="row" href="#help"><span class="grow"><b>راهنمای نصب و کار بدون اینترنت</b></span>‹</a></div>'+
+ '<div class="small" style="text-align:center;margin-top:12px">ZARE · اطلاعات دامداری و سوابق قبلی حفظ می‌شوند.</div></section>';
+}
+
 function vCull(){
   const list=S.cows.filter(c=>c.outType==='cull'||c.outType==='dead').sort((a,b)=>(b.outDate||'').localeCompare(a.outDate||''));
   const deaths=list.filter(c=>c.outType==='dead'),culls=list.filter(c=>c.outType==='cull');
