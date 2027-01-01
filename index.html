@@ -2235,7 +2235,7 @@ async function checkBackup(text){let o;
   if((Number(o.schema)||1)>=2&&missing.length)return{ok:false,err:'این پشتیبان کامل نیست؛ بخش‌های زیر در فایل وجود ندارند: '+missing.map(c=>BKN[c]||c).join('، ')};
   if(o.sha256){const h=await sha(JSON.stringify(o.data));if(h&&h!==o.sha256)return{ok:false,err:'محتوای فایل با اثر انگشتش نمی‌خواند. فایل ناقص است یا تغییر کرده.'}}
   return{ok:true,obj:o,counts,missing,complete:missing.length===0}}
-const BKN={cows:'گاو',events:'رویداد',staff:'کارگر',expenses:'هزینه',income:'درآمد',milk:'روز ثبت شیر',attendance:'روز حضور و غیاب',reminders:'یادآوری',feeds:'خوراک',rations:'جیره',settings:'تنظیمات',payments:'پرداخت',photos:'عکس'};
+const BKN={cows:'گاو',events:'رویداد',staff:'کارگر',expenses:'هزینه',income:'درآمد',milk:'روز ثبت شیر',milkPayments:'واریزی کارخانه شیر',attendance:'روز حضور و غیاب',reminders:'یادآوری',feeds:'خوراک',rations:'جیره',settings:'تنظیمات',payments:'پرداخت',photos:'عکس'};
 const cntLine=c=>Object.entries(c).filter(([,n])=>n).map(([k,n])=>`${fa(n)} ${BKN[k]}`).join('، ')||'بدون داده';
 async function pruneSnaps(){const l=await LocalDB.snapList();
   const au=l.filter(x=>x.k.startsWith('auto-')).slice(7),pr=l.filter(x=>x.k.startsWith('pre-')).slice(3);
