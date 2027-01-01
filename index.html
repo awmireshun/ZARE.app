@@ -18,9 +18,9 @@
 <style>
 /* Layout: mobile-first RTL app. Sticky title bar, one scrolling view, fixed bottom tab bar, bottom-sheet forms. */
 :root{
-  --bg:#111315; --surface:#1B1D20; --surface2:#25282c; --ink:#F2F0EA; --muted:#A5A5A5; --line:#34373c;
-  --accent:#C6A15B; --accent-ink:#111315; --accent-soft:#2b2618;
-  --ok:#7fcf9d; --ok-bg:#16301f; --warn:#E0C27A; --warn-bg:#3a2f14; --crit:#ff8f87; --crit-bg:#3d1a18;
+  --bg:#080f10; --surface:#111b1d; --surface2:#192729; --ink:#F1FAF9; --muted:#9bb5b4; --line:#263b3c;
+  --accent:#31cfc2; --accent-ink:#061313; --accent-soft:#123b3b;
+  --ok:#54d7b8; --ok-bg:#10332e; --warn:#61d9d0; --warn-bg:#123b3b; --crit:#ff8f87; --crit-bg:#3d1a18;
   --info:#8fb6f5; --info-bg:#17294a; --heat:#f08cba; --heat-bg:#3f1730; --mute:#b9b9b9; --mute-bg:#2a2d31;
   --font:'Vazirmatn',Tahoma,system-ui,-apple-system,sans-serif; color-scheme:dark;
 }
@@ -297,6 +297,18 @@ nav.tabs a[aria-current="page"]{background:color-mix(in srgb,var(--accent) 11%,v
 .money-dashboard+.sec .month-days-heading>span{font-size:.72rem;color:var(--muted)}
 .money-dashboard+.sec .month-days-heading strong{color:#e6bd5b}
 @media(max-width:370px){.money-chart-content{grid-template-columns:1fr}.money-donut{width:142px}.money-legend{display:grid;grid-template-columns:1fr 1fr;gap:8px}.money-category{gap:6px;padding:9px 7px}.money-category-icon{width:30px;height:30px;flex-basis:30px}.money-category-copy>b{font-size:.66rem}.money-category>strong{font-size:.62rem}}
+
+
+/* Teal reference palette: dark charcoal, deep teal and bright turquoise. */
+.money-total-card{background:linear-gradient(130deg,#063f40 0%,#087c78 58%,#0d5b61 100%);border-color:rgba(67,222,211,.28)}
+.money-total-mark{color:#61eee2}
+.money-total-copy>span,.money-total-copy>small{color:#c4f6f1}
+.money-chart-card{background:linear-gradient(145deg,#142729,#0d1719);border-color:#244345}
+.money-donut-hole{background:#101b1d}
+.money-category{border-color:color-mix(in srgb,var(--cat-color) 35%,#263b3c);background:color-mix(in srgb,var(--cat-color) 12%,#111b1d)}
+.money-dashboard .btn.primary{background:linear-gradient(110deg,#24b9b1,#66e8dc);color:#061515;border:0;font-weight:850}
+.money-dashboard .btn:not(.primary){border-color:#285153;color:#d7f7f3}
+.money-dashboard+.sec .month-days-heading strong{color:#51dacf}
 
 </style>
 </head>
@@ -1458,7 +1470,7 @@ function vMoney(){
  const expSum=list.reduce((a,e)=>a+(e.amount||0),0),total=expSum+treat+payroll;
  const cats=[...CATS,'حقوق و دستمزد'];
  const icons=['🌾','⚕️','🧬','🔧','⚡','📦','👷'];
- const colors=['#d7ad4b','#55b8b0','#a879d5','#e99a48','#55c8c5','#91a49a','#e8bd59'];
+ const colors=['#35d5c7','#19a9b5','#65e6dc','#278f9b','#8cebe2','#397d83','#b0f5ed'];
  const catSum=cat=>list.filter(e=>expenseCatKey(e.cat)===cat).reduce((a,e)=>a+(e.amount||0),0)+(cat==='دارو و دامپزشکی'?treat:0)+(cat==='حقوق و دستمزد'?payroll:0);
  const values=cats.map((cat,i)=>({cat:cat,amount:catSum(cat),color:colors[i],icon:icons[i]}));
  let angle=0;
