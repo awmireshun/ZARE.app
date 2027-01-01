@@ -1297,9 +1297,26 @@ function vIncome(){
    detail+=dayRows.map(x=>'<button class="row" data-act="editIncome" data-id="'+x.id+'"><span class="grow"><b>'+(label[x.type]||'درآمد')+(x.tag?' · پلاک '+esc(x.tag):'')+'</b><div class="small">'+fa(x.weight)+' کیلو × '+money(x.unitPrice)+' '+(x.note?'· '+esc(x.note):'')+'</div></span><b class="num">'+money(x.amount)+'</b></button>').join('');
    days+='<details class="day-fold"><summary class="row"><span class="grow"><b>'+fdate(d,true)+'</b><div class="small">'+(detail?'جزئیات درآمد این روز':'بدون درآمد ثبت‌شده')+'</div></span><b class="num">'+money(dayTotal)+'</b></summary><div class="panel-box">'+(detail||emptyBox('برای این روز درآمدی ثبت نشده'))+'</div></details>';
  }
- return '<section class="sec"><div class="datebar">'+dateField('incomef',ytable(j.y).map[j.m*100+1],true)+'</div><div class="stats"><div class="stat" style="grid-column:1/-1"><b>'+money(total)+'</b><span>کل درآمد ماه · '+monthName(ytable(j.y).map[j.m*100+1])+'</span></div></div><div class="btns"><button class="btn primary" data-act="addIncome">+ ثبت درآمد</button><button class="btn" data-act="setEdit">تنظیم قیمت شیر</button></div></section>'+
+ const incomeFolders=[['milk','🥛','فروش شیر',milkIncome],['cow','🐄','فروش گاو',groups.cow],['manure','♻️','فروش کود',groups.manure],['other','📦','سایر درآمدها',groups.other]];
+ const folderHtml=incomeFolders.map(([key,icon,name,amount])=>'<button class="row" data-act="incomeCat" data-cat="'+key+'"><span style="width:38px;height:38px;display:grid;place-items:center;border-radius:11px;background:var(--surface2);font-size:19px">'+icon+'</span><span class="grow"><b>'+name+'</b><div class="small">مشاهده سوابق و جزئیات</div></span><b class="num">'+money(amount||0)+'</b><span>‹</span></button>').join('');
+ return '<section class="sec"><div class="datebar">'+dateField('incomef',ytable(j.y).map[j.m*100+1],true)+'</div><div class="stats"><div class="stat" style="grid-column:1/-1"><b>'+money(total)+'</b><span>کل درآمد ماه · '+monthName(ytable(j.y).map[j.m*100+1])+'</span></div></div><div class="btns"><button class="btn primary" data-act="addIncome">+ ثبت درآمد</button><button class="btn" data-act="setEdit">تنظیم قیمت شیر</button></div><div class="panel-box">'+folderHtml+'</div></section>'+
  '<section class="sec"><h2>روزهای ماه</h2><div class="panel-box">'+days+'</div></section>'+
  '<section class="sec"><h2>درآمد به تفکیک دسته</h2><div class="panel-box">'+[['فروش شیر',milkIncome],['فروش گاو',groups.cow],['فروش کود',groups.manure],['سایر درآمدها',groups.other]].map(x=>'<div class="row"><span class="grow">'+x[0]+'</span><b class="num">'+money(x[1]||0)+'</b></div>').join('')+'<div class="row"><b class="grow">مجموع کل ماه</b><b class="num">'+money(total)+'</b></div></div></section>';
+}
+function vIncomeCategory(cat){
+ const j=jparts(S.ui.incomeMonth||today()),mr=monthRange(ytable(j.y).map[j.m*100+1]);
+ const records=(S.income||[]).filter(x=>x.date>=mr.start&&x.date<=mr.end&&x.type===cat).sort((a,b)=>b.date.localeCompare(a.date));
+ const label={cow:'فروش گاو',manure:'فروش کود',other:'سایر درآمدها',milk:'فروش شیر'};
+ if(cat==='milk'){
+   const byDate=new Map();
+   Object.entries(S.milk||{}).filter(([d])=>d>=mr.start&&d<=mr.end).forEach(([d,row])=>byDate.set(d,Object.values(row.rows||{}).reduce((a,x)=>a+sumM(x),0)));
+   (S.set.machineMilkReports||[]).filter(x=>x.date>=mr.start&&x.date<=mr.end).forEach(x=>byDate.set(x.date,(byDate.get(x.date)||0)+(Number(x.kg)||0)));
+   const price=milkPrice(),total=[...byDate.values()].reduce((a,b)=>a+b,0)*price;
+   const days=[];for(let d=mr.start;d<=mr.end;d=addDays(d,1)){const kg=byDate.get(d)||0,amount=kg*price;days.push('<div class="row"><span class="grow"><b>'+fdate(d,true)+'</b><div class="small">'+(kg?fa(kg)+' کیلو شیر × '+money(price):'بدون رکورد شیر')+'</div></span><b class="num">'+money(amount)+'</b></div>')}
+   return '<section class="sec"><div class="btns"><a class="btn" href="#income">← همه درآمدها</a><button class="btn" data-act="setEdit">تنظیم قیمت شیر</button></div><div class="datebar">'+dateField('incomef',ytable(j.y).map[j.m*100+1],true)+'</div><div class="stats"><div class="stat" style="grid-column:1/-1"><b>'+money(total)+'</b><span>جمع فروش شیر · '+monthName(ytable(j.y).map[j.m*100+1])+'</span></div></div><div class="panel-box">'+days.join('')+'</div></section>';
+ }
+ const total=records.reduce((a,x)=>a+(x.amount||0),0);
+ return '<section class="sec"><div class="btns"><a class="btn" href="#income">← همه درآمدها</a><button class="btn primary" data-act="addIncome">+ ثبت درآمد</button></div><div class="datebar">'+dateField('incomef',ytable(j.y).map[j.m*100+1],true)+'</div><div class="stats"><div class="stat" style="grid-column:1/-1"><b>'+money(total)+'</b><span>جمع '+label[cat]+' · '+monthName(ytable(j.y).map[j.m*100+1])+'</span></div></div><div class="panel-box">'+(records.length?records.map(x=>'<button class="row" data-act="editIncome" data-id="'+x.id+'"><span class="grow"><b>'+(label[x.type]||'درآمد')+(x.tag?' · پلاک '+esc(x.tag):'')+'</b><div class="small">'+fdate(x.date,true)+' · '+fa(x.weight)+' کیلو × '+money(x.unitPrice)+(x.note?' · '+esc(x.note):'')+'</div></span><b class="num">'+money(x.amount)+'</b></button>').join(''):emptyBox('در این دسته درآمدی ثبت نشده'))+'</div></section>';
 }
 function expTotal(mr){let s=S.exp.filter(e=>e.date>=mr.start&&e.date<=mr.end).reduce((a,e)=>a+(e.amount||0),0);
   S.events.forEach(e=>{if(e.type==='treatment'&&e.cost&&e.date>=mr.start&&e.date<=mr.end)s+=e.cost});
@@ -1312,7 +1329,8 @@ function vMoney(){
  const total=list.reduce((a,e)=>a+(e.amount||0),0)+treat+payroll;
  const icons=['🌾','⚕️','🧬','🔧','⚡','📦'],colors=['#c49a35','#22a6a1','#8b6ac8','#87919b','#e58a35','#89919b'];
  const folders=CATS.map((cat,i)=>{const amount=list.filter(e=>e.cat===cat).reduce((a,e)=>a+(e.amount||0),0)+(cat==='دارو و دامپزشکی'?treat:0);
-   return '<button class="row" data-act="expCat" data-cat="'+esc(cat)+'"><span style="width:38px;height:38px;display:grid;place-items:center;border-radius:11px;background:'+colors[i]+'18;color:'+colors[i]+';font-size:19px">'+icons[i]+'</span><span class="grow"><b>'+esc(cat)+'</b><div class="small">مشاهده سوابق و ثبت هزینه</div></span><b class="num">'+money(amount)+'</b><span>‹</span></button>';}).join('');
+   return '<button class="row" data-act="expCat" data-cat="'+esc(cat)+'"><span style="width:38px;height:38px;display:grid;place-items:center;border-radius:11px;background:'+colors[i]+'18;color:'+colors[i]+';font-size:19px">'+icons[i]+'</span><span class="grow"><b>'+esc(cat)+'</b><div class="small">مشاهده سوابق و ثبت هزینه</div></span><b class="num">'+money(amount)+'</b><span>‹</span></button>';}).join('')+
+   '<button class="row" data-act="expCat" data-cat="حقوق و دستمزد"><span style="width:38px;height:38px;display:grid;place-items:center;border-radius:11px;background:#22a6a118;color:#22a6a1;font-size:19px">👷</span><span class="grow"><b>حقوق و دستمزد</b><div class="small">پرونده کارگران و پرداخت‌ها</div></span><b class="num">'+money(payroll)+'</b><span>‹</span></button>';
  let days='';for(let d=mr.start;d<=mr.end;d=addDays(d,1)){
    const exp=list.filter(e=>e.date===d),tr=treatment.filter(e=>e.date===d),pay=payments.filter(p=>p.date===d);
    const amount=exp.reduce((a,e)=>a+(e.amount||0),0)+tr.reduce((a,e)=>a+(e.cost||0),0)+pay.reduce((a,p)=>a+(p.amount||0),0);
@@ -1328,6 +1346,14 @@ function vMoney(){
 }
 function vExpenseCategory(cat){
   const mr=monthRange(S.ui.expMonth);
+  if(cat==='حقوق و دستمزد'){
+    const payments=S.pay.filter(p=>p.type!=='fine'&&p.date>=mr.start&&p.date<=mr.end).sort((a,b)=>b.date.localeCompare(a.date));
+    const total=payments.reduce((a,p)=>a+(p.amount||0),0);
+    const workers=S.staff.filter(x=>!x.out);
+    const workerRows=workers.map(w=>{const ps=payments.filter(p=>p.staffId===w.id),sum=ps.reduce((a,p)=>a+(p.amount||0),0);return '<div class="row"><span class="grow"><b>'+esc(w.name)+'</b><div class="small">'+fa(ps.length)+' پرداخت · '+money(sum)+'</div></span><button class="btn sm primary" data-act="payNew" data-id="'+w.id+'" data-t="pay">ثبت پرداخت</button></div>'}).join('');
+    const history=payments.map(p=>'<button class="row" data-act="payEdit" data-id="'+p.id+'"><span class="grow"><b>'+esc(S.staff.find(x=>x.id===p.staffId)?.name||'کارگر')+'</b><div class="small">'+fdate(p.date,true)+(p.note?' · '+esc(p.note):'')+'</div></span><b class="num">'+money(p.amount)+'</b></button>').join('');
+    return '<section class="sec"><div class="btns"><a class="btn" href="#money">← همه مخارج</a><a class="btn" href="#staff">پرونده کارکنان</a></div><div class="datebar">'+dateField('emf',S.ui.expMonth,true)+'</div><div class="stats"><div class="stat" style="grid-column:1/-1"><b>'+money(total)+'</b><span>پرداخت واقعی حقوق و دستمزد · '+monthName(S.ui.expMonth)+'</span></div></div><h2>ثبت پرداخت برای کارگر</h2><div class="panel-box">'+(workerRows||emptyBox('کارگری ثبت نشده'))+'</div><h2>سوابق پرداخت این ماه</h2><div class="panel-box">'+(history||emptyBox('پرداختی در این ماه ثبت نشده'))+'</div></section>';
+  }
   const list=S.exp.filter(e=>e.cat===cat&&e.date>=mr.start&&e.date<=mr.end).sort((a,b)=>a.date<b.date?1:-1);
   const treatment=cat==='دارو و دامپزشکی'?S.events.filter(e=>e.type==='treatment'&&e.cost&&e.date>=mr.start&&e.date<=mr.end):[];
   const sum=list.reduce((a,e)=>a+(e.amount||0),0)+treatment.reduce((a,e)=>a+(e.cost||0),0);
@@ -1340,9 +1366,9 @@ function vExpenseCategory(cat){
 }
 
 /* ---------- render ---------- */
-function route(){const h=location.hash.replace('#','');if(h.startsWith('expense-')){let n=h.slice(8);try{n=decodeURIComponent(n)}catch(e){}return{v:'expenseCategory',cat:n}}if(h.startsWith('cow-'))return{v:'cow',id:h.slice(4)};if(h==='profit-positive'||h==='profit-negative')return{v:'profit',kind:h.slice(7)};if(h==='yield-high'||h==='yield-low')return{v:'yield',kind:h==='yield-high'?'high':'low'};if(h.startsWith('worker-'))return{v:'worker',id:h.slice(7)};if(h.startsWith('rationpen-')){let n=h.slice(10);try{n=decodeURIComponent(n)}catch(e){}return{v:'rationPen',name:n}}if(h.startsWith('pen-')){let n=h.slice(4);try{n=decodeURIComponent(n)}catch(e){}return{v:'pen',name:n}}return{v:['herd','cows','pens','milk','staff','income','money','feed','more','reports','help','repro','cull','alerts','attention','search','recent'].includes(h)?h:'home'}}
-const TITLES={profit:'سود و زیان گاوهای شیری',recent:'آخرین رویدادها',search:'جست‌وجوی پیشرفته',income:'درآمدها',attention:'دام‌های نیازمند توجه',alerts:'مرکز هشدارها',home:'گاوداری زارع',herd:'آمار کل گله',cows:'گاوها',pens:'بهاربندها',pen:'گاوهای بهاربند',rationPen:'جزئیات جیره بهاربند',milk:'ثبت شیر',staff:'کارکنان',money:'مخارج',expenseCategory:'مخارج',feed:'جیره و سودآوری',cow:'پرونده گاو',yield:'فهرست تولید شیر',worker:'پرونده کارگر',more:'بیشتر',reports:'گزارش‌ها',help:'راهنما',repro:'تابلوی تلقیح',cull:'تلفات و حذف دام'};
-const PAGE_ICONS={search:'file',income:'coins',attention:'medical',alerts:'medical',home:'home',herd:'chart',cows:'herd',pens:'barn',pen:'herd',rationPen:'ration',milk:'milk',staff:'staff',money:'money',feed:'grain',cow:'herd',worker:'staff',more:'settings',reports:'chart',help:'file',repro:'dna',cull:'clipboard'};
+function route(){const h=location.hash.replace('#','');if(h.startsWith('income-')){let n=h.slice(7);try{n=decodeURIComponent(n)}catch(e){}return{v:'incomeCategory',cat:n}}if(h.startsWith('expense-')){let n=h.slice(8);try{n=decodeURIComponent(n)}catch(e){}return{v:'expenseCategory',cat:n}}if(h.startsWith('cow-'))return{v:'cow',id:h.slice(4)};if(h==='profit-positive'||h==='profit-negative')return{v:'profit',kind:h.slice(7)};if(h==='yield-high'||h==='yield-low')return{v:'yield',kind:h==='yield-high'?'high':'low'};if(h.startsWith('worker-'))return{v:'worker',id:h.slice(7)};if(h.startsWith('rationpen-')){let n=h.slice(10);try{n=decodeURIComponent(n)}catch(e){}return{v:'rationPen',name:n}}if(h.startsWith('pen-')){let n=h.slice(4);try{n=decodeURIComponent(n)}catch(e){}return{v:'pen',name:n}}return{v:['herd','cows','pens','milk','staff','income','money','feed','more','reports','help','repro','cull','alerts','attention','search','recent'].includes(h)?h:'home'}}
+const TITLES={profit:'سود و زیان گاوهای شیری',recent:'آخرین رویدادها',search:'جست‌وجوی پیشرفته',income:'درآمدها',incomeCategory:'درآمدها',attention:'دام‌های نیازمند توجه',alerts:'مرکز هشدارها',home:'گاوداری زارع',herd:'آمار کل گله',cows:'گاوها',pens:'بهاربندها',pen:'گاوهای بهاربند',rationPen:'جزئیات جیره بهاربند',milk:'ثبت شیر',staff:'کارکنان',money:'مخارج',expenseCategory:'مخارج',feed:'جیره و سودآوری',cow:'پرونده گاو',yield:'فهرست تولید شیر',worker:'پرونده کارگر',more:'بیشتر',reports:'گزارش‌ها',help:'راهنما',repro:'تابلوی تلقیح',cull:'تلفات و حذف دام'};
+const PAGE_ICONS={search:'file',income:'coins',incomeCategory:'coins',attention:'medical',alerts:'medical',home:'home',herd:'chart',cows:'herd',pens:'barn',pen:'herd',rationPen:'ration',milk:'milk',staff:'staff',money:'money',feed:'grain',cow:'herd',worker:'staff',more:'settings',reports:'chart',help:'file',repro:'dna',cull:'clipboard'};
 function render(){
   const r=route();
   $('#ttl').innerHTML=appIcon(PAGE_ICONS[r.v]||'file')+' '+TITLES[r.v];const back=$('#backBtn');if(back)back.hidden=(r.v==='home');updateUndoButton();$('#tdate').textContent=`${wday(today())} ${fdate(today(),true)} · ${pd(nowT())}`;
@@ -1353,7 +1379,7 @@ function render(){
   if(!need.every(k=>S.ready[k])){v.innerHTML=emptyBox(S.err?'خطا در بارگذاری اطلاعات':'در حال بارگذاری…',S.slow?'اتصال کند است. اطلاعات ممکن است کامل نباشد.':'');if(!S.err&&!S.slow)return}
   rebuild();
   const ban=S.canWrite===false?'<div class="banner">فقط اجازه مشاهده دارید. برای ثبت اطلاعات باید دسترسی «مشارکت‌کننده» بگیرید.</div>':'';
-  v.innerHTML=ban+(r.v==='home'?homeBanners():'')+({attention:vAttention,alerts:vAlerts,home:vHome,herd:vHerdCount,search:vSearch,recent:vRecentEvents,cows:vCows,pens:vPens,pen:()=>vPen(r.name),rationPen:()=>vRationPen(r.name),milk:vMilk,staff:vStaff,income:vIncome,money:vMoney,expenseCategory:()=>vExpenseCategory(r.cat),feed:vFeed,cow:()=>vCow(r.id),yield:()=>vCowYield(r.kind),profit:()=>vProfitList(r.kind),worker:()=>vWorker(r.id),more:vMore,reports:vReports,help:vHelp,repro:vRepro,cull:vCull})[r.v]();
+  v.innerHTML=ban+(r.v==='home'?homeBanners():'')+({attention:vAttention,alerts:vAlerts,home:vHome,herd:vHerdCount,search:vSearch,recent:vRecentEvents,cows:vCows,pens:vPens,pen:()=>vPen(r.name),rationPen:()=>vRationPen(r.name),milk:vMilk,staff:vStaff,income:vIncome,incomeCategory:()=>vIncomeCategory(r.cat),money:vMoney,expenseCategory:()=>vExpenseCategory(r.cat),feed:vFeed,cow:()=>vCow(r.id),yield:()=>vCowYield(r.kind),profit:()=>vProfitList(r.kind),worker:()=>vWorker(r.id),more:vMore,reports:vReports,help:vHelp,repro:vRepro,cull:vCull})[r.v]();
   if(r.v==='recent')bindRecentEvents();if(r.v==='cow')loadGallery(r.id);if(r.v==='more')fillStorage();
   applySectionOrdering(r.v);
 }
@@ -2011,6 +2037,7 @@ document.addEventListener('click',async e=>{
     case 'payEdit':openPaySheet(null,null,S.pay.find(p=>p.id===id));break;
     case 'addExp':openExpSheet({cat:b.dataset.cat||''});break;
     case 'expCat':location.hash='expense-'+encodeURIComponent(b.dataset.cat||'');break;
+    case 'incomeCat':location.hash='income-'+encodeURIComponent(b.dataset.cat||'');break;
     case 'addIncome':openIncomeSheet();break;
     case 'editIncome':openIncomeSheet(S.income.find(x=>x.id===id));break;
     case 'editExp':openExpSheet(S.exp.find(x=>x.id===id));break;
