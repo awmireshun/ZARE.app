@@ -1281,46 +1281,50 @@ function openIncomeSheet(e){
 function vIncome(){
  const j=jparts(S.ui.incomeMonth||today()),mr=monthRange(ytable(j.y).map[j.m*100+1]);
  const records=(S.income||[]).filter(x=>x.date>=mr.start&&x.date<=mr.end).sort((a,b)=>b.date.localeCompare(a.date));
- // Prefer the dairy's daily machine-SMS total for dates that have one.
- // Use individual cow milk entries only on dates without a machine report.
  const cowMilkByDate=new Map();
- Object.entries(S.milk||{}).filter(([d])=>d>=mr.start&&d<=mr.end).forEach(([d,row])=>{
-   cowMilkByDate.set(d,Object.values(row.rows||{}).reduce((a,x)=>a+sumM(x),0));
- });
+ Object.entries(S.milk||{}).filter(([d])=>d>=mr.start&&d<=mr.end).forEach(([d,row])=>cowMilkByDate.set(d,Object.values(row.rows||{}).reduce((a,x)=>a+sumM(x),0)));
  const machineByDate=new Map();
- (S.set.machineMilkReports||[]).filter(x=>x.date>=mr.start&&x.date<=mr.end).forEach(x=>{
-   machineByDate.set(x.date,(machineByDate.get(x.date)||0)+(Number(x.kg)||0));
- });
+ (S.set.machineMilkReports||[]).filter(x=>x.date>=mr.start&&x.date<=mr.end).forEach(x=>machineByDate.set(x.date,(machineByDate.get(x.date)||0)+(Number(x.kg)||0)));
  const milkDates=new Set([...cowMilkByDate.keys(),...machineByDate.keys()]);
- const milkTotal=[...milkDates].reduce((sum,d)=>sum+(machineByDate.has(d)?machineByDate.get(d):(cowMilkByDate.get(d)||0)),0);
- const milkIncome=milkTotal*milkPrice();
+ const milkFor=d=>machineByDate.has(d)?machineByDate.get(d):(cowMilkByDate.get(d)||0);
+ const milkTotal=[...milkDates].reduce((sum,d)=>sum+milkFor(d),0),milkIncome=milkTotal*milkPrice();
  const groups={cow:0,manure:0,other:0};records.forEach(x=>groups[x.type]=(groups[x.type]||0)+(x.amount||0));
  const total=milkIncome+Object.values(groups).reduce((a,b)=>a+b,0);
  const label={cow:'فروش گاو',manure:'فروش کود',other:'سایر درآمدها'};
- return `<section class="sec"><div class="datebar">${dateField('incomef',ytable(j.y).map[j.m*100+1],true)}</div><div class="stats"><div class="stat" style="grid-column:1/-1"><b>${money(total)}</b><span>مجموع کل درآمد ${monthName(ytable(j.y).map[j.m*100+1])}</span></div></div><div class="btns"><button class="btn primary" data-act="addIncome">+ ثبت درآمد</button><button class="btn" data-act="setEdit">تنظیم قیمت شیر</button></div></section>
- <section class="sec"><h2>درآمد ماهانه شیر</h2><div class="stats"><div class="stat"><b>${fa(milkTotal)} کیلو</b><span>وزن کل شیر ماه</span></div><div class="stat"><b>${money(milkPrice())}</b><span>قیمت هر کیلو/لیتر</span></div><div class="stat"><b>${money(milkIncome)}</b><span>درآمد فروش شیر</span></div></div><div class="small">محاسبه: مجموع وزن روزانه پیامک‌های دستگاه در ماه × قیمت ثبت‌شده. روزهایی که پیامک دستگاه ندارند، از رکورد شیر گاوها استفاده می‌شود؛ یک روز دوبار محاسبه نمی‌شود.</div></section>
- <section class="sec"><h2>تفکیک درآمدهای ماه</h2><div class="panel-box">${[['milk','فروش شیر',milkIncome],['cow','فروش گاو',groups.cow],['manure','فروش کود',groups.manure],['other','سایر درآمدها',groups.other]].map(([k,n,v])=>`<div class="row"><span class="grow">${n}</span><b class="num">${money(v||0)}</b></div>`).join('')}<div class="row" style="border-top:1px solid var(--line);margin-top:6px;padding-top:12px"><b class="grow">مجموع کل درآمد ماه</b><b class="num">${money(total)}</b></div></div></section>
- <section class="sec"><h2>سوابق درآمد ثبت‌شده</h2><div class="panel-box">${records.length?records.map(x=>`<button class="row" data-act="editIncome" data-id="${x.id}"><span class="grow"><b>${label[x.type]||'درآمد'} ${x.tag?'· پلاک '+esc(x.tag):''}</b><div class="small">${fdate(x.date)} · ${fa(x.weight)} کیلو × ${money(x.unitPrice)} ${x.note?'· '+esc(x.note):''}</div></span><b class="num">${money(x.amount)}</b></button>`).join(''):emptyBox('درآمدی در این ماه ثبت نشده')}</div></section>`;
+ let days='';for(let d=mr.start;d<=mr.end;d=addDays(d,1)){
+   const dayRows=records.filter(x=>x.date===d),kg=milkFor(d),mi=kg*milkPrice(),dayTotal=mi+dayRows.reduce((a,x)=>a+(x.amount||0),0);
+   let detail=mi?('<div class="row"><span class="grow">فروش شیر · '+fa(kg)+' کیلو × '+money(milkPrice())+'</span><b class="num">'+money(mi)+'</b></div>'):'';
+   detail+=dayRows.map(x=>'<button class="row" data-act="editIncome" data-id="'+x.id+'"><span class="grow"><b>'+(label[x.type]||'درآمد')+(x.tag?' · پلاک '+esc(x.tag):'')+'</b><div class="small">'+fa(x.weight)+' کیلو × '+money(x.unitPrice)+' '+(x.note?'· '+esc(x.note):'')+'</div></span><b class="num">'+money(x.amount)+'</b></button>').join('');
+   days+='<details class="day-fold"><summary class="row"><span class="grow"><b>'+fdate(d,true)+'</b><div class="small">'+(detail?'جزئیات درآمد این روز':'بدون درآمد ثبت‌شده')+'</div></span><b class="num">'+money(dayTotal)+'</b></summary><div class="panel-box">'+(detail||emptyBox('برای این روز درآمدی ثبت نشده'))+'</div></details>';
+ }
+ return '<section class="sec"><div class="datebar">'+dateField('incomef',ytable(j.y).map[j.m*100+1],true)+'</div><div class="stats"><div class="stat" style="grid-column:1/-1"><b>'+money(total)+'</b><span>کل درآمد ماه · '+monthName(ytable(j.y).map[j.m*100+1])+'</span></div></div><div class="btns"><button class="btn primary" data-act="addIncome">+ ثبت درآمد</button><button class="btn" data-act="setEdit">تنظیم قیمت شیر</button></div></section>'+
+ '<section class="sec"><h2>روزهای ماه</h2><div class="panel-box">'+days+'</div></section>'+
+ '<section class="sec"><h2>درآمد به تفکیک دسته</h2><div class="panel-box">'+[['فروش شیر',milkIncome],['فروش گاو',groups.cow],['فروش کود',groups.manure],['سایر درآمدها',groups.other]].map(x=>'<div class="row"><span class="grow">'+x[0]+'</span><b class="num">'+money(x[1]||0)+'</b></div>').join('')+'<div class="row"><b class="grow">مجموع کل ماه</b><b class="num">'+money(total)+'</b></div></div></section>';
 }
 function expTotal(mr){let s=S.exp.filter(e=>e.date>=mr.start&&e.date<=mr.end).reduce((a,e)=>a+(e.amount||0),0);
   S.events.forEach(e=>{if(e.type==='treatment'&&e.cost&&e.date>=mr.start&&e.date<=mr.end)s+=e.cost});
   S.pay.forEach(p=>{if(p.type!=='fine'&&p.date>=mr.start&&p.date<=mr.end)s+=p.amount||0});return s}
 function vMoney(){
-  const mr=monthRange(S.ui.expMonth);
-  const list=S.exp.filter(e=>e.date>=mr.start&&e.date<=mr.end);
-  const treat=S.events.filter(e=>e.type==='treatment'&&e.cost&&e.date>=mr.start&&e.date<=mr.end).reduce((a,e)=>a+e.cost,0);
-  const payroll=S.pay.filter(p=>p.type!=='fine'&&p.date>=mr.start&&p.date<=mr.end).reduce((a,p)=>a+(p.amount||0),0);
-  const total=list.reduce((a,e)=>a+(e.amount||0),0)+treat+payroll;
-  const icons=['🌾','⚕️','🧬','🔧','⚡','📦'],colors=['#c49a35','#22a6a1','#8b6ac8','#87919b','#e58a35','#89919b'];
-  const folders=CATS.map((cat,i)=>{
-    const amount=list.filter(e=>e.cat===cat).reduce((a,e)=>a+(e.amount||0),0)+(cat==='دارو و دامپزشکی'?treat:0);
-    return `<button class="row" data-act="expCat" data-cat="${esc(cat)}"><span style="width:38px;height:38px;display:grid;place-items:center;border-radius:11px;background:${colors[i]}18;color:${colors[i]};font-size:19px">${icons[i]}</span><span class="grow"><b>${esc(cat)}</b><div class="small">مشاهده سوابق و ثبت هزینه</div></span><b class="num">${money(amount)}</b><span>‹</span></button>`;
-  }).join('');
-  return `<section class="sec"><div class="datebar">${dateField('emf',S.ui.expMonth,true)}</div>
-   <div class="stats"><div class="stat" style="grid-column:1/-1"><b>${money(total+0)}</b><span>جمع مخارج نقدی این ماه · ${monthName(S.ui.expMonth)}</span></div></div>
-   <div class="btns"><button class="btn primary" data-act="addExp">+ ثبت هزینه</button><a class="btn" href="#staff">کارکنان و حقوق</a></div>
-   <div class="panel-box">${folders}</div></section>
-  <section class="sec"><h2>حقوق و دستمزد</h2><div class="panel-box"><a class="row" href="#staff"><span class="grow"><b>پرونده کارکنان و پرداخت حقوق</b><div class="small">حضور و غیاب، پرداختی‌ها و مانده حساب هر کارگر</div></span><span>‹</span></a><div class="row"><span class="grow">پرداخت واقعی ثبت‌شده این ماه</span><b class="num">${money(payroll)}</b></div></div></section>`;
+ const mr=monthRange(S.ui.expMonth),list=S.exp.filter(e=>e.date>=mr.start&&e.date<=mr.end);
+ const treatment=S.events.filter(e=>e.type==='treatment'&&e.cost&&e.date>=mr.start&&e.date<=mr.end);
+ const payments=S.pay.filter(p=>p.type!=='fine'&&p.date>=mr.start&&p.date<=mr.end);
+ const treat=treatment.reduce((a,e)=>a+e.cost,0),payroll=payments.reduce((a,p)=>a+(p.amount||0),0);
+ const total=list.reduce((a,e)=>a+(e.amount||0),0)+treat+payroll;
+ const icons=['🌾','⚕️','🧬','🔧','⚡','📦'],colors=['#c49a35','#22a6a1','#8b6ac8','#87919b','#e58a35','#89919b'];
+ const folders=CATS.map((cat,i)=>{const amount=list.filter(e=>e.cat===cat).reduce((a,e)=>a+(e.amount||0),0)+(cat==='دارو و دامپزشکی'?treat:0);
+   return '<button class="row" data-act="expCat" data-cat="'+esc(cat)+'"><span style="width:38px;height:38px;display:grid;place-items:center;border-radius:11px;background:'+colors[i]+'18;color:'+colors[i]+';font-size:19px">'+icons[i]+'</span><span class="grow"><b>'+esc(cat)+'</b><div class="small">مشاهده سوابق و ثبت هزینه</div></span><b class="num">'+money(amount)+'</b><span>‹</span></button>';}).join('');
+ let days='';for(let d=mr.start;d<=mr.end;d=addDays(d,1)){
+   const exp=list.filter(e=>e.date===d),tr=treatment.filter(e=>e.date===d),pay=payments.filter(p=>p.date===d);
+   const amount=exp.reduce((a,e)=>a+(e.amount||0),0)+tr.reduce((a,e)=>a+(e.cost||0),0)+pay.reduce((a,p)=>a+(p.amount||0),0);
+   let detail=exp.map(e=>'<button class="row" data-act="editExp" data-id="'+e.id+'"><span class="grow"><b>'+esc(e.cat)+'</b><div class="small">'+esc(e.note||'')+'</div></span><b class="num">'+money(e.amount)+'</b></button>').join('');
+   detail+=tr.map(e=>'<div class="row"><span class="grow"><b>دارو و دامپزشکی · پرونده دام</b><div class="small">'+esc(e.note||'درمان دام')+'</div></span><b class="num">'+money(e.cost)+'</b></div>').join('');
+   detail+=pay.map(p=>'<div class="row"><span class="grow"><b>پرداخت کارکنان · '+esc(S.staff.find(x=>x.id===p.staffId)?.name||'کارگر')+'</b><div class="small">'+esc(p.note||'')+'</div></span><b class="num">'+money(p.amount)+'</b></div>').join('');
+   days+='<details class="day-fold"><summary class="row"><span class="grow"><b>'+fdate(d,true)+'</b><div class="small">'+(detail?'جزئیات مخارج این روز':'بدون هزینه ثبت‌شده')+'</div></span><b class="num">'+money(amount)+'</b></summary><div class="panel-box">'+(detail||emptyBox('برای این روز هزینه‌ای ثبت نشده'))+'</div></details>';
+ }
+ const by=CATS.map(cat=>'<div class="row"><span class="grow">'+esc(cat)+'</span><b class="num">'+money(list.filter(e=>e.cat===cat).reduce((a,e)=>a+(e.amount||0),0)+(cat==='دارو و دامپزشکی'?treat:0))+'</b></div>').join('');
+ return '<section class="sec"><div class="datebar">'+dateField('emf',S.ui.expMonth,true)+'</div><div class="stats"><div class="stat" style="grid-column:1/-1"><b>'+money(total)+'</b><span>کل مخارج نقدی ماه · '+monthName(S.ui.expMonth)+'</span></div></div><div class="btns"><button class="btn primary" data-act="addExp">+ ثبت هزینه</button><a class="btn" href="#staff">کارکنان و حقوق</a></div><div class="panel-box">'+folders+'</div></section>'+
+ '<section class="sec"><h2>روزهای ماه</h2><div class="panel-box">'+days+'</div></section>'+
+ '<section class="sec"><h2>مخارج به تفکیک دسته</h2><div class="panel-box">'+by+'<div class="row"><span class="grow">پرداخت واقعی کارکنان</span><b class="num">'+money(payroll)+'</b></div><div class="row"><b class="grow">مجموع کل ماه</b><b class="num">'+money(total)+'</b></div></div></section>';
 }
 function vExpenseCategory(cat){
   const mr=monthRange(S.ui.expMonth);
