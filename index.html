@@ -237,15 +237,27 @@ html{background:var(--bg)}.panel-box,.stat,.facts,.btn,.home-tile,.home-fold{bor
 .day-detail-row .grow .small{font-size:.68rem}
 .day-detail-row>.num{font-size:.76rem;font-weight:550;color:var(--muted)}
 
+
+/* Move the main section navigation from the bottom bar to a compact top-corner menu. */
+.menu-toggle{width:38px;height:38px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--ink);display:grid;place-items:center;flex:0 0 auto}
+.menu-toggle svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}
+nav.tabs{position:fixed;inset:66px 10px auto auto;z-index:35;display:none;width:min(280px,calc(100vw - 20px));max-height:calc(100dvh - 86px);overflow-y:auto;background:var(--surface);border:1px solid var(--line);border-radius:15px;box-shadow:0 14px 38px rgba(0,0,0,.18);padding:7px}
+nav.tabs.menu-open{display:flex}
+nav.tabs .in{display:flex;flex-direction:column;width:100%;max-width:none;gap:2px}
+nav.tabs a{flex:none;width:100%;min-height:43px;display:flex;flex-direction:row;justify-content:flex-start;align-items:center;gap:11px;padding:9px 11px;border-radius:9px;font-size:.9rem;color:var(--ink)}
+nav.tabs a svg{width:21px;height:21px;flex:0 0 21px}
+nav.tabs a[aria-current="page"]{background:color-mix(in srgb,var(--accent) 11%,var(--surface));color:var(--accent);font-weight:750}
+@media(min-width:760px){nav.tabs{inset:72px max(18px,calc((100vw - 720px)/2)) auto auto}}
+
 </style>
 </head>
 <body>
 
 <div class="wrap" dir="rtl" lang="fa">
-  <header class="top"><div style="display:flex;align-items:center;gap:9px;min-width:0"><button id="backBtn" class="top-action" data-act="goBack" aria-label="بازگشت" hidden><svg class="app-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6M9 12h12"/></svg></button><img class="brand" src="icon-192.png" alt="ZARE"><div style="min-width:0"><h1 id="ttl">گاوداری</h1><div class="date" id="tdate"></div></div></div><div class="top-tools"><button id="undoBtn" class="top-action undo-action" data-act="undo" aria-label="بازگردانی آخرین تغییر" disabled><svg class="app-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h9a7 7 0 0 1 0 14h-2"/></svg><span>برگشت</span></button><button id="redoBtn" class="top-action" data-act="redo" aria-label="اعمال مجدد" disabled><svg class="app-icon" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5M20 9h-9a7 7 0 0 0 0 14h2"/></svg></button><a class="gear" href="#more" aria-label="بیشتر"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg></a></div></header>
+  <header class="top"><div style="display:flex;align-items:center;gap:9px;min-width:0"><button id="backBtn" class="top-action" data-act="goBack" aria-label="بازگشت" hidden><svg class="app-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6M9 12h12"/></svg></button><img class="brand" src="icon-192.png" alt="ZARE"><div style="min-width:0"><h1 id="ttl">گاوداری</h1><div class="date" id="tdate"></div></div></div><div class="top-tools"><button id="undoBtn" class="top-action undo-action" data-act="undo" aria-label="بازگردانی آخرین تغییر" disabled><svg class="app-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h9a7 7 0 0 1 0 14h-2"/></svg><span>برگشت</span></button><button id="redoBtn" class="top-action" data-act="redo" aria-label="اعمال مجدد" disabled><svg class="app-icon" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5M20 9h-9a7 7 0 0 0 0 14h2"/></svg></button><button class="menu-toggle" type="button" data-act="toggleMenu" aria-label="باز کردن منوی بخش‌ها" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><a class="gear" href="#more" aria-label="بیشتر"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg></a></div></header>
   <main class="view" id="view"><div class="empty"><b>در حال بارگذاری…</b></div></main>
 </div>
-<nav class="tabs" dir="rtl" aria-label="بخش‌ها"><div class="in" id="tabs"></div></nav>
+<nav class="tabs" id="sectionMenu" dir="rtl" aria-label="منوی بخش‌های برنامه"><div class="in" id="tabs"></div></nav>
 <div id="sheet" dir="rtl" lang="fa" hidden></div>
 <div id="toast" dir="rtl"></div>
 <div id="splash"><img src="splash.jpg" alt="ZARE"></div>
@@ -1451,6 +1463,7 @@ const PAGE_ICONS={search:'file',income:'coins',incomeCategory:'coins',attention:
 function render(){
   const r=route();
   $('#ttl').innerHTML=appIcon(PAGE_ICONS[r.v]||'file')+' '+TITLES[r.v];const back=$('#backBtn');if(back)back.hidden=(r.v==='home');updateUndoButton();$('#tdate').textContent=`${wday(today())} ${fdate(today(),true)} · ${pd(nowT())}`;
+  $('#sectionMenu')?.classList.remove('menu-open');const menuBtn=$('.menu-toggle');if(menuBtn)menuBtn.setAttribute('aria-expanded','false');
   $('#tabs').innerHTML=orderedTabs().map(([k,n])=>`<a href="#${k}" ${(r.v===k||(k==='cows'&&r.v==='cow')||(k==='staff'&&r.v==='worker'))?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>${n}</a>`).join('');
   const v=$('#view');
   if(S.nodb){v.innerHTML=emptyBox('ذخیره‌سازی در دسترس نیست','مرورگر ذخیره‌سازی را اجازه نمی‌دهد. حالت خصوصی (Private) مرورگر را خاموش کنید.');return}
@@ -2011,6 +2024,7 @@ document.addEventListener('click',async e=>{
   if(holdTriggered){e.preventDefault();e.stopImmediatePropagation();holdTriggered=false;return}
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
   switch(a){
+    case 'toggleMenu':{const menu=$('#sectionMenu'),open=!menu.classList.contains('menu-open');menu.classList.toggle('menu-open',open);b.setAttribute('aria-expanded',String(open));break}
     case 'close':closeSheet();break;
     case 'undo':case 'redo':{const redo=a==='redo',src=redo?S.redoStack:S.undoStack,dst=redo?S.undoStack:S.redoStack;if(!src.length||S.undoBusy)break;const item=src.pop();S.undoBusy=true;updateUndoButton();try{const ref=S.db.doc(`${item.c}/${item.id}`),old=await ref.get();const inverse={c:item.c,id:item.id,exists:!!old.exists,data:old.exists?old.data():null};if(item.exists)await ref.set(item.data);else await ref.delete();dst.push(inverse);if(dst.length>30)dst.shift();saveUndoStack();toast(redo?'تغییر دوباره اعمال شد.':'آخرین تغییر برگردانده شد.');render()}catch(_){src.push(item);saveUndoStack();toast('عملیات انجام نشد.')}finally{S.undoBusy=false;updateUndoButton()}break}
     case 'goBack':{const r=route();if(r.v==='feed'&&(S.ui.feedTab||'home')!=='home'){const k=S.ui.feedTab;S.ui.feedTab=(k==='ration'||k==='groups'||k==='mix')?'pens':'home';render();break}const fallback={cow:'#cows',worker:'#staff',pen:'#pens',rationPen:'#feed',herd:'#home',pens:'#home',cows:'#home',milk:'#home',staff:'#home',money:'#home',feed:'#home',more:'#home',reports:'#home',help:'#home',repro:'#home',cull:'#home'}[r.v]||'#home';const target=S.ui.backHash&&S.ui.backHash!==location.hash?S.ui.backHash:fallback;location.hash=target;break}
