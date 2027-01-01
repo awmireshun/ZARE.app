@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ZARE گاوداری زارع</title>
 <meta name="theme-color" content="#080f10">
-<meta name="color-scheme" content="light">
+<meta name="color-scheme" content="dark">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ZARE">
@@ -179,8 +179,8 @@ nav.tabs a[aria-current="page"]{color:var(--accent);font-weight:700}
 /* ZARE dashboard refresh */
 :root{--bg:#101a17;--surface:#192823;--surface2:#24372f;--line:#34483e;--accent:#a9d8b8;--accent-ink:#102219;--accent-soft:#253c30;--muted:#a9bbb0}
 html{background:var(--bg)}.panel-box,.stat,.facts,.btn,.home-tile,.home-fold{border-radius:16px}.home-tile{min-width:0}.home-tile small{overflow-wrap:anywhere}.z-overview{background:#234c3b;border:1px solid #426b55;border-radius:22px;padding:20px;color:#fff}.z-overview strong{font-size:2rem;display:block}.z-overview .small{color:#c6e0d0}.z-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px;border-top:1px solid #567d67;padding-top:12px}.z-metrics span{font-size:.8rem;color:#d4e8db}.z-metrics b{display:block;font-size:1.2rem;color:#fff}.z-alert-link{display:flex;flex-direction:column;gap:6px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}.z-alert-link span{display:flex;align-items:center;gap:8px}.z-alert-link svg{width:24px;height:24px}.z-alert-link b{font-size:.85rem;color:var(--accent)}
-:root{color-scheme:light;--bg:#F3F6F4;--surface:#FFFFFF;--surface2:#E8F0EB;--ink:#163D30;--muted:#52685D;--line:#D9E4DD;--accent:#176047;--accent-ink:#FFFFFF;--accent-soft:#E0EFE6;--ok:#176047;--ok-bg:#E0EFE6;--warn:#805610;--warn-bg:#FFF2D8;--crit:#B52D32;--crit-bg:#FCE6E6;--info:#285B91;--info-bg:#E6EFFA;--heat:#963D70;--heat-bg:#F8E7F1;--mute:#52685D;--mute-bg:#E8F0EB}
-.z-overview{background:#163D30;border-color:#163D30}.home-tile,.panel-box,.home-fold,.stat{box-shadow:0 2px 8px #163d3008}.z-alert-link{background:#fff}
+:root{color-scheme:dark;--bg:#080f10;--surface:#111b1d;--surface2:#192729;--ink:#effaf9;--muted:#9bb8b6;--line:#294345;--accent:#35d5c7;--accent-ink:#061515;--accent-soft:#123b3b;--ok:#55d8b7;--ok-bg:#10332e;--warn:#e4b65c;--warn-bg:#3b3019;--crit:#ff8f87;--crit-bg:#3d1a18;--info:#4bc8d0;--info-bg:#12383b;--heat:#65b8c1;--heat-bg:#15383c;--mute:#9bb8b6;--mute-bg:#243638}
+.z-overview{background:#163D30;border-color:#163D30}.home-tile,.panel-box,.home-fold,.stat{box-shadow:0 2px 8px #163d3008}.z-alert-link{background:#142426;color:#effaf9;border-color:#294345}
 .z-quick{padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:18px}.z-quick h2{font-size:1rem;margin-bottom:12px}.z-quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.z-quick-grid .btn{min-width:0;padding:8px;font-size:.86rem;background:var(--surface2);border-color:transparent}.z-quick-grid svg{width:20px;height:20px;flex:none}
 
 /* Refined jade dashboard */
@@ -330,6 +330,22 @@ nav.tabs a[aria-current="page"]{color:#55e4d8}
 .bar.today i{background:#a0f2e9}
 input[type=text],input[type=search],input[type=time],select,textarea{background:#101c1e;border-color:#2a4446}
 #sheet .panel{background:#111d1f;border-color:#315052}
+
+
+/* Enforce the selected dark teal theme across every screen, including legacy white surfaces. */
+:root{color-scheme:dark!important}
+html,body,#app,.wrap,.view{background-color:#080f10!important;color:#effaf9}
+.panel-box,.stat,.facts,.fact,.home-tile,.home-fold,.z-quick,.z-alert-link,.hub-card,.panel,.card,.list-card,.modal-card{
+ background-color:#111b1d!important;color:#effaf9;border-color:#294345!important
+}
+.z-quick-grid .btn,.home-tile,.home-fold>summary,.cow-tab{background-color:#192729!important;color:#effaf9}
+input,select,textarea{background-color:#101c1e!important;color:#effaf9!important;border-color:#315052!important}
+input::placeholder,textarea::placeholder{color:#86a7a5}
+nav.tabs{background:rgba(8,15,16,.97)!important;border-color:#294345!important}
+.top{background:#080f10!important}
+.z-overview{background:linear-gradient(130deg,#063f40,#087c78)!important;border-color:#1c7774!important}
+.z-hero,.z-hero-card{background:linear-gradient(135deg,#063f40,#0d6262)!important;color:#effaf9}
+.btn.primary,.btn-main{background:linear-gradient(110deg,#22b7b0,#66e8dc)!important;color:#061515!important;border-color:#35d5c7!important}
 
 </style>
 </head>
