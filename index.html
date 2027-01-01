@@ -1345,7 +1345,7 @@ function vMoney(){
  }
  const by=CATS.map(cat=>'<div class="row"><span class="grow">'+esc(cat)+'</span><b class="num">'+money(list.filter(e=>e.cat===cat).reduce((a,e)=>a+(e.amount||0),0)+(cat==='دارو و دامپزشکی'?treat:0))+'</b></div>').join('');
  return '<section class="sec"><div class="datebar">'+dateField('emf',S.ui.expMonth,true)+'</div><div class="stats"><div class="stat" style="grid-column:1/-1"><b>'+money(total)+'</b><span>کل مخارج نقدی ماه · '+monthName(S.ui.expMonth)+'</span></div></div><div class="btns"><button class="btn primary" data-act="addExp">+ ثبت هزینه</button><a class="btn" href="#staff">کارکنان و حقوق</a></div><div class="panel-box">'+folders+'</div></section>'+
- '<section class="sec"><div class="month-days-card"><div class="month-days-heading"><b>روزهای '+monthName(S.ui.expMonth)+'</b><span>زیرمجموعه ماه انتخاب‌شده</span></div><div class="panel-box">'+days+'</div></div></section>'+
+ '<section class="sec"><div class="month-days-card"><div class="month-days-heading"><b>روزهای '+monthName(S.ui.expMonth)+'</b><span>کل مخارج ماه: <strong>'+money(total)+'</strong></span></div><div class="panel-box">'+days+'</div></div></section>'+
  '<section class="sec"><h2>مخارج به تفکیک دسته</h2><div class="panel-box">'+by+'<div class="row"><span class="grow">پرداخت واقعی کارکنان</span><b class="num">'+money(payroll)+'</b></div><div class="row"><b class="grow">مجموع کل ماه</b><b class="num">'+money(total)+'</b></div></div></section>';
 }
 function vExpenseCategory(cat){
