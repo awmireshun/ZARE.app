@@ -285,7 +285,7 @@ const NEED=['cows','events','staff','exp','milk','attendance','rem','feeds','rat
 const GROUPS={milking:'شیرده',dry:'خشک',heifer:'تلیسه',calf:'گوساله',bull:'گاو نر'};
 const MILK_CLASSES={high:'پرشیر',first:'شکم‌یک',low:'کم‌شیر'};
 const MIX_TYPES={dairy:'گاو شیری',fattening:'گاو پرواری',dry:'گاو خشک',heifer:'تلیسه'};
-const CATS=['خوراک و علوفه','دارو و دامپزشک','حقوق و دستمزد','برق، آب و سوخت','تعمیرات و تجهیزات','تلقیح و اسپرم','سایر'];
+const CATS=['خرید خوراک و علوفه','دارو و دامپزشکی','تلقیح و تولیدمثل','تعمیرات و تجهیزات','آب، برق و سوخت','سایر مخارج'];
 const ATT={p:'حاضر',a:'غایب',l:'مرخصی',h:'نیم‌روز'};
 const ICON={recent:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/>',
  home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
@@ -1309,15 +1309,50 @@ function vMoney(){
   const mr=monthRange(S.ui.expMonth);
   const list=S.exp.filter(e=>e.date>=mr.start&&e.date<=mr.end).sort((a,b)=>a.date<b.date?1:-1);
   const treat=S.events.filter(e=>e.type==='treatment'&&e.cost&&e.date>=mr.start&&e.date<=mr.end).reduce((a,e)=>a+e.cost,0);
-  const payTot=S.pay.filter(p=>p.type!=='fine'&&p.date>=mr.start&&p.date<=mr.end).reduce((a,p)=>a+(p.amount||0),0);
-  const by={};list.forEach(e=>by[e.cat]=(by[e.cat]||0)+(e.amount||0));if(treat)by['درمان گاوها (از پرونده)']=treat;if(payTot)by['پرداخت به کارگران (از پرونده کارگران)']=payTot;
+  const payroll=S.pay.filter(p=>p.type!=='fine'&&p.date>=mr.start&&p.date<=mr.end).reduce((a,p)=>a+(p.amount||0),0);
+  const activeStaff=S.staff.filter(s=>!s.out);
+  let accrued=0,paid=0,absenceDays=0;
+  activeStaff.forEach(st=>{
+    let p=0,a=0,h=0,ot=0;
+    for(let x=mr.start;x<=mr.end;x=addDays(x,1)){
+      const r=S.att[x]?.rows?.[st.id];if(!r)continue;
+      if(r.s==='p')p++;else if(r.s==='a')a++;else if(r.s==='h')h++;
+      ot+=r.ot||0;
+    }
+    absenceDays+=a+h*.5;
+    const w=st.wage||0;
+    const base=st.wageType==='daily'?(p+h*.5)*w:Math.max(0,w-(a+h*.5)*w/30);
+    let bonus=0,fine=0,workerPaid=0;
+    S.pay.forEach(q=>{if(q.staffId!==st.id||q.date<mr.start||q.date>mr.end)return;
+      if(q.type==='pay'||q.type==='advance')workerPaid+=q.amount||0;
+      else if(q.type==='bonus')bonus+=q.amount||0;
+      else fine+=q.amount||0;
+    });
+    accrued+=base+ot*(st.otRate||0)+bonus-fine;
+    paid+=workerPaid;
+  });
+  const outstanding=accrued-paid;
+  const by={};list.forEach(e=>by[e.cat]=(by[e.cat]||0)+(e.amount||0));
+  if(treat)by['درمان دام (از پرونده)']=treat;
+  if(payroll)by['پرداخت واقعی به کارکنان (از پرونده)']=payroll;
   const total=Object.values(by).reduce((a,b)=>a+b,0),mx=Math.max(1,...Object.values(by));
+  const folders=CATS.map((cat,i)=>{
+    const amount=list.filter(e=>e.cat===cat).reduce((a,e)=>a+(e.amount||0),0);
+    const icons=['🌾','⚕️','🧬','🔧','⚡','📦'],colors=['#c49a35','#22a6a1','#8b6ac8','#87919b','#e58a35','#89919b'];
+    return `<button class="row" data-act="addExp" data-cat="${esc(cat)}"><span style="width:36px;height:36px;display:grid;place-items:center;border-radius:10px;background:${colors[i]}18;color:${colors[i]};font-size:19px">${icons[i]}</span><span class="grow"><b>${esc(cat)}</b><div class="small">ثبت و مشاهده هزینه‌های این دسته</div></span><b class="num">${money(amount)}</b><span>＋</span></button>`;
+  }).join('');
   return `<section class="sec"><div class="datebar">${dateField('emf',S.ui.expMonth,true)}</div>
-   <div class="stats"><div class="stat" style="grid-column:1/-1"><b>${money(total)}</b><span>جمع مخارج ${monthName(S.ui.expMonth)}</span></div></div>
-   <div class="btns"><button class="btn primary" data-act="addExp">+ ثبت هزینه</button></div></section>
+   <div class="stats"><div class="stat" style="grid-column:1/-1"><b>${money(total)}</b><span>جمع پرداختی مخارج ثبت‌شده · ${monthName(S.ui.expMonth)}</span></div></div>
+   <div class="btns"><button class="btn primary" data-act="addExp">+ ثبت هزینه</button><a class="btn" href="#staff">پرونده کارکنان</a></div></section>
+  <section class="sec"><h2>حقوق و دستمزد · ${monthName(S.ui.expMonth)}</h2>
+   <div class="stats"><div class="stat"><b>${money(accrued)}</b><span>حقوق خالص محاسبه‌شده</span></div><div class="stat"><b>${money(paid)}</b><span>پرداختی ثبت‌شده</span></div><div class="stat"><b>${money(outstanding)}</b><span>${outstanding>=0?'مانده طلب کارکنان':'اضافه‌پرداخت'}</span></div><div class="stat"><b>${fa(absenceDays)}</b><span>روز غیبت مؤثر</span></div></div>
+   <div class="panel-box">${activeStaff.length?activeStaff.map(st=>{const L=workerLedger(st),r=L.rows.find(x=>x.mo.start===mr.start)||null;return `<a class="row" href="#worker-${st.id}"><span class="grow"><b>${esc(st.name)}</b><div class="small">${r?'حق‌الزحمه '+money(r.earned)+' · پرداخت '+money(r.paid):'پرونده و تاریخچه حساب'}</div></span><span>‹</span></a>`}).join(''):emptyBox('کارگری ثبت نشده')}</div>
+   <div class="small">حقوق محاسبه‌شده از حقوق پایه، غیبت، نیم‌روز، اضافه‌کاری، پاداش و کسورات به دست می‌آید. پرداخت‌ها فقط یک‌بار از پرونده کارگر خوانده می‌شوند؛ پرداخت واقعی در جمع مخارج نقدی منظور شده و حقوق تعهدشده جداگانه نمایش داده می‌شود.</div></section>
+  <section class="sec"><h2>پوشه‌های مخارج</h2><div class="panel-box">${folders}</div></section>
   ${total?`<section class="sec"><h2>به تفکیک نوع</h2><div class="panel-box">${Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="row" style="flex-direction:column;align-items:stretch;gap:6px"><div style="display:flex;justify-content:space-between;gap:8px"><span>${esc(k)}</span><b class="num">${money(v)}</b></div><div class="hbar"><i style="width:${v/mx*100}%"></i></div></div>`).join('')}</div></section>`:''}
   <section class="sec"><h2>هزینه‌های ثبت‌شده</h2><div class="panel-box">${list.length?list.map(e=>`<button class="row" data-act="editExp" data-id="${e.id}"><span class="grow"><b>${esc(e.cat)}</b><div class="small">${fdate(e.date)}${e.note?` · ${esc(e.note)}`:''}</div></span><b class="num">${money(e.amount)}</b></button>`).join(''):emptyBox('هزینه‌ای در این ماه ثبت نشده')}</div>
-   <div class="small">هزینه درمان هر گاو و پرداخت به کارگران را در پرونده خودشان بنویسید؛ به‌صورت خودکار در جمع بالا حساب می‌شود و دوباره ثبتشان نکنید.</div></section>`}
+   <div class="small">هزینه درمان و پرداخت کارکنان از پرونده‌های خودشان محاسبه می‌شود؛ آن‌ها را دوباره به‌عنوان هزینه ثبت نکنید.</div></section>`;
+}
 
 /* ---------- render ---------- */
 function route(){const h=location.hash.replace('#','');if(h.startsWith('cow-'))return{v:'cow',id:h.slice(4)};if(h==='profit-positive'||h==='profit-negative')return{v:'profit',kind:h.slice(7)};if(h==='yield-high'||h==='yield-low')return{v:'yield',kind:h==='yield-high'?'high':'low'};if(h.startsWith('worker-'))return{v:'worker',id:h.slice(7)};if(h.startsWith('rationpen-')){let n=h.slice(10);try{n=decodeURIComponent(n)}catch(e){}return{v:'rationPen',name:n}}if(h.startsWith('pen-')){let n=h.slice(4);try{n=decodeURIComponent(n)}catch(e){}return{v:'pen',name:n}}return{v:['herd','cows','pens','milk','staff','income','money','feed','more','reports','help','repro','cull','alerts','attention','search','recent'].includes(h)?h:'home'}}
@@ -1989,7 +2024,7 @@ document.addEventListener('click',async e=>{
     case 'ratDel':{const g=currentRationGroup(),pen=S.ui.rPen||'';try{await saveBatchRows(pen,g,rationRows(g,pen).filter(x=>x.feedId!==id))}catch(_){}break}
     case 'payNew':openPaySheet(id,b.dataset.t);break;
     case 'payEdit':openPaySheet(null,null,S.pay.find(p=>p.id===id));break;
-    case 'addExp':openExpSheet();break;
+    case 'addExp':openExpSheet({cat:el.dataset.cat||''});break;
     case 'addIncome':openIncomeSheet();break;
     case 'editIncome':openIncomeSheet(S.income.find(x=>x.id===id));break;
     case 'editExp':openExpSheet(S.exp.find(x=>x.id===id));break;
@@ -2073,7 +2108,7 @@ async function sha(t){try{const b=await crypto.subtle.digest('SHA-256',new TextE
 async function buildBackup(){const data={},counts={};
   COLS.forEach(c=>{data[c]={};LocalDB.all(c).forEach((d,id)=>data[c][id]=d);counts[c]=Object.keys(data[c]).length});
   const smsReports=(data.settings?.main?.machineMilkReports||[]).length;
-  return{app:'ZARE',schema:2,exportedAt:new Date().toISOString(),counts,summary:{incomeRecords:counts.income||0,machineMilkSmsReports:smsReports,milkDays:counts.milk||0,cows:counts.cows||0},sha256:await sha(JSON.stringify(data)),data}}
+  return{app:'ZARE',schema:2,exportedAt:new Date().toISOString(),counts,summary:{incomeRecords:counts.income||0,machineMilkSmsReports:smsReports,milkDays:counts.milk||0,cows:counts.cows||0,staff:counts.staff||0,payrollPayments:counts.payments||0,attendanceDays:counts.attendance||0,expenseRecords:counts.expenses||0},sha256:await sha(JSON.stringify(data)),data}}
 /* ---------- repair mother/calf links after backup restore ---------- */
 async function reconcileCalvingLinks(){
   const cows=LocalDB.all('cows'),events=LocalDB.all('events');
