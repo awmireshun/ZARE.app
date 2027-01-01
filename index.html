@@ -2024,7 +2024,7 @@ document.addEventListener('click',async e=>{
     case 'ratDel':{const g=currentRationGroup(),pen=S.ui.rPen||'';try{await saveBatchRows(pen,g,rationRows(g,pen).filter(x=>x.feedId!==id))}catch(_){}break}
     case 'payNew':openPaySheet(id,b.dataset.t);break;
     case 'payEdit':openPaySheet(null,null,S.pay.find(p=>p.id===id));break;
-    case 'addExp':openExpSheet({cat:el.dataset.cat||''});break;
+    case 'addExp':openExpSheet({cat:b.dataset.cat||''});break;
     case 'addIncome':openIncomeSheet();break;
     case 'editIncome':openIncomeSheet(S.income.find(x=>x.id===id));break;
     case 'editExp':openExpSheet(S.exp.find(x=>x.id===id));break;
