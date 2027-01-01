@@ -1308,9 +1308,10 @@ function vIncomeCategory(cat){
  const records=(S.income||[]).filter(x=>x.date>=mr.start&&x.date<=mr.end&&x.type===cat).sort((a,b)=>b.date.localeCompare(a.date));
  const label={cow:'فروش گاو',manure:'فروش کود',other:'سایر درآمدها',milk:'فروش شیر'};
  if(cat==='milk'){
-   const byDate=new Map();
-   Object.entries(S.milk||{}).filter(([d])=>d>=mr.start&&d<=mr.end).forEach(([d,row])=>byDate.set(d,Object.values(row.rows||{}).reduce((a,x)=>a+sumM(x),0)));
-   (S.set.machineMilkReports||[]).filter(x=>x.date>=mr.start&&x.date<=mr.end).forEach(x=>byDate.set(x.date,(byDate.get(x.date)||0)+(Number(x.kg)||0)));
+   const cowByDate=new Map(),machineByDate=new Map();
+   Object.entries(S.milk||{}).filter(([d])=>d>=mr.start&&d<=mr.end).forEach(([d,row])=>cowByDate.set(d,Object.values(row.rows||{}).reduce((a,x)=>a+sumM(x),0)));
+   (S.set.machineMilkReports||[]).filter(x=>x.date>=mr.start&&x.date<=mr.end).forEach(x=>machineByDate.set(x.date,(machineByDate.get(x.date)||0)+(Number(x.kg)||0)));
+   const dates=new Set([...cowByDate.keys(),...machineByDate.keys()]),byDate=new Map([...dates].map(d=>[d,machineByDate.has(d)?machineByDate.get(d):(cowByDate.get(d)||0)]));
    const price=milkPrice(),total=[...byDate.values()].reduce((a,b)=>a+b,0)*price;
    const days=[];for(let d=mr.start;d<=mr.end;d=addDays(d,1)){const kg=byDate.get(d)||0,amount=kg*price;days.push('<div class="row"><span class="grow"><b>'+fdate(d,true)+'</b><div class="small">'+(kg?fa(kg)+' کیلو شیر × '+money(price):'بدون رکورد شیر')+'</div></span><b class="num">'+money(amount)+'</b></div>')}
    return '<section class="sec"><div class="btns"><a class="btn" href="#income">← همه درآمدها</a><button class="btn" data-act="setEdit">تنظیم قیمت شیر</button></div><div class="datebar">'+dateField('incomef',ytable(j.y).map[j.m*100+1],true)+'</div><div class="stats"><div class="stat" style="grid-column:1/-1"><b>'+money(total)+'</b><span>جمع فروش شیر · '+monthName(ytable(j.y).map[j.m*100+1])+'</span></div></div><div class="panel-box">'+days.join('')+'</div></section>';
