@@ -216,6 +216,9 @@ html{background:var(--bg)}.panel-box,.stat,.facts,.btn,.home-tile,.home-fold{bor
 .z-dashboard .z-herd-bar i:nth-child(4),.z-dashboard .z-dot-other{background:#c084fc}
 
 .milk-rank-highlights{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.milk-rank-highlight{padding:12px;display:flex;flex-direction:column;gap:6px;min-width:0}.milk-rank-highlight b a{color:var(--accent)}.milk-rank-highlight strong{font-size:1.15rem;font-variant-numeric:tabular-nums}.milk-rank-table table{min-width:560px}.milk-rank-table tbody tr:first-child td{background:var(--ok-bg)}
+
+/* Visually nest daily records under the selected Persian month. */
+.month-days-card{background:color-mix(in srgb,var(--accent) 8%,var(--surface));border:1px solid color-mix(in srgb,var(--accent) 24%,var(--border));border-radius:16px;padding:12px;margin-top:8px}.month-days-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 4px 10px;color:var(--text)}.month-days-heading b{font-size:1rem}.month-days-heading span{font-size:.75rem;color:var(--muted)}.month-days-card>.panel-box{background:transparent;border-color:color-mix(in srgb,var(--accent) 15%,var(--border));}.month-days-card .day-fold>summary{background:color-mix(in srgb,var(--accent) 5%,var(--surface));border-radius:10px;margin:3px 0;padding-inline:10px}
 </style>
 </head>
 <body>
@@ -1300,7 +1303,7 @@ function vIncome(){
  const incomeFolders=[['milk','🥛','فروش شیر',milkIncome],['cow','🐄','فروش گاو',groups.cow],['manure','♻️','فروش کود',groups.manure],['other','📦','سایر درآمدها',groups.other]];
  const folderHtml=incomeFolders.map(([key,icon,name,amount])=>'<button class="row" data-act="incomeCat" data-cat="'+key+'"><span style="width:38px;height:38px;display:grid;place-items:center;border-radius:11px;background:var(--surface2);font-size:19px">'+icon+'</span><span class="grow"><b>'+name+'</b><div class="small">مشاهده سوابق و جزئیات</div></span><b class="num">'+money(amount||0)+'</b><span>‹</span></button>').join('');
  return '<section class="sec"><div class="datebar">'+dateField('incomef',ytable(j.y).map[j.m*100+1],true)+'</div><div class="stats"><div class="stat" style="grid-column:1/-1"><b>'+money(total)+'</b><span>کل درآمد ماه · '+monthName(ytable(j.y).map[j.m*100+1])+'</span></div></div><div class="btns"><button class="btn primary" data-act="addIncome">+ ثبت درآمد</button><button class="btn" data-act="setEdit">تنظیم قیمت شیر</button></div><div class="panel-box">'+folderHtml+'</div></section>'+
- '<section class="sec"><h2>روزهای ماه</h2><div class="panel-box">'+days+'</div></section>'+
+ '<section class="sec"><div class="month-days-card"><div class="month-days-heading"><b>روزهای '+monthName(ytable(j.y).map[j.m*100+1])+'</b><span>زیرمجموعه ماه انتخاب‌شده</span></div><div class="panel-box">'+days+'</div></div></section>'+
  '<section class="sec"><h2>درآمد به تفکیک دسته</h2><div class="panel-box">'+[['فروش شیر',milkIncome],['فروش گاو',groups.cow],['فروش کود',groups.manure],['سایر درآمدها',groups.other]].map(x=>'<div class="row"><span class="grow">'+x[0]+'</span><b class="num">'+money(x[1]||0)+'</b></div>').join('')+'<div class="row"><b class="grow">مجموع کل ماه</b><b class="num">'+money(total)+'</b></div></div></section>';
 }
 function vIncomeCategory(cat){
@@ -1342,7 +1345,7 @@ function vMoney(){
  }
  const by=CATS.map(cat=>'<div class="row"><span class="grow">'+esc(cat)+'</span><b class="num">'+money(list.filter(e=>e.cat===cat).reduce((a,e)=>a+(e.amount||0),0)+(cat==='دارو و دامپزشکی'?treat:0))+'</b></div>').join('');
  return '<section class="sec"><div class="datebar">'+dateField('emf',S.ui.expMonth,true)+'</div><div class="stats"><div class="stat" style="grid-column:1/-1"><b>'+money(total)+'</b><span>کل مخارج نقدی ماه · '+monthName(S.ui.expMonth)+'</span></div></div><div class="btns"><button class="btn primary" data-act="addExp">+ ثبت هزینه</button><a class="btn" href="#staff">کارکنان و حقوق</a></div><div class="panel-box">'+folders+'</div></section>'+
- '<section class="sec"><h2>روزهای ماه</h2><div class="panel-box">'+days+'</div></section>'+
+ '<section class="sec"><div class="month-days-card"><div class="month-days-heading"><b>روزهای '+monthName(S.ui.expMonth)+'</b><span>زیرمجموعه ماه انتخاب‌شده</span></div><div class="panel-box">'+days+'</div></div></section>'+
  '<section class="sec"><h2>مخارج به تفکیک دسته</h2><div class="panel-box">'+by+'<div class="row"><span class="grow">پرداخت واقعی کارکنان</span><b class="num">'+money(payroll)+'</b></div><div class="row"><b class="grow">مجموع کل ماه</b><b class="num">'+money(total)+'</b></div></div></section>';
 }
 function vExpenseCategory(cat){
