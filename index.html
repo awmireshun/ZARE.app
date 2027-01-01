@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ZARE گاوداری زارع</title>
-<meta name="theme-color" content="#F3F6F4">
+<meta name="theme-color" content="#080f10">
 <meta name="color-scheme" content="light">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -24,7 +24,7 @@
   --info:#8fb6f5; --info-bg:#17294a; --heat:#f08cba; --heat-bg:#3f1730; --mute:#b9b9b9; --mute-bg:#2a2d31;
   --font:'Vazirmatn',Tahoma,system-ui,-apple-system,sans-serif; color-scheme:dark;
 }
-html{background:#111315}
+html{background:#080f10}
 :root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 body{margin:0}
 [hidden]{display:none!important}
@@ -32,7 +32,7 @@ img{max-width:100%}
 .gear{width:44px;height:44px;display:grid;place-items:center;color:var(--muted)}
 .gear svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 .brand{width:34px;height:34px;border-radius:50%;flex:none}
-#splash{position:fixed;inset:0;z-index:100;background:#141619;transition:opacity .45s}
+#splash{position:fixed;inset:0;z-index:100;background:#080f10;transition:opacity .45s}
 #splash img{width:100%;height:100%;object-fit:cover;display:block;max-width:none}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.7;
@@ -309,6 +309,27 @@ nav.tabs a[aria-current="page"]{background:color-mix(in srgb,var(--accent) 11%,v
 .money-dashboard .btn.primary{background:linear-gradient(110deg,#24b9b1,#66e8dc);color:#061515;border:0;font-weight:850}
 .money-dashboard .btn:not(.primary){border-color:#285153;color:#d7f7f3}
 .money-dashboard+.sec .month-days-heading strong{color:#51dacf}
+
+
+/* Global visual polish to carry the reference's teal identity through the whole app. */
+:root{--bg:#080f10;--surface:#111b1d;--surface2:#192729;--ink:#effaf9;--muted:#9bb8b6;--line:#294345;
+--accent:#35d5c7;--accent-ink:#061515;--accent-soft:#123b3b;
+--ok:#55d8b7;--ok-bg:#10332e;--warn:#e4b65c;--warn-bg:#3b3019;--info:#4bc8d0;--info-bg:#12383b}
+html,body{background:var(--bg)}
+.top{background:color-mix(in srgb,var(--bg) 94%,#0b7775);border-bottom:1px solid rgba(53,213,199,.08)}
+.panel-box,.stat,.fact,.hub-card,.panel{border-color:var(--line)}
+.panel-box{background:linear-gradient(145deg,#132123,#10191b)}
+.stat,.fact{background:#121e20}
+.hub-card{background:linear-gradient(145deg,#142426,#111b1d)}
+nav.tabs{background:rgba(13,25,27,.97);border-top-color:#294345;backdrop-filter:blur(14px)}
+nav.tabs a[aria-current="page"]{color:#55e4d8}
+.menu-toggle{background:#132426;border-color:#315456;color:#dffbf8}
+.btn.primary{background:linear-gradient(110deg,#22b7b0,#66e8dc);border-color:#39cfc4;color:#061515;font-weight:750}
+.filters button[aria-pressed="true"]{background:#27bcb4;border-color:#27bcb4;color:#061515}
+.bar i,.hbar i{background:linear-gradient(180deg,#67e8dc,#159c9b)}
+.bar.today i{background:#a0f2e9}
+input[type=text],input[type=search],input[type=time],select,textarea{background:#101c1e;border-color:#2a4446}
+#sheet .panel{background:#111d1f;border-color:#315052}
 
 </style>
 </head>
