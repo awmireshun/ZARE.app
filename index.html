@@ -1261,7 +1261,7 @@ function vMilk(){
   const cows=collective?all:all.filter(c=>ids.includes(c.id));
   const tot=dayTotal(d),n=Object.values(rows).filter(r=>sumM(r)>0).length;
   const v=x=>x?pd(x):'';
-  const payMonths=[...new Set([today().slice(0,7),...Object.keys(S.milk||{}).map(x=>x.slice(0,7)),...(S.set.machineMilkReports||[]).map(x=>String(x.date||'').slice(0,7)),...(S.milkPayments||[]).map(x=>x.period).filter(Boolean)])].filter(x=>/^\\d{4}-\\d{2}$/.test(x)).sort().reverse();
+  const payMonths=[...new Set([today().slice(0,7),...Object.keys(S.milk||{}).map(x=>x.slice(0,7)),...(S.set.machineMilkReports||[]).map(x=>String(x.date||'').slice(0,7)),...(S.milkPayments||[]).map(x=>x.period).filter(Boolean)])].filter(x=>/^\d{4}-\d{2}$/.test(x)).sort().reverse();
   const payMonth=payMonths.includes(S.ui.milkPayMonth)?S.ui.milkPayMonth:(payMonths[0]||today().slice(0,7));
   const payStats=milkMonthStats(payMonth);
   const paymentHTML='<section class="sec"><div class="row" style="align-items:center;justify-content:space-between"><div class="grow"><h2>واریزی‌های کارخانه شیر</h2><div class="small">طلب ماهانه بر اساس تولید ثبت‌شده و قیمت هر لیتر</div></div><button class="btn primary" data-act="milkPayNew">ثبت واریزی</button></div>'+
