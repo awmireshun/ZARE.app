@@ -238,6 +238,12 @@ html{background:var(--bg)}.panel-box,.stat,.facts,.btn,.home-tile,.home-fold{bor
 .day-detail-row>.num{font-size:.76rem;font-weight:550;color:var(--muted)}
 
 
+
+/* Keep navigation controls at opposite corners of the header. */
+.top{padding-inline:48px;position:sticky}
+#backBtn{position:absolute;left:0;top:50%;transform:translateY(-50%);z-index:3}
+.menu-toggle{position:absolute;right:0;top:50%;transform:translateY(-50%);z-index:3}
+
 /* Move the main section navigation from the bottom bar to a compact top-corner menu. */
 .menu-toggle{width:38px;height:38px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--ink);display:grid;place-items:center;flex:0 0 auto}
 .menu-toggle svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}
