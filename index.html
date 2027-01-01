@@ -255,6 +255,49 @@ nav.tabs a svg{width:21px;height:21px;flex:0 0 21px}
 nav.tabs a[aria-current="page"]{background:color-mix(in srgb,var(--accent) 11%,var(--surface));color:var(--accent);font-weight:750}
 @media(min-width:760px){nav.tabs{inset:72px max(18px,calc((100vw - 720px)/2)) auto auto}}
 
+
+/* ZARE expense dashboard: management layout with the category palette carried into every detail. */
+.money-dashboard{display:flex;flex-direction:column;gap:12px}
+.money-total-card{display:flex;align-items:center;gap:15px;padding:19px 16px;border-radius:18px;background:linear-gradient(125deg,#07563e,#087b58 58%,#0c6048);border:1px solid rgba(100,220,170,.24);box-shadow:0 10px 25px rgba(0,0,0,.16);color:#f5fff9}
+.money-total-mark{width:58px;height:58px;display:grid;place-items:center;border-left:1px solid rgba(255,255,255,.28);padding-left:13px;font-size:40px;color:#edc65e}
+.money-total-copy{display:flex;flex-direction:column;gap:2px;min-width:0}
+.money-total-copy>span{font-size:.83rem;color:#d7f1e4}
+.money-total-copy>strong{font-size:clamp(1.35rem,5.2vw,1.9rem);font-weight:900;letter-spacing:-.035em;line-height:1.45;color:#fff;overflow-wrap:anywhere}
+.money-total-copy>small{font-size:.72rem;color:#d1e9dc}
+.money-actions{margin:0}
+.money-chart-card{padding:14px;border:1px solid var(--line);border-radius:17px;background:linear-gradient(145deg,#202a28,#191e20);box-shadow:0 7px 18px rgba(0,0,0,.12)}
+.money-card-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.money-card-heading>b{font-size:.96rem;font-weight:800;color:var(--ink)}
+.money-card-heading>span{font-size:.7rem;color:var(--muted)}
+.money-chart-content{display:grid;grid-template-columns:minmax(112px, .9fr) minmax(0,1.1fr);align-items:center;gap:13px}
+.money-donut{width:min(100%,164px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;margin:auto;position:relative}
+.money-donut-hole{width:65%;height:65%;border-radius:50%;background:#1b2221;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;padding:5px;box-sizing:border-box}
+.money-donut-hole>b{font-size:clamp(.8rem,3.5vw,1.15rem);font-weight:900;line-height:1.5;overflow-wrap:anywhere}
+.money-donut-hole>span{font-size:.67rem;color:var(--muted)}
+.money-donut-empty{background:conic-gradient(#47514e 0 360deg)}
+.money-legend{display:flex;flex-direction:column;gap:9px;min-width:0}
+.money-legend-row{display:grid;grid-template-columns:9px minmax(0,1fr) auto;align-items:center;gap:7px;font-size:.72rem}
+.money-legend-row>i{width:8px;height:8px;border-radius:50%}
+.money-legend-row>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+.money-legend-row>b{font-size:.72rem;color:var(--muted);font-weight:750}
+.money-categories-heading{margin:3px 2px 0}
+.money-category-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.money-category{display:flex;align-items:center;gap:8px;min-width:0;text-align:right;padding:11px 9px;border:1px solid color-mix(in srgb,var(--cat-color) 26%,var(--line));border-radius:13px;background:color-mix(in srgb,var(--cat-color) 10%,var(--surface));color:var(--ink);font:inherit;cursor:pointer}
+.money-category-icon{width:35px;height:35px;flex:0 0 35px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--cat-color) 18%,transparent);font-size:18px}
+.money-category-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:2px}
+.money-category-copy>b{font-size:.72rem;line-height:1.5;white-space:normal}
+.money-category-copy>small{font-size:.61rem;color:var(--muted);white-space:nowrap}
+.money-category>strong{font-size:.68rem;color:var(--cat-color);font-weight:850;white-space:nowrap}
+.money-chevron{font-size:1.2rem;color:var(--muted)}
+.money-dashboard .datebar{margin-bottom:0}
+.money-dashboard .btn.primary{background:linear-gradient(110deg,#d9ad4e,#f0ca70);color:#171713;border:0;font-weight:850}
+.money-dashboard .btn:not(.primary){border-color:#3c5149}
+.money-dashboard+.sec .month-days-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.money-dashboard+.sec .month-days-heading>b{font-size:.92rem}
+.money-dashboard+.sec .month-days-heading>span{font-size:.72rem;color:var(--muted)}
+.money-dashboard+.sec .month-days-heading strong{color:#e6bd5b}
+@media(max-width:370px){.money-chart-content{grid-template-columns:1fr}.money-donut{width:142px}.money-legend{display:grid;grid-template-columns:1fr 1fr;gap:8px}.money-category{gap:6px;padding:9px 7px}.money-category-icon{width:30px;height:30px;flex-basis:30px}.money-category-copy>b{font-size:.66rem}.money-category>strong{font-size:.62rem}}
+
 </style>
 </head>
 <body>
@@ -1413,18 +1456,22 @@ function vMoney(){
  const payments=S.pay.filter(p=>p.type!=='fine'&&p.date>=mr.start&&p.date<=mr.end);
  const treat=treatment.reduce((a,e)=>a+(e.cost||0),0),payroll=payments.reduce((a,p)=>a+(p.amount||0),0);
  const expSum=list.reduce((a,e)=>a+(e.amount||0),0),total=expSum+treat+payroll;
- const catList=cat=>list.filter(e=>expenseCatKey(e.cat)===cat);
- const catSum=cat=>catList(cat).reduce((a,e)=>a+(e.amount||0),0)+(cat==='دارو و دامپزشکی'?treat:0)+(cat==='حقوق و دستمزد'?payroll:0);
- const icons=['🌾','⚕️','🧬','🔧','⚡','📦'],colors=['#c49a35','#22a6a1','#8b6ac8','#87919b','#e58a35','#89919b'];
- const folders=CATS.map((cat,i)=>{const amount=catSum(cat);
-   return '<button class="row" data-act="expCat" data-cat="'+esc(cat)+'"><span style="width:38px;height:38px;display:grid;place-items:center;border-radius:11px;background:'+colors[i]+'18;color:'+colors[i]+';font-size:19px">'+icons[i]+'</span><span class="grow"><b>'+esc(cat==='خرید خوراک و علوفه'?'خوراک و علوفه':cat)+'</b><div class="small">مشاهده سوابق و ثبت هزینه</div></span><b class="num">'+money(amount)+'</b><span>‹</span></button>';}).join('')+
-   '<button class="row" data-act="expCat" data-cat="حقوق و دستمزد"><span style="width:38px;height:38px;display:grid;place-items:center;border-radius:11px;background:#22a6a118;color:#22a6a1;font-size:19px">👷</span><span class="grow"><b>حقوق و دستمزد</b><div class="small">پرونده کارکنان و پرداخت‌ها</div></span><b class="num">'+money(payroll)+'</b><span>‹</span></button>';
- let days='';
+ const cats=[...CATS,'حقوق و دستمزد'];
+ const icons=['🌾','⚕️','🧬','🔧','⚡','📦','👷'];
+ const colors=['#d7ad4b','#55b8b0','#a879d5','#e99a48','#55c8c5','#91a49a','#e8bd59'];
+ const catSum=cat=>list.filter(e=>expenseCatKey(e.cat)===cat).reduce((a,e)=>a+(e.amount||0),0)+(cat==='دارو و دامپزشکی'?treat:0)+(cat==='حقوق و دستمزد'?payroll:0);
+ const values=cats.map((cat,i)=>({cat:cat,amount:catSum(cat),color:colors[i],icon:icons[i]}));
+ let angle=0;
+ const stops=values.filter(x=>x.amount>0).map(x=>{const start=angle;angle+=total?x.amount/total*360:0;return x.color+' '+start+'deg '+angle+'deg'}).join(',');
+ const donut=total?'<div class="money-donut" style="background:conic-gradient('+stops+')"><div class="money-donut-hole"><b>'+money(total)+'</b><span>تومان</span></div></div>':'<div class="money-donut money-donut-empty"><div class="money-donut-hole"><b>۰</b><span>تومان</span></div></div>';
+ const legend=values.filter(x=>x.amount>0).sort((a,b)=>b.amount-a.amount).map(x=>'<div class="money-legend-row"><i style="background:'+x.color+'"></i><span>'+esc(x.cat==='خرید خوراک و علوفه'?'خوراک و علوفه':x.cat)+'</span><b>'+fa(total?Math.round(x.amount/total*100):0)+'٪</b></div>').join('')||'<div class="small">هنوز هزینه‌ای برای این ماه ثبت نشده است.</div>';
+ const folders=values.map(x=>'<button class="money-category" data-act="expCat" data-cat="'+esc(x.cat)+'"><span class="money-category-icon" style="--cat-color:'+x.color+'">'+x.icon+'</span><span class="money-category-copy"><b>'+esc(x.cat==='خرید خوراک و علوفه'?'خوراک و علوفه':x.cat)+'</b><small>مشاهده سوابق و ثبت هزینه</small></span><strong>'+money(x.amount)+'</strong><span class="money-chevron">‹</span></button>').join('');
+ let days='',activeDays=0;
  for(let d=mr.start;d<=mr.end;d=addDays(d,1)){
-   const exp=list.filter(e=>e.date===d),tr=treatment.filter(e=>e.date===d),pay=payments.filter(p=>p.date===d);
+   const exp=list.filter(e=>e.date===d),tr=treatment.filter(e=>e.date===d),pay=payments.filter(e=>e.date===d);
    const amount=exp.reduce((a,e)=>a+(e.amount||0),0)+tr.reduce((a,e)=>a+(e.cost||0),0)+pay.reduce((a,p)=>a+(p.amount||0),0);
-   const order=[...CATS,'حقوق و دستمزد'];
-   const grouped=order.map(cat=>{
+   if(amount)activeDays++;
+   const grouped=cats.map(cat=>{
      const rows=exp.filter(e=>expenseCatKey(e.cat)===cat);
      const items=cat==='حقوق و دستمزد'
        ?pay.map(p=>'<div class="row day-detail-row"><span class="grow"><b>'+esc(S.staff.find(x=>x.id===p.staffId)?.name||'کارگر')+'</b><div class="small">'+esc(p.note||'پرداخت حقوق')+'</div></span><b class="num">'+money(p.amount)+'</b></div>').join('')
@@ -1434,12 +1481,16 @@ function vMoney(){
      if(!sum&&!items)return '';
      return '<div class="day-exp-group"><div class="row day-subtotal"><b class="grow">'+esc(cat==='خرید خوراک و علوفه'?'خوراک و علوفه':cat)+'</b><b class="num">'+money(sum)+'</b></div>'+items+'</div>';
    }).join('');
-   days+='<details class="day-fold"><summary class="row day-total-summary"><span class="grow"><b>'+fdate(d,true)+'</b><div class="small">جمع کل روز · برای دیدن ریزمخارج باز کنید</div></span><b class="num">'+money(amount)+'</b></summary><div class="panel-box">'+(grouped||'<div class="small" style="padding:10px">برای این روز ریزمخارجی ثبت نشده است.</div>')+'</div></details>';
+   days+='<details class="day-fold"><summary class="row day-total-summary"><span class="grow"><b>'+fdate(d,true)+'</b><div class="small">'+(amount?'ریز مخارج این روز':'بدون ثبت هزینه')+'</div></span><b class="num">'+money(amount)+'</b></summary><div class="panel-box">'+(grouped||'<div class="small" style="padding:10px">برای این روز ریزمخارجی ثبت نشده است.</div>')+'</div></details>';
  }
- const by=[...CATS,'حقوق و دستمزد'].map(cat=>'<div class="row"><span class="grow">'+esc(cat==='خرید خوراک و علوفه'?'خوراک و علوفه':cat)+'</span><b class="num">'+money(catSum(cat))+'</b></div>').join('');
- return '<section class="sec"><div class="datebar">'+dateField('emf',S.ui.expMonth,true)+'</div><div class="stats"><div class="stat" style="grid-column:1/-1"><b>'+money(total)+'</b><span>کل مخارج نقدی ماه · '+monthName(S.ui.expMonth)+'</span></div></div><div class="btns"><button class="btn primary" data-act="addExp">+ ثبت هزینه</button><a class="btn" href="#staff">کارکنان و حقوق</a></div><div class="panel-box">'+folders+'</div></section>'+
- '<section class="sec"><div class="month-days-card"><div class="month-days-heading"><b>روزهای '+monthName(S.ui.expMonth)+'</b><span>جمع کل ماه: <strong>'+money(total)+'</strong></span></div><div class="panel-box">'+days+'</div></div></section>'+
- '<section class="sec"><h2>مخارج به تفکیک دسته</h2><div class="panel-box">'+by+'<div class="row total-row"><b class="grow">مجموع کل ماه</b><b class="num">'+money(total)+'</b></div></div></section>';
+ const by=values.map(x=>'<div class="row"><span class="grow">'+esc(x.cat==='خرید خوراک و علوفه'?'خوراک و علوفه':x.cat)+'</span><b class="num">'+money(x.amount)+'</b></div>').join('');
+ return '<section class="sec money-dashboard"><div class="datebar">'+dateField('emf',S.ui.expMonth,true)+'</div>'+
+ '<div class="money-total-card"><div class="money-total-mark">▥</div><div class="money-total-copy"><span>جمع کل مخارج ماهانه</span><strong>'+money(total)+'</strong><small>تومان · '+monthName(S.ui.expMonth)+'</small></div></div>'+
+ '<div class="btns money-actions"><button class="btn primary" data-act="addExp">＋ ثبت مخارج جدید</button><a class="btn" href="#staff">کارکنان و حقوق</a></div>'+
+ '<div class="money-chart-card"><div class="money-card-heading"><b>تحلیل و توزیع مخارج</b><span>'+fa(activeDays)+' روز دارای هزینه</span></div><div class="money-chart-content">'+donut+'<div class="money-legend">'+legend+'</div></div></div>'+
+ '<div class="money-card-heading money-categories-heading"><b>دسته‌بندی مخارج</b><span>برای مشاهده جزئیات انتخاب کنید</span></div><div class="money-category-grid">'+folders+'</div></section>'+
+ '<section class="sec"><div class="month-days-card"><div class="month-days-heading"><b>ریز مخارج روزانه · '+monthName(S.ui.expMonth)+'</b><span>جمع ماه: <strong>'+money(total)+'</strong></span></div><div class="panel-box">'+days+'</div></div></section>'+
+ '<section class="sec"><h2>خلاصه حساب ماه</h2><div class="panel-box">'+by+'<div class="row total-row"><b class="grow">مجموع کل ماه</b><b class="num">'+money(total)+'</b></div></div></section>';
 }
 function vExpenseCategory(cat){
   const mr=monthRange(S.ui.expMonth);
