@@ -218,7 +218,7 @@ html{background:var(--bg)}.panel-box,.stat,.facts,.btn,.home-tile,.home-fold{bor
 .milk-rank-highlights{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.milk-rank-highlight{padding:12px;display:flex;flex-direction:column;gap:6px;min-width:0}.milk-rank-highlight b a{color:var(--accent)}.milk-rank-highlight strong{font-size:1.15rem;font-variant-numeric:tabular-nums}.milk-rank-table table{min-width:560px}.milk-rank-table tbody tr:first-child td{background:var(--ok-bg)}
 
 /* Visually nest daily records under the selected Persian month. */
-.month-days-card{background:color-mix(in srgb,var(--accent) 8%,var(--surface));border:1px solid color-mix(in srgb,var(--accent) 24%,var(--border));border-radius:16px;padding:12px;margin-top:8px}.month-days-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 4px 10px;color:var(--text)}.month-days-heading b{font-size:1rem}.month-days-heading span{font-size:.75rem;color:var(--muted)}.month-days-card>.panel-box{background:transparent;border-color:color-mix(in srgb,var(--accent) 15%,var(--border));}.month-days-card .day-fold>summary{background:color-mix(in srgb,var(--accent) 5%,var(--surface));border-radius:10px;margin:3px 0;padding-inline:10px}.day-exp-group{padding:3px 0;border-bottom:1px solid var(--border)}.day-exp-group:last-child{border-bottom:0}.day-exp-group>.row{background:color-mix(in srgb,var(--accent) 6%,var(--surface));border-radius:9px;margin:4px 0}.day-exp-group>.small{color:var(--muted)}
+.month-days-card{background:color-mix(in srgb,var(--accent) 8%,var(--surface));border:1px solid color-mix(in srgb,var(--accent) 24%,var(--border));border-radius:16px;padding:12px;margin-top:8px}.month-days-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 4px 10px;color:var(--text)}.month-days-heading b{font-size:1rem}.month-days-heading span{font-size:.75rem;color:var(--muted)}.month-days-card>.panel-box{background:transparent;border-color:color-mix(in srgb,var(--accent) 15%,var(--border));}.month-days-card .day-fold>summary{background:color-mix(in srgb,var(--accent) 5%,var(--surface));border-radius:10px;margin:3px 0;padding-inline:10px}.day-exp-group{padding:3px 0;border-bottom:1px solid var(--border)}.day-exp-group:last-child{border-bottom:0}.day-exp-group>.row{background:color-mix(in srgb,var(--accent) 6%,var(--surface));border-radius:9px;margin:4px 0}.day-exp-group>.small{color:var(--muted)}.home-fold>summary,.day-fold>summary{font-family:var(--font);font-size:.92rem;line-height:1.55;color:var(--ink)}.day-fold>summary{border:1px solid color-mix(in srgb,var(--accent) 18%,var(--border));transition:background .15s,border-color .15s}.day-fold[open]>summary{background:color-mix(in srgb,var(--accent) 11%,var(--surface));border-color:color-mix(in srgb,var(--accent) 38%,var(--border))}.day-exp-group>.row{font-family:var(--font);font-size:.9rem;color:var(--ink)}.day-exp-group>.row b{font-size:.9rem}.day-exp-group .small{font-size:.78rem;line-height:1.6}.day-exp-group .num{font-variant-numeric:tabular-nums;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -2459,7 +2459,7 @@ function homeBanners(){
 function hideSplash(){const s=$('#splash');if(!s)return;setTimeout(()=>{s.style.opacity='0';setTimeout(()=>s.remove(),450)},Math.max(0,1200-performance.now()))}
 
 /* ---------- boot ---------- */
-function sub(name,coll,q,fn){q.onSnapshot(s=>{fn(s.docs.map(d=>({id:d.id,...d.data()})));S.ready[name]=true;S.err=null;schedule()},er=>{S.err=er.code||'x';schedule()})}
+function normalizeExpenseCategory(cat){const v=String(cat||'').trim();const aliases={'خوراک و علوفه':'خرید خوراک و علوفه','دارو و دامپزشک':'دارو و دامپزشکی','سایر':'سایر مخارج'};return aliases[v]||v}\nfunction sub(name,coll,q,fn){q.onSnapshot(s=>{fn(s.docs.map(d=>({id:d.id,...d.data()})));S.ready[name]=true;S.err=null;schedule()},er=>{S.err=er.code||'x';schedule()})}
 (async()=>{
   render();
   loadMarketPrices();
@@ -2471,7 +2471,7 @@ function sub(name,coll,q,fn){q.onSnapshot(s=>{fn(s.docs.map(d=>({id:d.id,...d.da
   sub('cows','cows',col('cows'),a=>S.cows=a);
   sub('events','events',col('events'),a=>S.events=a);
   sub('staff','staff',col('staff'),a=>S.staff=a);
-  sub('exp','expenses',col('expenses'),a=>S.exp=a);
+  sub('exp','expenses',col('expenses'),a=>S.exp=a.map(e=>({...e,cat:normalizeExpenseCategory(e.cat)})));
   sub('income','income',col('income'),a=>S.income=a);
   sub('rem','reminders',col('reminders'),a=>S.rem=a);
   sub('feeds','feeds',col('feeds'),a=>S.feeds=a);
